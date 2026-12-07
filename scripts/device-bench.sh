@@ -48,7 +48,9 @@ try:
     # Exactly one USB phone and one tunneld target: empty --tunnel then never prompts.
     devices = subprocess.check_output([tool, "usbmux", "list", "--usb", "--simple"],
                                       stdin=subprocess.DEVNULL, timeout=15, text=True)
-    udids = [line.strip() for line in devices.splitlines() if line.strip()]
+    udids = json.loads(devices)
+    if not isinstance(udids, list) or not all(isinstance(item, str) for item in udids):
+        raise RuntimeError("Unexpected usbmux list output")
     if len(udids) != 1:
         raise RuntimeError("Connect exactly one USB iPhone; found: " + repr(udids))
     run(["apps", "install", "--udid", udids[0], str(ipa)], "install.log")
