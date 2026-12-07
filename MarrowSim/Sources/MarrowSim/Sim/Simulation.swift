@@ -5,6 +5,7 @@ public enum Command: Equatable, Sendable {
     /// Walk intent from the stick in map axes (x right, y down). The magnitude is clamped to 1.
     /// The intent persists until the next `walk` command; send `walk(dx: 0, dy: 0)` to stop.
     case walk(dx: Double, dy: Double)
+    case factory(FactoryCommand)
 }
 
 /// A continuous position in tile units, in map axes (x right, y down). Tile (x, y) spans [x, x+1) × [y, y+1).
@@ -28,7 +29,10 @@ public struct Simulation: Sendable {
 
     public let seed: UInt64
     public let clock: CycleClock
-    public let grid: TileGrid
+    public var grid: TileGrid { factory.grid }
+    public private(set) var factory: FactorySimulation
+    /// Rejected factory commands from the most recent tick, in command order.
+    public private(set) var factoryErrors: [FactoryError] = []
     public private(set) var tick: UInt64 = 0
     public private(set) var player: TilePosition
     /// The player position before the last tick, for render interpolation between ticks.
@@ -45,7 +49,7 @@ public struct Simulation: Sendable {
     public init(content: Content, seed: UInt64) {
         self.seed = seed
         clock = CycleClock(content: content)
-        grid = TileGrid(content: content)
+        factory = FactorySimulation(content: content)
         attention = Attention(content: content)
         rng = SimRNG(seed: seed)
         walkTilesPerTick = content.simProfiles.sim.walkTilesPerSec / Double(Self.ticksPerSecond)
@@ -62,11 +66,13 @@ public struct Simulation: Sendable {
     public var cyclePosition: CycleClock.Position { clock.position(atTick: tick) }
 
     public mutating func step(_ commands: [Command] = []) {
+        factoryErrors.removeAll(keepingCapacity: true)
         previousPlayer = player
         for command in commands {
             apply(command)
         }
         walk()
+        factory.step()
         tick += 1
         if tick % Self.planetEveryTicks == 0 {
             updatePlanet()
@@ -78,6 +84,10 @@ public struct Simulation: Sendable {
         case .walk(let dx, let dy):
             walkX = dx.isFinite ? dx : 0
             walkY = dy.isFinite ? dy : 0
+        case .factory(let command):
+            do { try factory.apply(command) }
+            catch let error as FactoryError { factoryErrors.append(error) }
+            catch { preconditionFailure("Unexpected factory error: \(error)") }
         }
     }
 
@@ -125,6 +135,7 @@ public struct Simulation: Sendable {
         mix(walkX.bitPattern)
         mix(walkY.bitPattern)
         mix(attention.value.bitPattern)
+        mix(factory.stateHash)
         return hash
     }
 }
