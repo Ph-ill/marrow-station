@@ -19,6 +19,8 @@ final class GameScene: SKScene {
     private let stick: FloatingStick
 
     private var lastUpdate: TimeInterval?
+    /// Last sim second written to the smoke-test log. Stays 0 until the scene has run five seconds.
+    private var lastLoggedSecond: UInt64 = 0
     private var pendingCommands: [Command] = []
     private var sentWalk = CGVector.zero
     private var readoutCountdown: TimeInterval = 0
@@ -71,7 +73,6 @@ final class GameScene: SKScene {
     // MARK: Frame loop
 
     override func update(_ currentTime: TimeInterval) {
-        let previousTick = sim.tick
         let frameTime = lastUpdate.map { currentTime - $0 } ?? 0
         lastUpdate = currentTime
 
@@ -97,9 +98,18 @@ final class GameScene: SKScene {
             readoutCountdown = 0.2
             updateReadout()
         }
-        let smokeTick = UInt64(5 * Simulation.ticksPerSecond)
-        if previousTick < smokeTick && sim.tick >= smokeTick {
-            logLine("scene running after five seconds: tick \(sim.tick)")
+        // Log once a sim second from five seconds through fifteen. CI waits for the
+        // five-second line, then requires a later line so a crash during that wait fails.
+        let second = sim.tick / UInt64(Simulation.ticksPerSecond)
+        if second >= 5, second <= 15, second != lastLoggedSecond {
+            let crossedFive = lastLoggedSecond < 5
+            lastLoggedSecond = second
+            if crossedFive {
+                logLine("scene running after five seconds: tick \(sim.tick)")
+            }
+            if second > 5 {
+                logLine("scene alive: tick \(sim.tick)")
+            }
         }
     }
 

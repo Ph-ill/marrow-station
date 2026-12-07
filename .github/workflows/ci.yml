@@ -100,7 +100,8 @@ jobs:
           extra=$(comm -13 <(cd data && ls *.json) <(cd "$app/Content" && ls))
           test -z "$extra" || { echo "::error::unexpected files in Content/: $extra"; exit 1; }
           test -f "$app/palette.hex"
-          plutil -extract UISupportedInterfaceOrientations json -o - "$app/Info.plist"
+          orients=$(plutil -extract UISupportedInterfaceOrientations json -o - "$app/Info.plist")
+          python3 -c 'import json,sys; got=json.loads(sys.argv[1]); exp=["UIInterfaceOrientationLandscapeLeft","UIInterfaceOrientationLandscapeRight"]; sys.exit(0 if isinstance(got, list) and sorted(got)==sorted(exp) else f"expected only landscape orientations, got {got!r}")' "$orients"
           test "$(plutil -extract CFBundleVersion raw -o - "$app/Info.plist")" = "$GITHUB_RUN_NUMBER"
           echo "Content/ matches data/*.json ($(ls data/*.json | wc -l | tr -d ' ') files); landscape only; build $GITHUB_RUN_NUMBER"
 
@@ -141,12 +142,26 @@ jobs:
           xcrun simctl install "$udid" build/SimDerivedData/Build/Products/Debug-iphonesimulator/MarrowStation.app
           log="$RUNNER_TEMP/app-stderr.log"
           xcrun simctl launch --stderr="$log" "$udid" io.github.phill.marrowstation
-          for _ in $(seq 1 60); do grep -q "scene running" "$log" 2>/dev/null && break; sleep 1; done
-          sleep 5
+          found=0
+          for _ in $(seq 1 90); do
+            if grep -q "scene running after five seconds" "$log" 2>/dev/null; then found=1; break; fi
+            sleep 1
+          done
+          test "$found" = 1
+          before=$(grep -oE 'tick [0-9]+' "$log" | awk '{n=$NF} END{print n}')
+          sleep 3
+          advanced=0
+          for _ in $(seq 1 40); do
+            after=$(grep -oE 'tick [0-9]+' "$log" | awk '{n=$NF} END{print n}')
+            if [ -n "${after}" ] && [ "$after" -gt "$before" ]; then advanced=1; break; fi
+            sleep 1
+          done
+          test "$advanced" = 1
           xcrun simctl io "$udid" screenshot build/simulator-smoke.png
           cat "$log"
           grep -q "MarrowStation: content OK" "$log"
-          grep -q "MarrowStation: scene running" "$log"
+          grep -q "MarrowStation: scene running after five seconds" "$log"
+          grep -q "MarrowStation: scene alive:" "$log"
 
       - name: Upload simulator screenshot
         if: always()
