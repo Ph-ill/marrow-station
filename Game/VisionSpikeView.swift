@@ -105,8 +105,15 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
         fatalError("init(coder:) is not supported")
     }
 
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        metal.isPaused = false
+        setNeedsLayout()
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
+        metal.isPaused = false
         metal.frame = bounds
         let safe = safeAreaInsets
         var x = safe.left + 12
@@ -141,11 +148,17 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
     }
 
     func draw(in view: MTKView) {
+        view.isPaused = false
         guard let renderer, let commandQueue, let commandBuffer = commandQueue.makeCommandBuffer(),
               let descriptor = view.currentRenderPassDescriptor else { return }
-        let scale = view.bounds.width > 1 && view.drawableSize.width > 1
-            ? view.drawableSize.width / view.bounds.width : view.contentScaleFactor
-        scene.adopt(viewSize: view.bounds.size, contentScale: scale)
+        let bounds = view.bounds.size
+        let sceneSize = (bounds.width >= 64 && bounds.height >= 64) ? bounds : (view.window?.bounds.size ?? bounds)
+        let scale = sceneSize.width > 1 && view.drawableSize.width > 1
+            ? view.drawableSize.width / sceneSize.width : view.contentScaleFactor
+        if drawn == 0 {
+            logLine("vision spike view \(Int(bounds.width))x\(Int(bounds.height)) drawable \(Int(view.drawableSize.width))x\(Int(view.drawableSize.height))")
+        }
+        scene.adopt(viewSize: sceneSize, contentScale: scale)
 
         let now = CACurrentMediaTime()
         renderer.update(atTime: now)

@@ -111,6 +111,9 @@ final class VisionSpikeScene: SKScene {
     }
 
     override func update(_ currentTime: TimeInterval) {
+        if size.width < 64 || size.height < 64 {
+            size = CGSize(width: 844, height: 390)
+        }
         let frameTime = lastTime.map { currentTime - $0 } ?? 0
         lastTime = currentTime
         elapsed += max(frameTime, 0)
@@ -133,7 +136,7 @@ final class VisionSpikeScene: SKScene {
         pushUniforms()
         frames += 1
         if frames <= 5 || frames % 30 == 0 {
-            logLine("vision spike frame \(frames) sprites \(spriteCount) mode \(fallback ? "fallback" : "shader")")
+            logLine("vision spike frame \(frames) sprites \(spriteCount) mode \(fallback ? "fallback" : "shader") size \(Int(size.width))x\(Int(size.height))")
         }
     }
 
@@ -333,18 +336,33 @@ final class VisionSpikeScene: SKScene {
         let width = window.width
         let height = window.height
         let rowBytes = width * 4
+        let tight = rowBytes * height
         let logStride = !didLogStride
         didLogStride = true
-        visionTexture.modifyPixelData { (rawPointer: UnsafeMutableRawPointer?, bytesPerRow: Int) in
-            if logStride {
-                logLine("vision texture \(width)x\(height) stride \(bytesPerRow)")
+        // The callback's integer has been both "bytes in one row" and "bytes in the whole buffer".
+        // A 7×7 texture reported 196, which is 7×7×4, and treating that as the row stride wrote off the end.
+        visionTexture.modifyPixelData { (rawPointer: UnsafeMutableRawPointer?, length: Int) in
+            let stride: Int
+            if height > 0, length >= tight, length % height == 0, length / height >= rowBytes {
+                stride = length / height
+            } else if length >= rowBytes {
+                stride = length
+            } else {
+                stride = 0
             }
-            guard let rawPointer, bytesPerRow >= rowBytes else { return }
+            if logStride {
+                logLine("vision texture \(width)x\(height) length \(length) stride \(stride) scene \(Int(size.width))x\(Int(size.height))")
+            }
+            guard let rawPointer, stride >= rowBytes else { return }
             let pointer = rawPointer.assumingMemoryBound(to: UInt8.self)
             bytes.withUnsafeBytes { raw in
                 guard let source = raw.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return }
                 for row in 0..<height {
-                    (pointer + row * bytesPerRow).update(from: source + row * rowBytes, count: rowBytes)
+                    let destination = row * stride
+                    // When `length` is the whole buffer, never step past it. A row stride is smaller than
+                    // the buffer, so this cap stays out of the way.
+                    if length >= tight, destination + rowBytes > length { break }
+                    (pointer + destination).update(from: source + row * rowBytes, count: rowBytes)
                 }
             }
         }
