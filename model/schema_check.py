@@ -1,7 +1,8 @@
 """Schema and cross-reference check for gdd/data/*.json. Returns a list of (name, ok, detail)."""
 import json, os
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data')
-def load(n): return json.load(open(os.path.join(DATA, n)))
+def load(n):
+    with open(os.path.join(DATA, n)) as f: return json.load(f)
 
 def check():
     S = load('schema.json'); E = S['enums']; R = S['required']
@@ -57,7 +58,7 @@ def check():
     enum([p['id'] for p in EV['cycle']['phases']], 'phase', 'cycle.phases'); enum(Q['hatch']['openPhases'], 'phase', 'quotas.hatch.openPhases'); enum(Q['hatch']['nightPayPhases'], 'phase', 'quotas.hatch.nightPayPhases')
     if not set(Q['hatch']['nightPayPhases']) <= set(Q['hatch']['openPhases']): errs.append('quotas.hatch.nightPayPhases must be open phases')
     if not Q['hatch']['nightPayMult'] > 1: errs.append('quotas.hatch.nightPayMult must exceed 1')
-    for pn, pv in json.load(open(os.path.join(DATA, 'sim_profiles.json')))['profiles'].items():
+    for pn, pv in SP['profiles'].items():
         if pv.get('hatch', 'night') not in ('night', 'day'): errs.append(f'profile {pn}: hatch must be night or day')
     if len(EV['graze']['perDarkTilePerSecByTier']) != len(E['tier']): errs.append("graze.perDarkTilePerSecByTier must have one value per tier")
     for e in EV['events']:
@@ -92,8 +93,12 @@ def check():
         for r in g['routes']:
             need(r, 'route', f"{label} route"); enum(r['cargo'], 'cargo', f"{label}.cargo"); enum(r['ends'], 'ends', f"{label}.ends")
     used = []
+    built_groups = set()
     for c, groups in M['referenceBuild']['cycles'].items():
         for g in groups:
+            if g.get('sharesRoutesWith') and g['sharesRoutesWith'] not in built_groups:
+                errs.append(f"{g['group']}: shared routes must belong to an earlier build group")
+            built_groups.add(g['group'])
             check_group(g, f"referenceBuild.{c}.{g['group']}")
             used += [sid for typ, n, rc, sids in g['machines'] if typ == 'drill' for sid in sids]
     for name, p in SP['profiles'].items():

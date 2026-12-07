@@ -792,6 +792,7 @@
     },
     {
      "group": "sa_1",
+     "sharesRoutesWith": "core_fe",
      "machines": [
       [
        "drill",
@@ -903,6 +904,7 @@
     },
     {
      "group": "sa_23",
+     "sharesRoutesWith": "core_fe",
      "machines": [
       [
        "drill",
@@ -994,6 +996,7 @@
     },
     {
      "group": "ribs_2",
+     "sharesRoutesWith": "ribs_1",
      "machines": [
       [
        "drill",
@@ -1166,6 +1169,7 @@
    "5": [
     {
      "group": "asm_c7_b",
+     "sharesRoutesWith": "asm_c7_a",
      "machines": [
       [
        "assembler",
@@ -1182,6 +1186,7 @@
     },
     {
      "group": "ribs_3",
+     "sharesRoutesWith": "ribs_1",
      "machines": [
       [
        "drill",
