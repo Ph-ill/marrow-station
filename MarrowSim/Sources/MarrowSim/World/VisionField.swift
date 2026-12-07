@@ -13,12 +13,14 @@ public struct VisionField: Equatable, Sendable {
         public var y: Int
         public var radius: Double
         public var edgeLight: Double
+        public var litWithin: Double
 
-        public init(x: Int, y: Int, radius: Double, edgeLight: Double) {
+        public init(x: Int, y: Int, radius: Double, edgeLight: Double, litWithin: Double = 0) {
             self.x = x
             self.y = y
             self.radius = radius
             self.edgeLight = edgeLight
+            self.litWithin = litWithin
         }
     }
 
@@ -113,7 +115,7 @@ public struct VisionField: Equatable, Sendable {
             let dist = (dx * dx + dy * dy).squareRoot()
             if dist > lamp.radius { continue }
             guard hasLineOfSight(fromX: lamp.x, fromY: lamp.y, toX: x, toY: y) else { continue }
-            let along = dist / lamp.radius
+            let along = max(0, dist - lamp.litWithin) / max(0.0001, lamp.radius - lamp.litWithin)
             let contribution = 1 - (1 - lamp.edgeLight) * along
             if contribution > value { value = contribution }
         }
