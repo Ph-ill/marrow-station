@@ -77,9 +77,10 @@ when the cone looks away. In **SHADER**, the bruise and the raw marker east of t
 
 The world now draws into one uncached `SKEffectNode`, then vision shades its composite once per screen pixel.
 This preserves the memory fade/desaturation and unseen colour, at the cost of an offscreen world render.
-Tall sprites use the screen pixel’s tile rather than the foot tile: an overhang crossing a wall boundary can
-darken while its foot stays visible, or light up over a visible tile while its foot is hidden. Judge this
-tradeoff explicitly; remembered composites also include sprites rather than static-only snapshots.
+Tall sprites use a cached silhouette mask carrying the topmost sprite's foot tile to the single composite,
+so heads obey foot visibility across tile boundaries. It is rebuilt on layout changes, with one extra
+nearest texture read per composite pixel and no extra GPU pass. Remembered composites still include
+sprites rather than static-only snapshots.
 Retest on the A19-class phone against the earlier OFF 3.18 ms / SHADER 6.56 ms result, then on iPhone 12
 for the original gate. The timing/verdict rules are unchanged.
 
@@ -145,3 +146,12 @@ SHADER/AUTO and the previous idle-timer setting is restored. Ordinary launches
 retain their existing behavior. CI uses `MARROW_AUTOBENCH_FAST=1` (one-second
 warmup cap and measurement windows), checks completion and JSON, and never gates
 on simulator performance.
+
+The USB collector passes a unique run token through both launch arguments and environment, then polls
+Documents/autobench-latest.json over house_arrest/AFC. Only a report matching that token and the IPA's
+full branch-head SHA completes the run. Syslog is diagnostic and may be silent on sideloaded apps;
+public unified logs use subsystem `io.github.phill.marrowstation`, category `AutoBench`. Outputs are
+stored under `bench-out/<branch-head-sha>/<run-token>/`. CI checks out the PR head when building IPAs.
+Resizing or changing the workload invalidates measurements and the OFF baseline; unattended runs restart
+at OFF. Each mode stops admission at its deadline and drains admitted buffers before changing epochs;
+a five-second completion timeout makes the summary inconclusive.

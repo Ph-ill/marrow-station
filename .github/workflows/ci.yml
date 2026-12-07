@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - uses: actions/setup-python@v7
         with:
@@ -30,6 +32,9 @@ jobs:
 
       - name: Run the harness (fails on any invariant, schema or doc FAIL)
         run: python3 model/run_all.py
+
+      - name: Device collector regression tests
+        run: python3 scripts/test_device_bench.py
 
       - name: Committed harness outputs are fresh
         run: |
@@ -46,6 +51,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Select Xcode ${{ env.XCODE_VERSION }}
         run: |
@@ -235,7 +242,7 @@ jobs:
           test "$framed" = 1
           grep -q "vision spike ready: layers 4 sprites 1000" "$log"
           grep -q "vision workload intersecting 1000 of 1000" "$log"
-          grep -q "vision pixels PASS: single composite, north cone, Retina viewport, pixel overhang, occlusion, lit pool, memory, fallback and OFF" "$log"
+          grep -q "vision pixels PASS: single composite, north cone, Retina viewport, foot visibility, mutable publication, offset camera, occlusion, lit pool, memory, fallback and OFF" "$log"
           if grep -q "MTLLibraryErrorDomain" "$log"; then
             echo "::error::vision shader failed to compile (see the simulator log above)"
             exit 1

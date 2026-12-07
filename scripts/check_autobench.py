@@ -6,8 +6,11 @@ import sys
 
 with open(sys.argv[1]) as source:
     report = json.load(source)
-for key in ("device_model", "ios_version", "build_git_sha", "reason"):
+for key in ("run_token", "device_model", "ios_version", "build_git_sha", "reason"):
     assert isinstance(report[key], str) and report[key], key
+if len(sys.argv) > 2:
+    assert report["run_token"] == sys.argv[2], "run token mismatch"
+    assert report["build_git_sha"] == sys.argv[3], "build identity mismatch"
 assert report["verdict"] in ("PASS", "FAIL", "INCONCLUSIVE")
 assert set(report["modes"]) == {"OFF", "SHADER", "FALLBACK"}
 for mode in report["modes"].values():
