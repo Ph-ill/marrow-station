@@ -61,6 +61,35 @@ class ShipmentTests(unittest.TestCase):
             self.assertEqual(w.stock['gear'], 98.5)
             self.assertEqual(w.stock['wire'], 95.5)
 
+    def test_loss_on_the_tick_the_quota_completes_removes_that_credit(self):
+        # One physical item of each finishes the 1.5 credit order. A loss on that same
+        # tick used to see no unfilled item and record the loss without removing credit.
+        w = fixture()
+        rt = build(w, 'hatch_a').routes[0]
+        w.stock.update(gear=10, wire=10)
+        quota = {'gear': 1.5, 'wire': 1.5}
+        with patch.object(w, 'quota_for', return_value=quota), \
+             patch.object(w, 'night_step', side_effect=lambda *args: w.lose(rt, 1)):
+            tick(w)
+        self.assertEqual(dict(rt.manifest), {'gear': 1, 'wire': 1})
+        self.assertEqual(w.delivered, {'_c': 3, 'gear': .75, 'wire': .75})
+
+    def test_return_cargo_without_a_belt_never_enters_stock(self):
+        w = fixture()
+        spot = sim.SPOTS['fe_core_1']
+        spec = {'group': 'orphan', 'cluster': None,
+                'machines': [['drill', 1, None, ['fe_core_1']], ['smelter', 1, None, []]],
+                'routes': [{'from': spot['pos'], 'to': [38, 62], 'cargo': 'ferrite_ore', 'ends': 'machine'}]}
+        group = sim.Group(spec, 1)
+        w.finish(group)
+        w.stock['plate'] = 100
+        tick(w, phase='day')
+        self.assertGreater(group.products['plate'], 0)
+        tick(w, 1, 'day')
+        self.assertEqual(w.stock['plate'], 100)
+        self.assertTrue(any('orphan' in p and 'plate' in p for p in sim.route_problems([group])))
+        self.assertEqual(sim.profile_route_problems(), [])
+
     def test_flows_follow_the_producing_drill_and_actual_recipe_work(self):
         w = fixture()
         core = build(w, 'core_fe')

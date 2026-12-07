@@ -130,6 +130,8 @@ def check():
             if overlap(rects['mapButton'], rects['stickZone']): errs.append("ui.walkModeHud: mapButton inside the stick zone")
             if abs(rects['stickZone'][2] - U['input']['stickZoneFraction']*W) > 1: errs.append("ui.walkModeHud.stickZone width != stickZoneFraction x frame")
     if U['buildModeRules']['stickWhileToolSelected']: errs.append("ui.buildModeRules: the stick must be off while a tool is selected")
+    import sim
+    errs.extend(sim.profile_route_problems())
     return errs
 
 if __name__ == '__main__':

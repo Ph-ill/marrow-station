@@ -452,7 +452,10 @@ class World:
             g.working = 0.0
             for item, n in g.products.items():
                 rt = g.connections.get(('hab', item))
-                if rt: rt.dispatch(item, n)
+                # No return belt: the batch never reaches Stock. Crediting it here is the
+                # same class of error as paying the quota for cargo the route cannot carry.
+                if rt is None: continue
+                rt.dispatch(item, n)
                 returns.append((rt, item, n))
             g.products.clear()
 
@@ -497,7 +500,7 @@ class World:
         if shipment:
             for item, n in shipment.manifest.items():
                 s.delivered[item] = s.delivered.get(item, 0) + shipment.arrived(n)*s.hatch_mult(ph)
-        for rt, item, n in returns: s.stock[item] += rt.arrived(n) if rt else n
+        for rt, item, n in returns: s.stock[item] += rt.arrived(n)
         # Sum the inlet shares once, bounded by the physical batch dispatched.
         s.stock['tallow'] += min(tal, math.fsum(rt.arrived(n) for rt, n in inlet))
         st['max_tallow'] = max(st.get('max_tallow', fuel_at_start), fuel_at_start, s.stock['tallow'])
@@ -826,6 +829,33 @@ def weighted(rng, w):
         x -= v
         if x <= 0: return k
     return items[-1][0]
+
+def route_problems(groups):
+    """Output that would reach Stock without a belt. Drills need their own route; every finished good needs a return connection (a co-located assembler's output may share the group's single return)."""
+    problems = []
+    for g in groups:
+        for d in g.drills:
+            if 'route' not in d: problems.append(f"{g.name}: drill {d.get('spot')} has no belt")
+        needed = []
+        if g.smelters: needed.append('plate')
+        if g.kilns: needed.append('lime')
+        for role in dict.fromkeys(g.asm):
+            needed += ['gear', 'wire'] if role == 'flex' else [role]
+        for cargo in needed:
+            if ('hab', cargo) not in getattr(g, 'connections', {}):
+                problems.append(f"{g.name}: no {cargo} route ending at hab")
+    return problems
+
+def profile_route_problems():
+    """Every shipped profile, with its power groups and extras finished the same way a run finishes them."""
+    problems = []
+    for name in SP['profiles']:
+        w = World(name, stock={})
+        for c in range(1, CFG['cycles']+1):
+            for j in World.plan_cycle(w, c):
+                if isinstance(j, Group): w.finish(j)
+        problems += [f"{name}: {p}" for p in route_problems(w.groups)]
+    return problems
 
 def _ref_costs():
     """Construction cost of each cycle's reference plan (used for reserves and starting Stock)."""
