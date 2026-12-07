@@ -44,7 +44,9 @@ enum VisionRenderCheck {
         guard let target = device.makeTexture(descriptor: descriptor) else { fatalError("pixel target unavailable") }
         for frame in 0..<3 {
             renderer.update(atTime: Double(frame) / 60)
-            material.setFrame(sceneOrigin: SIMD2(-2, 122), scenePerPixel: SIMD2(1.0 / 3, -0.5),
+            let transform = VisionViewportTransform(sceneMin: .zero, sceneSize: SIMD2(160, 120),
+                                                    viewportOrigin: SIMD2(6, 4), viewportSize: SIMD2(480, 240))
+            material.setFrame(sceneOrigin: transform.origin, scenePerPixel: transform.perPixel,
                               player: SIMD2(90, 10), aim: .pi / 2,
                               originMap: .zero, texSize: SIMD2(8, 6))
             let pass = MTLRenderPassDescriptor()

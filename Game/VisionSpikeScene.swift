@@ -312,7 +312,7 @@ final class VisionSpikeScene: SKScene {
     private func uploadVision() {
         let started = CACurrentMediaTime()
         let window = desiredWindow
-        let texture = SKMutableTexture(size: CGSize(width: window.width, height: window.height))
+        let texture = SKMutableTexture(size: CGSize(width: CGFloat(window.width), height: CGFloat(window.height)))
         texture.filteringMode = .nearest
         uploadInFlight = true
         let night = tuning.cone.night
@@ -399,9 +399,12 @@ final class VisionSpikeScene: SKScene {
         let originX = cameraNode.position.x - size.width / 2
         let originY = cameraNode.position.y - size.height / 2
         let player = tileCenter(playerTile.x, playerTile.y)
+        let transform = VisionViewportTransform(sceneMin: SIMD2(Float(originX), Float(originY)),
+                                                sceneSize: SIMD2(Float(size.width), Float(size.height)),
+                                                viewportSize: SIMD2(Float(drawableSize.width), Float(drawableSize.height)))
         material.setFrame(
-            sceneOrigin: SIMD2(Float(originX), Float(originY + size.height)),
-            scenePerPixel: SIMD2(Float(size.width / drawableSize.width), Float(-size.height / drawableSize.height)),
+            sceneOrigin: transform.origin,
+            scenePerPixel: transform.perPixel,
             player: SIMD2(Float(player.x), Float(player.y)),
             aim: Float(aim),
             originMap: SIMD2(Float(window.originX), Float(window.originY)),

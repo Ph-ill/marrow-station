@@ -155,6 +155,14 @@ final class VisionFieldTests: XCTestCase {
         XCTAssertEqual(metrics.failedBuffers, 1)
     }
 
+    func testFramebufferTransformUsesBothScalesOriginsAndSignedY() {
+        let transform = VisionViewportTransform(sceneMin: SIMD2(100, 200), sceneSize: SIMD2(160, 120),
+                                                viewportOrigin: SIMD2(6, 4), viewportSize: SIMD2(480, 240))
+        XCTAssertEqual(transform.origin + SIMD2(6, 4) * transform.perPixel, SIMD2(100, 320))
+        XCTAssertEqual(transform.origin + SIMD2(486, 244) * transform.perPixel, SIMD2(260, 200))
+        XCTAssertEqual(transform.origin + SIMD2(246, 124) * transform.perPixel, SIMD2(180, 260))
+    }
+
     /// Mirrors `VisionField.windowBytes`: row 0 is the south edge, `originY` is the north-west tile.
     private func texel(_ bytes: [UInt8], x: Int, y: Int, wide: Int, high: Int, originY: Int = 0) -> (light: Int, remembered: Int, los: Int) {
         let ty = (originY + high - 1) - y

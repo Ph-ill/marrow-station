@@ -23,3 +23,16 @@ public enum VisionTextureCopy {
         return true
     }
 }
+
+/// Metal framebuffer coordinates (top left) to y-up scene coordinates, including viewport offsets.
+public struct VisionViewportTransform {
+    public let origin: SIMD2<Float>
+    public let perPixel: SIMD2<Float>
+
+    public init(sceneMin: SIMD2<Float>, sceneSize: SIMD2<Float>,
+                viewportOrigin: SIMD2<Float> = .zero, viewportSize: SIMD2<Float>) {
+        precondition(viewportSize.x > 0 && viewportSize.y > 0)
+        perPixel = SIMD2(sceneSize.x / viewportSize.x, -sceneSize.y / viewportSize.y)
+        origin = SIMD2(sceneMin.x, sceneMin.y + sceneSize.y) - viewportOrigin * perPixel
+    }
+}
