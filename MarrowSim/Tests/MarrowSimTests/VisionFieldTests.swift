@@ -134,6 +134,25 @@ final class VisionFieldTests: XCTestCase {
         XCTAssertFalse(VisionTextureCopy.copy(bytes, to: nil, length: 24))
     }
 
+    func testMeasurementExpirySlowFramesAndModeEpoch() {
+        var metrics = VisionMeasurements()
+        for id in 0..<20 { metrics.record(id: id, epoch: 0, time: 1, milliseconds: 1, succeeded: true) }
+        XCTAssertEqual(metrics.average(at: 1), 1)
+        XCTAssertNil(metrics.average(at: 1.3))
+        metrics.record(id: 20, epoch: 0, time: 1, milliseconds: 150, succeeded: true)
+        XCTAssertGreaterThan(metrics.average(at: 1)!, 1.5)
+        metrics.record(id: 21, epoch: 0, time: 1, milliseconds: 0, succeeded: true)
+        XCTAssertNil(metrics.average(at: 1))
+        metrics.reset()
+        for id in 22..<42 { metrics.record(id: id, epoch: 0, time: 2, milliseconds: 1, succeeded: true) }
+        XCTAssertNil(metrics.average(at: 2))
+        for id in 42..<62 { metrics.record(id: id, epoch: 1, time: 2, milliseconds: 1, succeeded: true) }
+        XCTAssertEqual(metrics.average(at: 2), 1)
+        metrics.record(id: 62, epoch: 1, time: 2, milliseconds: 1, succeeded: false)
+        XCTAssertNil(metrics.average(at: 2))
+        XCTAssertEqual(metrics.failedBuffers, 1)
+    }
+
     /// Mirrors `VisionField.windowBytes`: row 0 is the south edge, `originY` is the north-west tile.
     private func texel(_ bytes: [UInt8], x: Int, y: Int, wide: Int, high: Int, originY: Int = 0) -> (light: Int, remembered: Int, los: Int) {
         let ty = (originY + high - 1) - y

@@ -53,8 +53,9 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
     private var cpuSeconds = 0.0
     private var fps = 0.0
     private var cpuMs = 0.0
-    private var gpuSamples: [Double] = []
-    private var gpuMissing = 0
+    private var measurements = VisionMeasurements()
+    private var modeFrames = 0
+    private var presentedTimes: [Double] = []
     private var labelTick = CACurrentMediaTime()
 
     init(content: Content, palette: Palette) {
@@ -164,21 +165,36 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
                         commandBuffer: commandBuffer, renderPassDescriptor: descriptor)
         cpuSeconds += CACurrentMediaTime() - encoded
 
+        let epoch = measurements.epoch
+        let frameID = drawn
         commandBuffer.addCompletedHandler { [weak self] buffer in
             let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
             DispatchQueue.main.async {
-                self?.noteGPU(ms)
+                self?.measurements.record(id: frameID, epoch: epoch, time: CACurrentMediaTime(),
+                                          milliseconds: ms, succeeded: buffer.status == .completed)
             }
         }
         if let drawable = view.currentDrawable {
+            drawable.addPresentedHandler { [weak self] presented in
+                let time = presented.presentedTime
+                DispatchQueue.main.async {
+                    guard let self, self.measurements.epoch == epoch, time > 0 else { return }
+                    self.presentedTimes.append(time)
+                }
+            }
             commandBuffer.present(drawable)
         }
         commandBuffer.commit()
 
         drawn += 1
+        modeFrames += 1
         windowFrames += 1
         if now - windowStart >= 1 {
-            fps = Double(windowFrames) / (now - windowStart)
+            presentedTimes = presentedTimes.filter { now - $0 <= 2 }.sorted()
+            if let first = presentedTimes.first, let last = presentedTimes.last,
+               last - first >= 0.75, now - last <= 0.25 {
+                fps = Double(presentedTimes.count - 1) / (last - first)
+            } else { fps = 0 }
             cpuMs = windowFrames > 0 ? cpuSeconds / Double(windowFrames) * 1000 : 0
             windowFrames = 0
             cpuSeconds = 0
@@ -190,53 +206,44 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
         }
     }
 
-    private func noteGPU(_ ms: Double) {
-        if ms > 0, ms < 100 {
-            gpuSamples.append(ms)
-            if gpuSamples.count > 60 { gpuSamples.removeFirst(gpuSamples.count - 60) }
-        } else {
-            gpuMissing += 1
-        }
-    }
-
-    private var gpuAverage: Double? {
-        guard gpuSamples.count >= 20 else { return nil }
-        return gpuSamples.reduce(0, +) / Double(gpuSamples.count)
-    }
-
     private func refreshLabel(force: Bool) {
         let mode = scene.fallback ? "FALLBACK" : "SHADER"
         let spin = scene.autoRotate ? "AUTO" : "AIM"
         let gpuText: String
         let verdict: String
-        if let gpu = gpuAverage {
-            gpuText = String(format: "gpu %.2f ms", gpu)
-            if drawn < 90 {
+        if let gpu = measurements.average(at: CACurrentMediaTime()) {
+            gpuText = String(format: "frame GPU %.2f ms", gpu)
+            if modeFrames < 90 {
                 verdict = "warming"
-            } else if fps >= 59, gpu <= 1.5 {
-                verdict = "PASS  fps ≥ 59 and gpu ≤ 1.5 ms"
-            } else if fps < 59, gpu > 1.5 {
-                verdict = "FAIL  fps and gpu"
+            } else if scene.fallback {
+                verdict = "FALLBACK measurement · shader unverified"
             } else if fps < 59 {
-                verdict = "FAIL fps  (need ≥ 59)"
+                verdict = "FAIL displayed fps (need ≥ 59)"
+            } else if gpu <= 1.5 {
+                verdict = "PASS · whole-frame upper bound ≤ 1.5 ms"
             } else {
-                verdict = "FAIL gpu  (need ≤ 1.5 ms)"
+                verdict = "GPU inconclusive · capture or matched shader-off baseline required"
             }
-        } else if drawn >= 90, gpuMissing > 20 {
-            gpuText = "gpu n/a"
-            verdict = fps >= 59 ? "gpu n/a — not a pass" : "FAIL fps · gpu n/a"
         } else {
-            gpuText = "gpu …"
-            verdict = "warming"
+            gpuText = "frame GPU n/a"
+            verdict = modeFrames < 90 ? "warming" : "fresh successful GPU samples required · no pass"
         }
-        let numbers = String(format: "%.1f fps · cpu %.1f ms · %@ · los %.1f ms",
-                             fps, cpuMs, gpuText, scene.losMilliseconds)
-        readout.text = "\(mode) · \(spin) · \(scene.spriteCount) sprites · \(scene.tallCount) tall\n\(numbers)\n\(verdict)"
+        let numbers = String(format: "%.1f displayed fps · cpu %.1f ms · %@ · field %.1f / fill %.1f ms · failed %d",
+                             fps, cpuMs, gpuText, scene.losMilliseconds, scene.uploadMilliseconds,
+                             measurements.failedBuffers)
+        readout.text = "\(mode) · \(spin) · \(scene.intersectingCount)/\(scene.spriteCount) in view · \(scene.tallCount) tall\n\(numbers)\n\(verdict)"
         if force { readout.setNeedsLayout() }
     }
 
     @objc private func toggleMode() {
         scene.toggleFallback()
+        measurements.reset()
+        modeFrames = 0
+        presentedTimes.removeAll()
+        fps = 0
+        windowFrames = 0
+        cpuSeconds = 0
+        windowStart = CACurrentMediaTime()
         refreshButtons()
         refreshLabel(force: true)
     }
