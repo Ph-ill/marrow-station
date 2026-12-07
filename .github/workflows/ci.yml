@@ -46,8 +46,9 @@ jobs:
 
   ios:
     name: MarrowSim tests + unsigned IPA
-    # Avoid the arm64 hosted-runner capacity failures; retain macOS 26 / Xcode 26.6.
-    runs-on: macos-26-intel
+    # Apple Silicon runner: free for public repos and much faster than Intel.
+    # If arm64 capacity failures come back, switch to macos-26-intel.
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
