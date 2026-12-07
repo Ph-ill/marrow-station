@@ -181,6 +181,9 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
             }
         }
         if let drawable = view.currentDrawable {
+            // The simulator SDK omits presentation handlers. Leave displayed fps unavailable there;
+            // command submissions cannot substitute for the phone's display-cadence gate.
+            #if !targetEnvironment(simulator)
             drawable.addPresentedHandler { [weak self] presented in
                 let time = presented.presentedTime
                 DispatchQueue.main.async {
@@ -188,6 +191,7 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
                     self.presentedTimes.append(time)
                 }
             }
+            #endif
             commandBuffer.present(drawable)
         }
         commandBuffer.commit()
