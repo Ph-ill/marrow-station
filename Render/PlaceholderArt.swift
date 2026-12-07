@@ -67,6 +67,7 @@ struct ClipAnimator {
     private(set) var facing: Facing = .south
     private(set) var clip = ""
     private var elapsed = 0.0
+    private var frameIndex = 0
 
     init(clips: [String: [Facing: [SpriteFrame]]]) {
         self.clips = clips.filter { !$0.value.isEmpty }
@@ -74,15 +75,14 @@ struct ClipAnimator {
 
     var isEmpty: Bool { clips.isEmpty }
 
-    /// Advances `clip`, facing `facing` if that clip has frames for it. `fps` 0 holds frame 0 (frozen).
+    /// Advances `clip`, facing `facing` if that clip has frames for it. `fps` 0 holds the current frame (frozen).
     mutating func advance(clip newClip: String, facing newFacing: Facing?, dt: Double, fps: Double) -> SpriteFrame? {
         let clip = clips[newClip] != nil ? newClip : (clips.keys.sorted().first ?? "")
-        if clip != self.clip { self.clip = clip; elapsed = 0 }
+        if clip != self.clip { self.clip = clip; elapsed = 0; frameIndex = 0 }
         if let newFacing, clips[clip]?[newFacing] != nil { facing = newFacing }
         guard let frames = clips[clip]?[facing] ?? clips[clip]?.values.first, !frames.isEmpty else { return nil }
         // fps 0 freezes on the current frame (the Visitor while watched).
-        if fps > 0 { elapsed += dt }
-        let index = fps > 0 ? Int(elapsed * fps) % frames.count : 0
-        return frames[index]
+        if fps > 0 { elapsed += dt; frameIndex = Int(elapsed * fps) % frames.count }
+        return frames[frameIndex % frames.count]
     }
 }
