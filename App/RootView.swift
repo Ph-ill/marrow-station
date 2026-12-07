@@ -9,9 +9,39 @@ struct RootView: View {
     var body: some View {
         switch boot {
         case .ready(let scene, let palette):
-            GameView(scene: scene, palette: palette)
+            PlayRoot(scene: scene, palette: palette)
         case .failed(let message):
             ContentErrorView(message: message)
+        }
+    }
+}
+
+/// Walk scene, or the M0.4 spike when the launch flag is set or the HUD button is tapped.
+struct PlayRoot: View {
+    let scene: GameScene
+    let palette: Palette
+    @State private var showSpike = SpikeLaunch.requested
+    @State private var startedRoundTrip = false
+
+    var body: some View {
+        Group {
+            if showSpike {
+                VisionSpikeScreen(content: scene.content, palette: palette, onExit: { showSpike = false })
+                    .ignoresSafeArea()
+            } else {
+                GameView(scene: scene, palette: palette)
+            }
+        }
+        .onAppear {
+            scene.readout.onSpikeRequested = { showSpike = true }
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("walkRoundTrip"), !startedRoundTrip {
+                startedRoundTrip = true
+                scene.readout.timeScale = 60
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { showSpike = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { showSpike = false }
+            }
+            #endif
         }
     }
 }
@@ -26,7 +56,7 @@ enum Boot {
                 return .failed("The app bundle has no resource directory.")
             }
             let content = try Content.load(from: resources.appendingPathComponent("Content"))
-            let palette = try Palette.load(bundle: bundle, requiring: TileLayer.paletteNames + GameView.paletteNames)
+            let palette = try Palette.load(bundle: bundle, requiring: TileLayer.paletteNames + GameView.paletteNames + VisionSpikeScene.paletteNames)
             let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
             let scene = GameScene(content: content, palette: palette, seed: UInt64(content.map.seed), buildNumber: build)
             logLine("content OK (\(Content.fileNames.count) files), build \(build), seed \(content.map.seed)")
@@ -51,14 +81,39 @@ struct GameView: View {
 
     var body: some View {
         ZStack {
-            SpriteView(scene: scene,
-                       preferredFramesPerSecond: 60,
-                       options: [.ignoresSiblingOrder],
-                       debugOptions: [.showsFPS, .showsNodeCount, .showsDrawCount])
+            // An SKView we own, instead of SpriteView. SpriteView's showsFPS overlay was the "1.0 fps"
+            // readout, and rebuilding that view on each HUD tick was a way to stall the display link.
+            StableSpriteHost(scene: scene)
                 .ignoresSafeArea()
             WalkHUDOverlay(ui: scene.ui, readout: scene.readout, palette: palette)
         }
         .background(Color(uiColor: palette.color("void")))
+    }
+}
+
+/// One SKView for the life of the scene. `updateUIView` does not present the scene again.
+private struct StableSpriteHost: UIViewRepresentable {
+    let scene: GameScene
+
+    func makeUIView(context: Context) -> SKView {
+        let view = SKView()
+        view.preferredFramesPerSecond = 60
+        view.ignoresSiblingOrder = true
+        view.presentScene(scene)
+        return view
+    }
+
+    static func dismantleUIView(_ view: SKView, coordinator: ()) {
+        view.presentScene(nil)
+    }
+
+    func updateUIView(_ view: SKView, context: Context) {
+        if view.preferredFramesPerSecond != 60 {
+            view.preferredFramesPerSecond = 60
+        }
+        if view.scene !== scene {
+            view.presentScene(scene)
+        }
     }
 }
 

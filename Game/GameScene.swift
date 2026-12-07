@@ -7,7 +7,7 @@ import UIKit
 final class GameScene: SKScene {
     let readout = DebugReadout()
 
-    private let content: Content
+    let content: Content
     private var sim: Simulation
     private var stepper = FixedStepper()
     private let tilePt: CGFloat
@@ -18,9 +18,21 @@ final class GameScene: SKScene {
     private let facingNode: SKSpriteNode
     private let stick: FloatingStick
 
-    private var lastUpdate: TimeInterval?
+    #if DEBUG
+    private var attachments = 0
+    private var reattachedTick: UInt64?
+    #endif
+    private var frameClock = FrameClock()
+    private var attachedAt: TimeInterval?
     /// Last sim second written to the smoke-test log. Stays 0 until the scene has run five seconds.
     private var lastLoggedSecond: UInt64 = 0
+    private var pacingStart: TimeInterval?
+    private var pacingFrames = 0
+    private var fpsWindowStart: TimeInterval?
+    private var fpsWindowFrames = 0
+    private var measuredFPS = 0.0
+    private var didLogPacing = false
+    private var didLogFramePin = false
     private var pendingCommands: [Command] = []
     private var sentWalk = CGVector.zero
     private var readoutCountdown: TimeInterval = 0
@@ -64,9 +76,45 @@ final class GameScene: SKScene {
         fatalError("init(coder:) is not supported")
     }
 
+    override func willMove(from view: SKView) {
+        stick.end()
+        // Stop a walk command even if the detached stick never receives touchesEnded.
+        pendingCommands.removeAll()
+        pendingCommands.append(.walk(dx: 0, dy: 0))
+        sentWalk = .zero
+    }
+
     override func didMove(to view: SKView) {
+        #if DEBUG
+        attachments += 1
+        if attachments > 1, ProcessInfo.processInfo.arguments.contains("walkRoundTrip") {
+            reattachedTick = sim.tick
+        }
+        #endif
+        frameClock.reset()
+        stepper = FixedStepper()
+        attachedAt = nil
+        pacingStart = nil
+        pacingFrames = 0
+        didLogPacing = false
+        fpsWindowStart = nil
+        fpsWindowFrames = 0
+        measuredFPS = 0
+        readoutCountdown = 0
         view.isMultipleTouchEnabled = true
         view.ignoresSiblingOrder = true
+        pinFrameRate(view)
+    }
+
+    /// `showsFPS` is not used. Under SpriteView it drew "1.0 fps" and is not the frame clock.
+    /// The ticker prints the rate of `update`, and this pins the view if something else lowered it.
+    private func pinFrameRate(_ view: SKView) {
+        guard view.preferredFramesPerSecond != 60 else { return }
+        if !didLogFramePin {
+            didLogFramePin = true
+            logLine("SKView.preferredFramesPerSecond was \(view.preferredFramesPerSecond); pinned to 60")
+        }
+        view.preferredFramesPerSecond = 60
     }
 
     /// Tile units (map axes, y down) to scene points (y up).
@@ -77,8 +125,9 @@ final class GameScene: SKScene {
     // MARK: Frame loop
 
     override func update(_ currentTime: TimeInterval) {
-        let frameTime = lastUpdate.map { currentTime - $0 } ?? 0
-        lastUpdate = currentTime
+        let frameTime = frameClock.advance(to: currentTime)
+        if let view { pinFrameRate(view) }
+        noteFrame(at: currentTime)
 
         queueWalkIfChanged()
         let scale = readout.timeScale
@@ -89,6 +138,15 @@ final class GameScene: SKScene {
             pendingCommands.removeAll()
         }
 
+        #if DEBUG
+        if let before = reattachedTick {
+            precondition(readout.timeScale == 60 && frameTime == 0 && sim.tick == before,
+                         "returning to WALK advanced detached time")
+            precondition(stick.vector == .zero && sentWalk == .zero, "returning to WALK retained input")
+            reattachedTick = nil
+            logLine("walk round trip PASS: 60x, zero detached ticks, released input")
+        }
+        #endif
         let t = stepper.interpolation
         let from = sim.previousPlayer, to = sim.player
         playerNode.position = scenePoint(TilePosition(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t))
@@ -117,6 +175,29 @@ final class GameScene: SKScene {
         }
     }
 
+    private func noteFrame(at currentTime: TimeInterval) {
+        if attachedAt == nil { attachedAt = currentTime }
+        // Exclude launch/reattachment warmup from the CI pacing sample.
+        if currentTime - (attachedAt ?? currentTime) >= 2, pacingStart == nil { pacingStart = currentTime }
+        if fpsWindowStart == nil { fpsWindowStart = currentTime }
+        if let pacingStart, currentTime > pacingStart { pacingFrames += 1 }
+        fpsWindowFrames += 1
+        if let start = fpsWindowStart, currentTime - start >= 0.5 {
+            measuredFPS = Double(fpsWindowFrames) / (currentTime - start)
+            fpsWindowFrames = 0
+            fpsWindowStart = currentTime
+        }
+        if !didLogPacing, let pacingStart, currentTime - pacingStart >= 5 {
+            didLogPacing = true
+            let elapsed = currentTime - pacingStart
+            let fps = elapsed > 0 ? Double(pacingFrames) / elapsed : 0
+            let preferred = view?.preferredFramesPerSecond ?? -1
+            let fpsText = String(format: "%.1f", fps)
+            let elapsedText = String(format: "%.1f", elapsed)
+            logLine("frame pacing post-warmup: \(fpsText) fps (\(pacingFrames) updates in \(elapsedText)s); SKView.preferredFramesPerSecond \(preferred)")
+        }
+    }
+
     private func queueWalkIfChanged() {
         let v = stick.vector
         guard v != sentWalk else { return }
@@ -135,7 +216,8 @@ final class GameScene: SKScene {
     private func updateReadout() {
         let p = sim.cyclePosition
         let phase = "CYCLE \(p.cycle) · \(p.phase.rawValue.uppercased()) · \(Int(p.secondsIntoPhase)) / \(Int(p.phaseLength)) s"
-        let detail = "tick \(sim.tick) · seed \(sim.seed) · tile \(Int(sim.player.x)),\(Int(sim.player.y)) · build \(buildNumber)"
+        let fps = measuredFPS > 0 ? String(format: "%.0f fps", measuredFPS) : "— fps"
+        let detail = "\(fps) · tick \(sim.tick) · seed \(sim.seed) · tile \(Int(sim.player.x)),\(Int(sim.player.y)) · build \(buildNumber)"
         readout.set(phase: phase, detail: detail)
     }
 
@@ -168,6 +250,12 @@ final class GameScene: SKScene {
         let scale = viewRect(WalkHUD.timeScaleButton(in: ui), in: view)
         if touches.contains(where: { scale.contains($0.location(in: view)) }) {
             readout.cycleTimeScale()
+            return
+        }
+        let spike = viewRect(WalkHUD.spikeButton, in: view)
+        if touches.contains(where: { spike.contains($0.location(in: view)) }) {
+            logLine("vision spike opened from the walk HUD")
+            readout.requestSpike()
             return
         }
         guard !stick.isActive else { return }

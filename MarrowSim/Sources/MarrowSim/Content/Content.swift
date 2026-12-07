@@ -178,6 +178,29 @@ extension Content {
         v.check(ui.frame.count == 2 && ui.frameWidth > 0 && ui.frameHeight > 0, "ui.json", "frame", "frame must be [w, h] > 0")
         v.check(ui.camera.tilePt > 0, "ui.json", "camera.tilePt", "must be > 0")
         v.check(ui.camera.smoothingSec >= 0, "ui.json", "camera.smoothingSec", "must be >= 0")
+        v.check(ui.camera.projection == "top_down_three_quarter", "ui.json", "camera.projection",
+                "the camera is Factorio-style 3/4, not \(ui.camera.projection)")
+        v.check(ui.camera.spritesYSorted && ui.camera.tallSpritesOverhangUp, "ui.json", "camera.spritesYSorted",
+                "tall sprites overhang up and are y-sorted")
+        v.check(ui.camera.losGrid == "square", "ui.json", "camera.losGrid", "line of sight stays on the square grid")
+        let vision = ui.vision
+        v.check(vision.losHz > 0, "ui.json", "vision.losHz", "must be > 0")
+        v.check(vision.coneSoftEdgeTiles >= 0, "ui.json", "vision.coneSoftEdgeTiles", "must be >= 0")
+        v.check(vision.cone.day.radius > 0 && vision.cone.night.radius > 0, "ui.json", "vision.cone", "radii must be > 0")
+        v.check(vision.cone.day.halfAngleDeg > 0 && vision.cone.night.halfAngleDeg > 0
+                    && vision.cone.day.halfAngleDeg < 180 && vision.cone.night.halfAngleDeg < 180,
+                "ui.json", "vision.cone", "half-angles must be in (0, 180) degrees")
+        v.check(vision.perceptionTiles.lit >= vision.perceptionTiles.dim
+                    && vision.perceptionTiles.dim >= vision.perceptionTiles.dark && vision.perceptionTiles.dark > 0,
+                "ui.json", "vision.perceptionTiles", "lit ≥ dim ≥ dark > 0")
+        v.check(vision.lightLevels.lit > vision.lightLevels.dim && vision.lightLevels.dim > 0,
+                "ui.json", "vision.lightLevels", "lit must be above dim, and dim above 0")
+        v.check(vision.memory.brightness > 0 && vision.memory.brightness <= 1, "ui.json", "vision.memory.brightness",
+                "must be in (0, 1]")
+        v.check(vision.memory.desaturate >= 0 && vision.memory.desaturate <= 1, "ui.json", "vision.memory.desaturate",
+                "must be in [0, 1]")
+        v.check(Self.isHexColour(vision.memory.unseenColour), "ui.json", "vision.memory.unseenColour",
+                "must be #RRGGBB")
         let stick = ui.walkModeHud.stickZone
         v.check(stick.x >= 0 && stick.y >= 0 && stick.width > 0 && stick.height > 0
                     && stick.x + stick.width <= ui.frameWidth && stick.y + stick.height <= ui.frameHeight,
@@ -233,5 +256,10 @@ extension Content {
 
         // sim_profiles.json
         v.check(simProfiles.sim.walkTilesPerSec > 0, "sim_profiles.json", "sim.walkTilesPerSec", "must be > 0")
+    }
+
+    private static func isHexColour(_ text: String) -> Bool {
+        guard text.count == 7, text.first == "#" else { return false }
+        return text.dropFirst().allSatisfy(\.isHexDigit)
     }
 }

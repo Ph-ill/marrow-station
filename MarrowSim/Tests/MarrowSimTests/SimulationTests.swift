@@ -173,3 +173,18 @@ final class TileGridTests: XCTestCase {
         XCTAssertTrue(grid.isWalkable(x: 45, y: 56))
     }
 }
+
+final class FrameClockTests: XCTestCase {
+    func testWalkSpikeWalkAtFastForwardDoesNotCatchUpDetachedTime() {
+        var clock = FrameClock()
+        var stepper = FixedStepper(maxTicksPerFrame: Simulation.maxCatchUpTicks * 60)
+        XCTAssertEqual(stepper.advance(by: clock.advance(to: 100) * 60), 0)
+        XCTAssertGreaterThan(stepper.advance(by: clock.advance(to: 100 + 1.0 / 60) * 60), 0)
+        // Reattaching the same WALK scene resets its frame and interpolation baselines.
+        clock.reset()
+        stepper = FixedStepper(maxTicksPerFrame: Simulation.maxCatchUpTicks * 60)
+        XCTAssertEqual(stepper.advance(by: clock.advance(to: 700) * 60), 0)
+        XCTAssertEqual(stepper.interpolation, 0)
+        XCTAssertLessThanOrEqual(stepper.advance(by: clock.advance(to: 700 + 1.0 / 60) * 60), 21)
+    }
+}

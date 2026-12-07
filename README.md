@@ -32,6 +32,16 @@ There is no gameplay yet beyond walking a placeholder player over the map while 
 
 To install the IPA on an iPhone, see [docs/SIDELOAD.md](docs/SIDELOAD.md).
 
+## Vision spike (M0.4)
+
+A debug scene, not the campaign map: four placeholder tile layers, 1,000 y-sorted sprites, a night vision cone, two lamps and a rock wall. Tiles and sprites draw normally into one uncached `SKEffectNode`; a single vision shader runs when that world image is composited to the screen. This retains memory desaturation and the unseen colour, which a multiply overlay cannot reproduce. The cone is sampled in that composite shader; line of sight is a nearest-neighbour texture so light does not bleed through the wall. **FALLBACK** is the GDD fallback (the cone ignores per-tile line of sight).
+
+Tall sprites carry their foot tile through a cached, nearest-filtered silhouette mask in draw order. The composite samples foot visibility, cone, light and memory for the whole sprite; a visible foot reveals its head across tile boundaries and a hidden foot keeps its head dark. The mask is rebuilt only when sprite layout changes, adds one texture read per composite pixel and requires no extra GPU pass or per-node shaders. Remembered pixels retain the faded/desaturated composite, including sprites; this spike does not snapshot static-only memory. The effect adds an offscreen world render and one composite; device measurements must establish whether the total delta fits the budget.
+
+On a phone, open the walk scene and tap **M0.4** (under the power card). The overlay is the gate: cycle **SHADER → FALLBACK → OFF → SHADER**. Wait for a post-warmup **OFF** baseline, then return to SHADER or FALLBACK: **PASS** requires displayed fps ≥ 59 and `shader ≈` (mode GPU minus OFF GPU) ≤ 1.5 ms. Whole-frame GPU ≤ 1.5 ms is also a sufficient pass without a baseline. OFF keeps the same scene and motion with effects bypassed and the composite shader removed. `gpu n/a` is not a pass. CPU time and the simulator are not the gate. Drag to aim; **AUTO** rotates the cone; **WALK** returns to the game.
+
+CI launches the same scene with `MARROW_VISION_SPIKE=1` (argument `visionSpike`), waits until it has rendered, and uploads `vision-spike-smoke.png`.
+
 ## Working without a Mac
 
 - **Harness:** `python3 model/run_all.py` (Python 3, standard library only).
