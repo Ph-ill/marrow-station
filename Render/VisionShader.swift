@@ -65,10 +65,10 @@ enum VisionShader {
             float perc = u_percDark;
             if (propagated >= u_levelLit) perc = u_percLit;
             else if (propagated >= u_levelDim) perc = u_percDim;
-            float lampVis = (propagated > 0.001 && tileDist <= perc && los > 0.5) ? 1.0 : 0.0;
+            float lampVis = (tileDist <= perc && los > 0.5) ? 1.0 : 0.0;
             float reveal = clamp(max(lampVis, coneAmt), 0.0, 1.0);
             float seenLight = (u_fallback > 0.5) ? propagated : propagated * los;
-            float brightness = (coneAmt > 0.001) ? max(seenLight, u_coneBrightness) : seenLight;
+            float brightness = mix(seenLight, max(seenLight, u_coneBrightness), coneAmt);
             vec3 lit = base.rgb * clamp(brightness, 0.0, 1.0);
 
             float luma = dot(base.rgb, vec3(0.299, 0.587, 0.114));

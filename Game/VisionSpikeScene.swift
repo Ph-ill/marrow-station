@@ -323,8 +323,7 @@ final class VisionSpikeScene: SKScene {
                     let dist = (dx * dx + dy * dy).squareRoot()
                     let cone = VisionCone.amount(dx: dx, dy: dy, aim: aim, halfAngle: night.halfAngle,
                                                  radius: night.radius, softTiles: soft)
-                    let perc = perception(for: propagated)
-                    if cone > 0.02 || (propagated > 0 && dist <= perc) {
+                    if cone > 0.02 || VisionRules.perceived(light: propagated, distance: dist, los: los, tuning: tuning) {
                         field.remember(x: mapX, y: mapY)
                     }
                 }
@@ -368,12 +367,6 @@ final class VisionSpikeScene: SKScene {
                 }
             }
         }
-    }
-
-    private func perception(for light: Double) -> Double {
-        if light >= tuning.lightLevels.lit { return tuning.perceptionTiles.lit }
-        if light >= tuning.lightLevels.dim { return tuning.perceptionTiles.dim }
-        return tuning.perceptionTiles.dark
     }
 
     private func byte(_ unit: Double) -> UInt8 {

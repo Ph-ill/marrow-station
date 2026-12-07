@@ -78,6 +78,62 @@ final class VisionFieldTests: XCTestCase {
         XCTAssertLessThan(turned, 1)
     }
 
+    func testShallowCornerGrazingIsSymmetric() {
+        var field = VisionField(width: 8, height: 4)
+        field.setBlocked(true, x: 5, y: 1)
+        XCTAssertTrue(field.hasLineOfSight(fromX: 0, fromY: 0, toX: 6, toY: 2))
+        XCTAssertTrue(field.hasLineOfSight(fromX: 6, fromY: 2, toX: 0, toY: 0))
+        for y in 0..<4 {
+            for x in 0..<8 where !field.isBlocked(x: x, y: y) {
+                XCTAssertEqual(field.hasLineOfSight(fromX: 0, fromY: 0, toX: x, toY: y),
+                               field.hasLineOfSight(fromX: x, fromY: y, toX: 0, toY: 0))
+            }
+        }
+    }
+
+    func testUnlitDiagonalNeighborIsPerceivedAndRemembered() throws {
+        let tuning = try Content.load(from: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("data")).ui.vision
+        var field = VisionField(width: 32, height: 16)
+        let los = field.hasLineOfSight(fromX: 12, fromY: 8, toX: 13, toY: 7)
+        let light = field.light(x: 13, y: 7, lamps: [], ambient: 0)
+        XCTAssertEqual(light, 0)
+        XCTAssertEqual(VisionCone.amount(dx: 1, dy: 1, aim: -.pi / 2,
+                                        halfAngle: tuning.cone.night.halfAngle,
+                                        radius: tuning.cone.night.radius, softTiles: tuning.coneSoftEdgeTiles), 0)
+        if VisionRules.perceived(light: light, distance: Double(2).squareRoot(), los: los, tuning: tuning) {
+            field.remember(x: 13, y: 7)
+        }
+        XCTAssertTrue(field.isRemembered(x: 13, y: 7))
+        XCTAssertFalse(VisionRules.perceived(light: 0, distance: Double(2).squareRoot(), los: false, tuning: tuning))
+    }
+
+    func testDimLampPixelBlendsContinuouslyAsConeRimCrosses() {
+        var previous = 0.4
+        for step in 0...1000 {
+            let aim = -0.3 + Double(step) * 0.0006
+            let cone = VisionCone.amount(dx: 3 * cos(0.5), dy: 3 * sin(0.5), aim: aim,
+                                         halfAngle: 0.5, radius: 6, softTiles: 0.6)
+            let brightness = VisionRules.brightness(light: 0.4, cone: cone)
+            XCTAssertGreaterThanOrEqual(brightness, previous)
+            XCTAssertLessThan(brightness - previous, 0.003)
+            previous = brightness
+        }
+        XCTAssertEqual(previous, 0.85, accuracy: 0.001)
+    }
+
+    func testTextureCopyRejectsShortAndNullBuffersAndPreservesTail() {
+        let bytes = Array(UInt8(1)...UInt8(24)) // 3 x 2 RGBA
+        let pointer = UnsafeMutableRawPointer.allocate(byteCount: 32, alignment: 1)
+        defer { pointer.deallocate() }
+        for length in [0, 11, 12, 23, 24, 32] {
+            pointer.initializeMemory(as: UInt8.self, repeating: 99, count: 32)
+            XCTAssertEqual(VisionTextureCopy.copy(bytes, to: pointer, length: length), length >= 24)
+            let result = Array(UnsafeBufferPointer(start: pointer.assumingMemoryBound(to: UInt8.self), count: 32))
+            XCTAssertEqual(result, length >= 24 ? bytes + Array(repeating: 99, count: 8) : Array(repeating: 99, count: 32))
+        }
+        XCTAssertFalse(VisionTextureCopy.copy(bytes, to: nil, length: 24))
+    }
+
     /// Mirrors `VisionField.windowBytes`: row 0 is the south edge, `originY` is the north-west tile.
     private func texel(_ bytes: [UInt8], x: Int, y: Int, wide: Int, high: Int, originY: Int = 0) -> (light: Int, remembered: Int, los: Int) {
         let ty = (originY + high - 1) - y

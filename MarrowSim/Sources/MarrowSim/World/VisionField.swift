@@ -73,17 +73,17 @@ public struct VisionField: Equatable, Sendable {
         let ady = abs(dy)
         var x = ax
         var y = ay
-        var tMaxX = stepX == 0 ? Double.infinity : 0.5 / Double(adx)
-        var tMaxY = stepY == 0 ? Double.infinity : 0.5 / Double(ady)
-        let tDeltaX = stepX == 0 ? Double.infinity : 1.0 / Double(adx)
-        let tDeltaY = stepY == 0 ? Double.infinity : 1.0 / Double(ady)
+        // Odd crossing numerators represent (n + 1/2) / abs(delta). Cross multiply
+        // rather than accumulating floating point times: exact corners stay exact in either direction.
+        var crossX = 1
+        var crossY = 1
 
         while x != bx || y != by {
-            if tMaxX < tMaxY {
-                tMaxX += tDeltaX
+            if ady == 0 || (adx != 0 && crossX * ady < crossY * adx) {
+                crossX += 2
                 x += stepX
-            } else if tMaxY < tMaxX {
-                tMaxY += tDeltaY
+            } else if adx == 0 || crossY * adx < crossX * ady {
+                crossY += 2
                 y += stepY
             } else {
                 // The segment crosses a grid corner. Block when both side tiles are rock so a
@@ -91,8 +91,8 @@ public struct VisionField: Equatable, Sendable {
                 let sideA = isBlocked(x: x + stepX, y: y)
                 let sideB = isBlocked(x: x, y: y + stepY)
                 if sideA && sideB { return false }
-                tMaxX += tDeltaX
-                tMaxY += tDeltaY
+                crossX += 2
+                crossY += 2
                 x += stepX
                 y += stepY
             }
