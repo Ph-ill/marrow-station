@@ -1,0 +1,393 @@
+{
+ "_doc": "Building defs v4 (MVP only). cost keys: P plate, G gear, L lime, W wire. power: + draw while Working (lamps while lit), negative = supply. Idle/Blocked/unbuilt draw 0 and emit 0. buildSec: per building (belts: per tile). All enums are defined in schema.json.",
+ "buildings": [
+  {
+   "id": "belt",
+   "kind": "conveyor",
+   "size": [
+    1,
+    1
+   ],
+   "cost": {
+    "P": 1
+   },
+   "power": 0,
+   "noise": 0,
+   "buildSec": 0.25,
+   "speedTilesPerSec": 2,
+   "itemsPerTile": 2
+  },
+  {
+   "id": "splitter",
+   "kind": "splitter",
+   "size": [
+    1,
+    1
+   ],
+   "cost": {
+    "P": 4,
+    "G": 2
+   },
+   "power": 0,
+   "noise": 0,
+   "buildSec": 1
+  },
+  {
+   "id": "underpass_pair",
+   "kind": "underpass",
+   "size": [
+    1,
+    1
+   ],
+   "cost": {
+    "P": 6,
+    "G": 2
+   },
+   "power": 0,
+   "noise": 0,
+   "buildSec": 2,
+   "maxSpan": 4
+  },
+  {
+   "id": "drill",
+   "kind": "extractor",
+   "size": [
+    2,
+    2
+   ],
+   "cost": {
+    "P": 10,
+    "G": 4
+   },
+   "power": 2,
+   "noise": 3,
+   "buildSec": 2,
+   "rate": 0.75,
+   "validOn": [
+    "ferrite_ore",
+    "calcite",
+    "tallow"
+   ],
+   "unpowered": {
+    "speedMult": 0.25,
+    "noiseScalesWithSpeed": true,
+    "countsAsWorked": true
+   }
+  },
+  {
+   "id": "smelter",
+   "kind": "crafter",
+   "size": [
+    2,
+    2
+   ],
+   "cost": {
+    "P": 8,
+    "L": 4
+   },
+   "power": 2,
+   "noise": 2,
+   "buildSec": 2,
+   "recipes": [
+    "ferrite_plate"
+   ]
+  },
+  {
+   "id": "kiln",
+   "kind": "crafter",
+   "size": [
+    2,
+    2
+   ],
+   "cost": {
+    "P": 8,
+    "G": 2
+   },
+   "power": 2,
+   "noise": 2,
+   "buildSec": 2,
+   "recipes": [
+    "lime"
+   ]
+  },
+  {
+   "id": "assembler",
+   "kind": "crafter",
+   "size": [
+    2,
+    2
+   ],
+   "cost": {
+    "P": 12,
+    "G": 6,
+    "W": 4
+   },
+   "power": 3,
+   "noise": 2,
+   "buildSec": 2,
+   "recipes": [
+    "gear",
+    "wire",
+    "flare",
+    "component7"
+   ]
+  },
+  {
+   "id": "tallow_burner",
+   "kind": "generator",
+   "size": [
+    2,
+    2
+   ],
+   "cost": {
+    "P": 10,
+    "L": 4
+   },
+   "power": -8,
+   "noise": 2,
+   "buildSec": 2,
+   "fuel": "tallow",
+   "fuelSource": "stock",
+   "fuelPerSecAtFullLoad": 0.2,
+   "throttle": "load"
+  },
+  {
+   "id": "power_mast",
+   "kind": "pole",
+   "size": [
+    1,
+    1
+   ],
+   "cost": {
+    "P": 2,
+    "W": 2
+   },
+   "power": 0,
+   "noise": 0,
+   "buildSec": 1,
+   "linkRange": 7,
+   "supplyArea": [
+    5,
+    5
+   ]
+  },
+  {
+   "id": "lamp",
+   "kind": "light",
+   "size": [
+    1,
+    1
+   ],
+   "cost": {
+    "P": 2,
+    "W": 2
+   },
+   "power": 1,
+   "noise": 0,
+   "buildSec": 1,
+   "lightRadius": 4,
+   "litWithin": 3,
+   "edgeLight": 0.4,
+   "beltTilesCovered": 7,
+   "autoOn": "ambient_below_dim",
+   "repair": {
+    "W": 1,
+    "sec": 2
+   }
+  },
+  {
+   "id": "burner_ring",
+   "kind": "ring",
+   "size": [
+    1,
+    1
+   ],
+   "cost": {
+    "P": 6,
+    "G": 2
+   },
+   "power": 0,
+   "noise": 1,
+   "buildSec": 1,
+   "fuel": "tallow",
+   "fuelSource": "hand",
+   "buffer": 10,
+   "fuelPerSec": 0.25,
+   "lightRadius": 2,
+   "noSpreadRadius": 2,
+   "repels": [
+    "visitor"
+   ],
+   "repelRadius": 3
+  },
+  {
+   "id": "floodlight",
+   "kind": "light",
+   "size": [
+    1,
+    1
+   ],
+   "cost": {
+    "P": 6,
+    "W": 4,
+    "G": 2
+   },
+   "power": 3,
+   "noise": 0,
+   "buildSec": 1,
+   "beamDeg": 90,
+   "lightRadius": 9,
+   "aim": "rotate_on_place",
+   "unlock": "concern.floodlight"
+  },
+  {
+   "id": "light_priority_relay",
+   "kind": "relay",
+   "size": [
+    1,
+    1
+   ],
+   "cost": {
+    "P": 4,
+    "W": 4
+   },
+   "power": 0,
+   "noise": 0,
+   "buildSec": 1,
+   "scope": "mast_network",
+   "unlock": "concern.relay"
+  },
+  {
+   "id": "hab",
+   "kind": "core",
+   "size": [
+    4,
+    4
+   ],
+   "prebuilt": true,
+   "power": 2,
+   "noise": 0,
+   "exteriorLitRadius": 5,
+   "exteriorShrinkPer30sInside": 1,
+   "exteriorMinRadius": 2,
+   "ports": 4,
+   "portFilterSlots": 3,
+   "portRate": 4,
+   "tallowCap": 200,
+   "fabricator": {
+    "floors": {
+     "plate": 18,
+     "gear": 6,
+     "lime": 4,
+     "wire": 4
+    },
+    "perSec": 0.2,
+    "rule": "while a Stock item is below its floor, the Hab slowly makes it from nothing (anti-softlock)"
+   }
+  },
+  {
+   "id": "remittance_hatch",
+   "kind": "sink",
+   "size": [
+    2,
+    2
+   ],
+   "prebuilt": true,
+   "power": 0,
+   "noise": 0,
+   "accepts": "current_quota_until_met",
+   "consumeRate": "instant"
+  }
+ ],
+ "recipes": [
+  {
+   "id": "ferrite_plate",
+   "in": {
+    "ferrite_ore": 1
+   },
+   "out": {
+    "plate": 1
+   },
+   "sec": 2.0
+  },
+  {
+   "id": "lime",
+   "in": {
+    "calcite": 2
+   },
+   "out": {
+    "lime": 1
+   },
+   "sec": 3.0
+  },
+  {
+   "id": "wire",
+   "in": {
+    "plate": 1
+   },
+   "out": {
+    "wire": 2
+   },
+   "sec": 1.0
+  },
+  {
+   "id": "gear",
+   "in": {
+    "plate": 2
+   },
+   "out": {
+    "gear": 1
+   },
+   "sec": 1.5
+  },
+  {
+   "id": "flare",
+   "in": {
+    "tallow": 1,
+    "lime": 1
+   },
+   "out": {
+    "flare": 2
+   },
+   "sec": 3.0,
+   "unlock": "concern.flare_kit"
+  },
+  {
+   "id": "component7",
+   "in": {
+    "gear": 1,
+    "lime": 2,
+    "tallow": 2
+   },
+   "out": {
+    "c7": 1
+   },
+   "sec": 6.0
+  }
+ ],
+ "rules": {
+  "constructionQueue": "sequential",
+  "constructionRange": 16,
+  "lightRecomputeTriggers": [
+   "source_added_removed",
+   "blocker_changed",
+   "power_ratio_bucket_10pct",
+   "phase_ambient_uniform_only"
+  ],
+  "glandTap": {
+   "attention": 15,
+   "baseline": 10,
+   "productionSpeedMult": 1.5,
+   "powerMult": 1.0,
+   "noiseMult": 1.0,
+   "holdSec": 3,
+   "visitorMinTier": "restless"
+  },
+  "graft": {
+   "massCoverage": 0.5,
+   "sec": 60,
+   "result": "destroyed"
+  },
+  "noLimeForLime": "Nothing needed to produce Lime (drill, kiln, belt) costs Lime."
+ }
+}

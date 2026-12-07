@@ -1,0 +1,14 @@
+x->  0    8    16   24   32   40   48   56   64   72   80   88   
+y0   #    R    R    R    R    R    R    #    #    #    #    #
+y8   #    R    R    R    R    R    R    D    D    D    D    #
+y16  #    R    Rl   Rw   R    R    R    D    D    D    D    #
+y24  #    R    R    R    Rc   Rc   R    D    DB   D    D    #
+y32  #    F    F    F    .    .    .    .    .    W    W    #
+y40  #    F    FT   FTw  .l   .    .w   .    .l   W    W    #
+y48  #    FT   FT   FT   .w   .Hl  .Al  .    .    Wl   WG   #
+y56  #    F    FT   F    .fw  .fwl .    .w   .    W    W    #
+y64  #    .    .    .    Sf   Sfl  .w   Sf   Sf   .    .    #
+y72  #    .    .    .    S    S    .    S    S    #    #    #
+y80  #    #    #    .    S    S    .    S    S    #    #    #
+y88  #    #    #    #    #    #    #    #    #    #    #    #
+Legend: R Ribs, D Deep rim, W Weeping, F Fat fields, S Shallows, . core/open, # impassable; H Hab, A/B Hatches, G Gland, f ferrite, c calcite, T tallow, w wreck, l log

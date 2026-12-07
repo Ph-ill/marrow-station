@@ -1,0 +1,40 @@
+{
+ "_doc": "Camera, vision, input and HUD layout v5 (Factorio-style 3/4: a square tilePt grid under a top-down camera, sprites drawn slightly from the front so tall objects overhang upward and are y-sorted; not isometric). Points are iPhone 12 landscape after safe areas; rects are [x, y, w, h] from the top-left. model/schema_check.py checks the layout rules at the bottom.",
+ "frame": [750, 369],
+ "hudMargin": 8,
+ "minTouch": 44,
+ "camera": {
+  "lookAheadOfConeRadius": 0.35, "smoothingSec": 0.15,
+  "walkZoom": {"day": 0.75, "night": 1.0}, "pinchRange": {"day": [0.75, 1.5], "night": [1.0, 1.5]},
+  "buildZoomSnaps": [0.75, 1.0, 1.5], "beltDrawMinZoom": 1.0, "zoomEaseOver": "dusk",
+  "onScreenClampOfHalfExtent": 0.9, "tilePt": 32,
+  "projection": "top_down_three_quarter", "spritesYSorted": true, "tallSpritesOverhangUp": true, "losGrid": "square"
+ },
+ "vision": {
+  "perceptionTiles": {"lit": 12, "dim": 6, "dark": 1.5},
+  "cone": {"day": {"halfAngleDeg": 35, "radius": 10}, "night": {"halfAngleDeg": 30, "radius": 6}},
+  "coneSoftEdgeTiles": 0.6, "losHz": 10,
+  "memory": {"brightness": 0.35, "desaturate": 0.7, "unseenColour": "#120809"},
+  "lightLevels": {"lit": 0.5, "dim": 0.15}
+ },
+ "input": {
+  "tapMaxMovePt": 10, "tapMaxMs": 200, "stickZoneFraction": 0.4, "aimHoldSec": 2,
+  "buttonArc": {"radiusPt": 110, "buttonPt": 56, "deadPt": 70, "buttons": ["context", "tool", "sprint", "build"]},
+  "contextRangeTiles": 2, "pruneAutoTargetTiles": 2, "buildRangeTiles": 16, "plannedCap": 200,
+  "undo": {"actions": 10, "withinSec": 30}, "edgeAutoPan": {"tilesPerSec": 8, "bandPt": 40, "excludeHudRects": true},
+  "loupe": {"zoom": 2, "ghostOffsetTiles": 1.5, "placement": "upper_corner_opposite_finger"}
+ },
+ "walkModeHud": {
+  "quotaCard": [0, 0, 200, 56], "powerCard": [550, 0, 200, 56], "mapButton": [694, 64, 56, 56],
+  "stickZone": [0, 64, 300, 305], "buttonArcCorner": "bottom_right"
+ },
+ "buildModeHud": {
+  "quotaCard": [0, 0, 200, 56], "powerCard": [550, 0, 200, 56],
+  "walkPad": [0, 249, 120, 120], "buildBar": [150, 313, 450, 56],
+  "confirm": [694, 140, 56, 168], "confirmOrder": ["accept", "rotate", "cancel"],
+  "loupeLeft": [8, 64, 112, 112], "loupeRight": [574, 64, 112, 112], "exitBuild": [606, 313, 88, 56]
+ },
+ "buildModeRules": {"stickWhileToolSelected": false, "walkWith": ["walk_pad_hold_drag", "none"], "twoFingers": "pan_camera_and_pinch", "oneFingerWithTool": "draw_or_place_never_pan", "oneFingerNoTool": "pan"},
+ "mapScreen": {"openFrom": ["map_button", "hab_teletype"], "pausesSim": false, "layers": ["memory", "telemetry_glyphs", "ledger_pins", "planned_ghosts", "noise_overlay_toggle"], "tilePt": 3.5, "closeOn": ["tap_close", "damage"]},
+ "accessibility": {"captions": "prompt_first_launch", "haptics": true, "heartbeatHaptic": false, "reduceFlashing": false, "nightVisibilityMax": 0.3, "nightIntensity": ["calm", "standard", "dread"]}
+}

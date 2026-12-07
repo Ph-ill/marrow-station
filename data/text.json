@@ -1,0 +1,156 @@
+{
+ "_doc": "Player-facing text v5 (Devvo drafts all in-game text; Phill approves or rewrites it before M4). Teletype is ALL CAPS for the Concern, lower case for intrusions. {tokens} are filled by the sim.",
+ "onboarding": [
+  {
+   "id": "tt.1",
+   "trigger": "new_game",
+   "text": "GOOD MORNING OPERATOR 9. THE STATION IS YOURS. PLEASE RESUME FEEDSTOCK."
+  },
+  {
+   "id": "tt.2",
+   "trigger": "after_prev_10s",
+   "text": "DRILLS GO ON THE BRIGHT VEINS. BELTS CARRY ORE TO SMELTERS. SMELTERS FEED THE HAB."
+  },
+  {
+   "id": "tt.3",
+   "trigger": "first_drill_placed",
+   "text": "TWO DRILLS KEEP THREE SMELTERS BUSY. WE CHECKED."
+  },
+  {
+   "id": "tt.4",
+   "trigger": "low_gear_no_assembler",
+   "text": "GEARS COME ONLY FROM ASSEMBLERS. BUILD ONE BEFORE A THIRD DRILL."
+  },
+  {
+   "id": "tt.5",
+   "trigger": "power_ratio_below_1",
+   "text": "YOUR LIGHTS ARE DIMMING. BURNERS DRINK TALLOW FROM THE HAB. MORE TALLOW, MORE BURNERS."
+  },
+  {
+   "id": "tt.6",
+   "trigger": "first_plate_in_stock",
+   "text": "SEND {quota} TO THE HATCH BY DAWN. SET AN OUTPUT PORT. THE HATCH IS HUNGRY. (THAT IS A FIGURE OF SPEECH.)"
+  },
+  {
+   "id": "tt.7",
+   "trigger": "dusk_1",
+   "text": "SIREN MEANS INSIDE THE LIGHT, OPERATOR. LAMPS THAT GO OUT DO NOT COME BACK ON BY THEMSELVES."
+  },
+  {
+   "id": "tt.8",
+   "trigger": "dusk_2",
+   "text": "MACHINES MAY BE IDLED OVERNIGHT. THE NIGHT SHIFT IS NOT OUR CONCERN."
+  },
+  {
+   "id": "tt.9",
+   "trigger": "unattended_starts",
+   "text": "OPERATOR, YOUR LAMPS ARE UNATTENDED."
+  }
+ ],
+ "intrusion": {
+  "dormant": [
+   "warm today",
+   "you hum when you work",
+   "the last one hummed too",
+   "that one was mine",
+   "slower",
+   "we can hear the belts at night"
+  ],
+  "stirring": [
+   "warm today",
+   "you took {extractedToday} today",
+   "that one was mine",
+   "we can hear the belts at night",
+   "slower",
+   "the plates still feel it"
+  ],
+  "restless": [
+   "you took {extractedToday} today",
+   "why do you need the light",
+   "the plates still feel it",
+   "your lamps hurt our eyes",
+   "there is room under the floor",
+   "dont look at it. or do"
+  ],
+  "roused": [
+   "STOP",
+   "we are almost awake",
+   "the hatch has teeth on the other side",
+   "your burners smell like us",
+   "we will keep you",
+   "Operator 9 Operator 9 Operator 9"
+  ],
+  "concern": [
+   "OUTPUT IS UP. MORALE IS OPTIONAL.",
+   "PLEASE DISREGARD UNSCHEDULED MESSAGES."
+  ],
+  "dayOnly_note": "Day intrusions follow the Signs row; the Teletype night event prints from the current Tier's pool."
+ },
+ "logs": [
+  {
+   "id": "log.1",
+   "text": "Day 2. Ferrite here is wet. Ilse says it's condensation. It's warm condensation."
+  },
+  {
+   "id": "log.2",
+   "text": "Day 7. Quota doubled. We're told the old team set the bar."
+  },
+  {
+   "id": "log.3",
+   "text": "Day 11. Lamp 4 went out. The cable was cut clean. Nobody was out there."
+  },
+  {
+   "id": "log.4",
+   "text": "Day 15. Fat Field drill squeals when it starts. Like it's being woken."
+  },
+  {
+   "id": "log.5",
+   "text": "Day 19. The veins slow down when we sing. Nobody's laughing."
+  },
+  {
+   "id": "log.6",
+   "text": "Day 24. Bram walked past the light to fix the hatch line. We heard him for a long time."
+  },
+  {
+   "id": "log.7",
+   "text": "Day 33. The Concern says the hatch is a shipping chute. It breathes in when the belt stops."
+  },
+  {
+   "id": "log.8",
+   "text": "Day 40. We turned the drills off. It got quiet. Then it started knocking."
+  }
+ ],
+ "quota": {
+  "text.quota.1": "FIRST REMITTANCE: {items}. WELCOME ABOARD.",
+  "text.quota.2": "REMITTANCE 2: {items}. LIME IS FOR THE WALLS. AND FOR US.",
+  "text.quota.3": "REMITTANCE 3: {items}. NOTE THE NEW REMITTANCE POINT.",
+  "text.quota.4": "REMITTANCE 4: {items}. THE PREVIOUS OPERATOR ALSO REACHED THIS FIGURE.",
+  "text.quota.5": "FINAL REMITTANCE OF THIS SHIFT: {items}. COMPONENT 7 IS NOT FOR YOU TO OPEN."
+ },
+ "system": {
+  "hatchRelocated": "REMITTANCE POINT RELOCATED FOR YOUR CONVENIENCE. PLEASE DO NOT LOOK INTO IT.",
+  "quotaMissed": "REMITTANCE SHORT. WE ARE NOT ANGRY.",
+  "terminationWarning": "ONE MORE SHORT REMITTANCE AND YOUR CONTRACT WILL BE REVIEWED.",
+  "termination": "CONTRACT REVIEWED. OPERATOR 9 IS RELIEVED OF DUTY. A RELIEF OPERATOR WILL BE SENT. (RESTORING YOUR LAST DAWN.)",
+  "down": "WELCOME BACK OPERATOR. INVENTORY ADJUSTED.",
+  "fallow": "NO EXTRACTION RECORDED TODAY. NOTED.",
+  "concernSilent": "THE CONCERN HAS NO FURTHER REQUESTS. CONTINUE AS YOU SEE FIT.",
+  "held": "OPERATOR, SOME OF YOUR MACHINES ARE NOT ANSWERING. THEY ARE IN THE DARK.",
+  "hatchOpen": "THE REMITTANCE HATCH IS OPEN. PLEASE KEEP THE LINE MOVING.",
+  "hatchPremium": "REMITTANCES DELIVERED AFTER DUSK ARE VALUED AT {mult}. THE CONCERN APPRECIATES A LATE SHIFT."
+ },
+ "endings": {
+  "tapped": {
+   "concern": "REMITTANCE ACCEPTED. ALLOCATION INCREASED.",
+   "intrusion": "it was always going to be you."
+  },
+  "untapped": {
+   "concern": "REMITTANCE ACCEPTED.",
+   "intrusion": "thank you for being gentle."
+  },
+  "terminated": {
+   "concern": "FINAL REMITTANCE SHORT. CONTRACT CONCLUDED.",
+   "intrusion": "stay. we will keep you."
+  }
+ }
+}
