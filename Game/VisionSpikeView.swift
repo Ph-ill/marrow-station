@@ -3,11 +3,17 @@ import MetalKit
 import SpriteKit
 import SwiftUI
 import UIKit
+import Darwin
 
 /// How the spike is opened. The walk HUD sets the callback. CI sets the env var and passes `visionSpike`
 /// (no leading dash, so `simctl` does not treat it as its own flag).
 enum SpikeLaunch {
+    static var autoBench: Bool {
+        ProcessInfo.processInfo.environment["MARROW_AUTOBENCH"] == "1"
+            || ProcessInfo.processInfo.arguments.contains("autoBench")
+    }
     static var requested: Bool {
+        if autoBench { return true }
         let env = ProcessInfo.processInfo.environment["MARROW_VISION_SPIKE"]
         if env == "1" { return true }
         return ProcessInfo.processInfo.arguments.contains {
@@ -47,6 +53,8 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
     private let autoButton = UIButton(type: .system)
     private let exitButton = UIButton(type: .system)
 
+    private var bench: VisionAutoBench?
+    private var previousIdleTimer = false
     private var drawn = 0
     private var windowStart = CACurrentMediaTime()
     private var windowFrames = 0
@@ -102,6 +110,13 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
             VisionRenderCheck.run(device: device, queue: queue, tuning: content.ui.vision)
         }
         #endif
+        if SpikeLaunch.autoBench {
+            previousIdleTimer = UIApplication.shared.isIdleTimerDisabled
+            UIApplication.shared.isIdleTimerDisabled = true
+            bench = VisionAutoBench()
+            for button in [modeButton, autoButton, exitButton] { button.isEnabled = false }
+            setBenchmarkMode(.off)
+        }
         metal.delegate = self
         logLine("vision spike metal preferredFramesPerSecond \(metal.preferredFramesPerSecond)")
     }
@@ -138,13 +153,13 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let point = touches.first?.location(in: self) else { return }
+        guard bench == nil, let point = touches.first?.location(in: self) else { return }
         scene.aim(at: point, viewSize: bounds.size)
         refreshButtons()
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let point = touches.first?.location(in: self) else { return }
+        guard bench == nil, let point = touches.first?.location(in: self) else { return }
         scene.aim(at: point, viewSize: bounds.size)
     }
 
@@ -168,14 +183,20 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
         let encoded = CACurrentMediaTime()
         renderer.render(withViewport: CGRect(origin: .zero, size: view.drawableSize),
                         commandBuffer: commandBuffer, renderPassDescriptor: descriptor)
-        cpuSeconds += CACurrentMediaTime() - encoded
+        let frameCPU = (CACurrentMediaTime() - encoded) * 1000
+        cpuSeconds += frameCPU / 1000
+        bench?.recordCPU(frameCPU, field: scene.losMilliseconds, fill: scene.uploadMilliseconds)
 
         let epoch = measurements.epoch
         let warmedUp = modeFrames >= 90
         let frameID = drawn
+        let measuring = bench?.measuring == true
         commandBuffer.addCompletedHandler { [weak self] buffer in
             let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
             DispatchQueue.main.async {
+                if let self, self.measurements.epoch == epoch, measuring {
+                    self.bench?.recordGPU(ms, succeeded: buffer.status == .completed)
+                }
                 self?.measurements.record(id: frameID, epoch: epoch, time: CACurrentMediaTime(),
                                           milliseconds: ms, succeeded: buffer.status == .completed, warmedUp: warmedUp)
             }
@@ -213,7 +234,41 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
         if now - labelTick >= 0.25 {
             labelTick = now
             refreshLabel(force: false)
+            advanceBenchmark(at: now)
         }
+    }
+
+    private func setBenchmarkMode(_ mode: VisionSpikeMode) {
+        scene.benchmarkMode(mode)
+        measurements.reset(mode: mode, at: CACurrentMediaTime())
+        modeFrames = 0
+        presentedTimes.removeAll()
+        fps = 0
+        windowFrames = 0
+        cpuSeconds = 0
+        windowStart = CACurrentMediaTime()
+        refreshButtons()
+        refreshLabel(force: true)
+    }
+
+    private func advanceBenchmark(at now: Double) {
+        guard let bench else { return }
+        let gpu = measurements.average(at: now)
+        switch bench.advance(at: now, warmedUp: modeFrames >= 90, fps: fps, gpu: gpu) {
+        case .none: break
+        case .measure: scene.resetBenchmarkMotion()
+        case .mode(let mode): setBenchmarkMode(mode)
+        case .done:
+            self.bench = nil
+            setBenchmarkMode(.shader)
+            UIApplication.shared.isIdleTimerDisabled = previousIdleTimer
+            for button in [modeButton, autoButton, exitButton] { button.isEnabled = true }
+            bench.save()
+        }
+    }
+
+    deinit {
+        if bench != nil { UIApplication.shared.isIdleTimerDisabled = previousIdleTimer }
     }
 
     private func refreshLabel(force: Bool) {

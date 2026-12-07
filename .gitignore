@@ -20,3 +20,6 @@ Payload/
 # Python
 __pycache__/
 *.pyc
+
+# USB benchmark artifacts
+bench-out/

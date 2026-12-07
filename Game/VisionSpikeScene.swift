@@ -95,6 +95,18 @@ final class VisionSpikeScene: SKScene {
         onControlChanged?()
     }
 
+    func benchmarkMode(_ value: VisionSpikeMode) {
+        while mode != value { toggleMode() }
+        resetBenchmarkMotion()
+    }
+
+    func resetBenchmarkMotion() {
+        autoRotate = true
+        aim = 0
+        elapsed = 2.5
+        lastTime = nil
+    }
+
     func toggleAutoRotate() {
         autoRotate.toggle()
         onControlChanged?()

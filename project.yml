@@ -32,6 +32,11 @@ targets:
     dependencies:
       - package: MarrowSim
     postCompileScripts:
+      - name: Embed build git SHA
+        script: |
+          mkdir -p "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
+          git -C "${SRCROOT}" rev-parse HEAD > "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/build-git-sha.txt" || rm -f "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/build-git-sha.txt"
+        basedOnDependencyAnalysis: false
       - name: Bundle Content (data/*.json)
         script: '"${SRCROOT}/scripts/copy-content.sh"'
         basedOnDependencyAnalysis: false
@@ -41,6 +46,8 @@ targets:
         CFBundleDisplayName: Marrow Station
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
         LSRequiresIPhoneOS: true
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}

@@ -90,3 +90,58 @@ for the original gate. The timing/verdict rules are unchanged.
 - **The app won't open after about a week:** the signature expired. Refresh it in SideStore or AltStore.
 - **A black screen with monospaced error text:** the bundled `Content/*.json` failed validation. The text names the
   file and JSON path. CI checks this too, so it would point to a broken build. Please report it.
+
+## Unattended USB benchmark from Linux
+
+With a trusted, unlocked iPhone in Developer Mode, a development-signed IPA, and
+[pymobiledevice3](https://doronz88.github.io/pymobiledevice3/latest/guides/cli-recipes/)
+installed on the ThinkPad, keep this running in another terminal:
+
+```sh
+sudo pymobiledevice3 remote tunneld
+```
+
+Connect exactly one phone over USB and ensure tunneld has exactly one target.
+Then, from the repository root:
+
+```sh
+scripts/device-bench.sh /absolute/path/to/MarrowStation-signed.ipa
+```
+
+The script installs the IPA, reads its actual bundle ID (including signer changes),
+starts syslog, launches `developer dvt launch --tunnel '' '<bundle-id> autoBench'`,
+waits for `AUTOBENCH DONE`, pulls the shared Documents JSON with
+`apps pull --documents`, validates it, and captures the final SHADER screen.
+Every command has a timeout and closed stdin; no interactive selection or sudo
+prompt occurs in the script. A missing tunnel, locked phone, or invalid signature
+fails with logs. CLI syntax was checked against pymobiledevice3 **11.71.0**
+`--help` for apps install/pull, syslog live, dvt launch/screenshot, and usbmux list.
+The default completion timeout is 180 seconds; override with
+`MARROW_BENCH_TIMEOUT=240 scripts/device-bench.sh /path/to/signed.ipa`.
+
+Outputs go to `./bench-out/<embedded-git-sha>/` (bundle version if no SHA is
+available): `autobench-latest.json`, `shader.png`, `syslog.log`, and command logs.
+A repeated run of the same build replaces these local files.
+
+The app accepts either launch argument `autoBench` or environment
+`MARROW_AUTOBENCH=1`. It opens the spike, disables sleep during the run, and
+measures OFF → SHADER → FALLBACK with AUTO motion reset to the same phase at
+each measurement start. Each mode waits for the 90-frame warmup gate and fresh
+GPU samples, up to five seconds, then measures for ten seconds. A capped warmup
+does not manufacture valid samples. Frame GPU mean/p95 use successful frame
+completions; CPU/field/fill are frame averages; displayed fps mean/min use the
+existing presentation-cadence readout at quarter-second checkpoints. Any missing
+or stale GPU checkpoint or failed measurement buffer prevents a pass. Deltas use
+the measured OFF window, and each vision mode uses the existing ≥59 displayed
+fps / ≤1.5 ms whole-frame-or-delta verdict. The final verdict requires both modes
+to pass; the reason contains both individual verdicts. Unavailable GPU values
+and deltas are JSON null.
+
+Documents contains both `autobench-<ISO8601>.json` and `autobench-latest.json`,
+available via USB house_arrest file sharing. Logs have stable `AUTOBENCH `
+prefixes for each mode and the final summary, ending with
+`AUTOBENCH DONE <timestamped-json-path>`. Afterward the screen stays in
+SHADER/AUTO and the previous idle-timer setting is restored. Ordinary launches
+retain their existing behavior. CI uses `MARROW_AUTOBENCH_FAST=1` (one-second
+warmup cap and measurement windows), checks completion and JSON, and never gates
+on simulator performance.
