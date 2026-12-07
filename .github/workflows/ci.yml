@@ -41,7 +41,8 @@ jobs:
 
   ios:
     name: MarrowSim tests + unsigned IPA
-    runs-on: macos-26
+    # Avoid the arm64 hosted-runner capacity failures; retain macOS 26 / Xcode 26.6.
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
