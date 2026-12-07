@@ -4,8 +4,8 @@ import SpriteKit
 
 /// One fragment shader for every tile layer and sprite (§12.4).
 ///
-/// The visibility texture is sampled from `gl_FragCoord` (pixels, origin bottom-left). The CPU passes
-/// the screen-to-texel transform, including content scale and an optional y-flip, so the shader itself
+/// The visibility texture is sampled from `gl_FragCoord` (Metal framebuffer pixels, origin top-left). The CPU passes
+/// the screen-to-texel transform, including independent signed viewport scales and origins, so the shader itself
 /// stays a straight scale. Attributes and uniforms are not declared in the source: the translator
 /// injects them from `SKAttribute` / `SKUniform`. R is propagated lamp light, G is remembered, B is
 /// the viewer's line of sight.

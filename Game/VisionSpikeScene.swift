@@ -25,6 +25,9 @@ final class VisionSpikeScene: SKScene {
     private(set) var fallback = false
     private(set) var autoRotate = true
     private(set) var losMilliseconds = 0.0
+    private(set) var uploadMilliseconds = 0.0
+    private(set) var intersectingCount = 0
+    private var benchmarkSprites: [(node: SKSpriteNode, foot: CGPoint)] = []
     var onControlChanged: (() -> Void)?
 
     private let tuning: UIFile.Vision
@@ -39,14 +42,16 @@ final class VisionSpikeScene: SKScene {
     private let cameraNode = SKCameraNode()
     private var visionTexture: SKMutableTexture?
     private var window = Window(originX: 0, originY: 0, width: 1, height: 1)
-    private var contentScale: CGFloat = 3
+    private var drawableSize = CGSize(width: 2532, height: 1170)
+    private var desiredWindow = Window(originX: 0, originY: 0, width: 1, height: 1)
+    private var uploadInFlight = false
+    private var readyUpload: (texture: SKMutableTexture, window: Window)?
     private var aim = 0.0
     /// Hold the cone pointing east for the first moments so a launch screenshot still shows it on the wall.
     private var elapsed = 0.0
     private var lastTime: TimeInterval?
     private var losAccum = 0.0
     private var didUpload = false
-    private var didLogStride = false
     private var frames = 0
 
     init(content: Content, palette: Palette) {
@@ -73,6 +78,7 @@ final class VisionSpikeScene: SKScene {
         addChild(cameraNode)
         camera = cameraNode
         cameraNode.position = tileCenter(playerTile.x, playerTile.y)
+        layoutBenchmarkSprites()
         logLine("vision spike ready: layers \(Self.layerCount) sprites \(spriteCount) tall \(tallCount)")
     }
 
@@ -102,11 +108,12 @@ final class VisionSpikeScene: SKScene {
         onControlChanged?()
     }
 
-    func adopt(viewSize: CGSize, contentScale scale: CGFloat) {
-        if scale > 0 { contentScale = scale }
+    func adopt(viewSize: CGSize, drawableSize pixels: CGSize) {
+        if pixels.width > 0 && pixels.height > 0 { drawableSize = pixels }
         guard viewSize.width > 1, viewSize.height > 1 else { return }
         if abs(viewSize.width - size.width) > 0.5 || abs(viewSize.height - size.height) > 0.5 {
             size = viewSize
+            layoutBenchmarkSprites()
         }
     }
 
@@ -123,15 +130,20 @@ final class VisionSpikeScene: SKScene {
             if aim > .pi { aim -= 2 * .pi }
             if aim < -.pi { aim += 2 * .pi }
         }
+        // Publish completed pixels and their matching transform together at a frame boundary.
+        if let ready = readyUpload {
+            visionTexture = ready.texture
+            window = ready.window
+            material.attach(texture: ready.texture)
+            readyUpload = nil
+        }
         rebuildWindowIfNeeded()
         losAccum += frameTime
         let period = 1 / tuning.losHz
-        if !didUpload || losAccum >= period {
+        if !uploadInFlight && (!didUpload || losAccum >= period) {
             losAccum = 0
             didUpload = true
-            let started = CACurrentMediaTime()
             uploadVision()
-            losMilliseconds = (CACurrentMediaTime() - started) * 1000
         }
         pushUniforms()
         frames += 1
@@ -234,11 +246,12 @@ final class VisionSpikeScene: SKScene {
             foot.x += CGFloat(slot - 1) * 7
             foot.y += CGFloat(slot) * 2
             node.position = foot
-            node.zPosition = 10 + CGFloat(y)
+            node.zPosition = 10
             let centre = tileCenter(x, y)
             material.apply(to: node, tall: tallSprite, hideUnseen: true,
                            foot: SIMD2(Float(centre.x), Float(centre.y)))
             addChild(node)
+            benchmarkSprites.append((node, foot))
             if tallSprite { tall += 1 }
             placed += 1
         }
@@ -292,16 +305,16 @@ final class VisionSpikeScene: SKScene {
         guard next.width != window.width || next.height != window.height
                 || next.originX != window.originX || next.originY != window.originY
                 || visionTexture == nil else { return }
-        window = next
-        let texture = SKMutableTexture(size: CGSize(width: CGFloat(next.width), height: CGFloat(next.height)))
-        texture.filteringMode = .nearest
-        visionTexture = texture
-        material.attach(texture: texture)
+        desiredWindow = next
         didUpload = false
     }
 
     private func uploadVision() {
-        guard let visionTexture else { return }
+        let started = CACurrentMediaTime()
+        let window = desiredWindow
+        let texture = SKMutableTexture(size: CGSize(width: window.width, height: window.height))
+        texture.filteringMode = .nearest
+        uploadInFlight = true
         let night = tuning.cone.night
         let soft = tuning.coneSoftEdgeTiles
         let player = tileCenter(playerTile.x, playerTile.y)
@@ -332,41 +345,50 @@ final class VisionSpikeScene: SKScene {
                 bytes[i + 2] = los ? 255 : 0
             }
         }
-        let width = window.width
-        let height = window.height
-        let rowBytes = width * 4
-        let tight = rowBytes * height
-        let logStride = !didLogStride
-        didLogStride = true
-        let sceneW = Int(size.width)
-        let sceneH = Int(size.height)
-        // The callback's integer has been both "bytes in one row" and "bytes in the whole buffer".
-        // A 7×7 texture reported 196, which is 7×7×4, and treating that as the row stride wrote off the end.
-        visionTexture.modifyPixelData { (rawPointer: UnsafeMutableRawPointer?, length: Int) in
-            let stride: Int
-            if height > 0, length >= tight, length % height == 0, length / height >= rowBytes {
-                stride = length / height
-            } else if length >= rowBytes {
-                stride = length
-            } else {
-                stride = 0
-            }
-            if logStride {
-                logLine("vision texture \(width)x\(height) length \(length) stride \(stride) scene \(sceneW)x\(sceneH)")
-            }
-            guard let rawPointer, stride >= rowBytes else { return }
-            let pointer = rawPointer.assumingMemoryBound(to: UInt8.self)
-            bytes.withUnsafeBytes { raw in
-                guard let source = raw.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return }
-                for row in 0..<height {
-                    let destination = row * stride
-                    // When `length` is the whole buffer, never step past it. A row stride is smaller than
-                    // the buffer, so this cap stays out of the way.
-                    if length >= tight, destination + rowBytes > length { break }
-                    (pointer + destination).update(from: source + row * rowBytes, count: rowBytes)
+        losMilliseconds = (CACurrentMediaTime() - started) * 1000
+        // modifyPixelData's length is the total tightly packed allocation. Never infer a row stride.
+        texture.modifyPixelData { [weak self] (pointer: UnsafeMutableRawPointer?, length: Int) in
+            let copied = VisionTextureCopy.copy(bytes, to: pointer, length: length)
+            let completed = CACurrentMediaTime()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.uploadInFlight = false
+                self.uploadMilliseconds = (completed - started) * 1000
+                if copied {
+                    self.readyUpload = (texture, window)
+                } else {
+                    self.didUpload = false
+                    logLine("vision texture copy rejected length \(length), need \(bytes.count)")
                 }
             }
         }
+    }
+
+    /// Clamp actual sprite bounds into the camera workload, including after a viewport resize.
+    private func layoutBenchmarkSprites() {
+        let viewport = CGRect(x: cameraNode.position.x - size.width / 2,
+                              y: cameraNode.position.y - size.height / 2,
+                              width: size.width, height: size.height)
+        for (node, nominal) in benchmarkSprites {
+            let half = node.size.width / 2
+            node.position = CGPoint(x: min(max(nominal.x, viewport.minX + half), viewport.maxX - half),
+                                    y: min(max(nominal.y, viewport.minY), viewport.maxY - node.size.height))
+            // A tall sprite samples the tile under its final foot, even after clamping/slot offsets.
+            let foot = node.position
+            node.setValue(SKAttributeValue(vectorFloat2: SIMD2(Float((floor(foot.x / tilePt) + 0.5) * tilePt),
+                                                             Float((floor(foot.y / tilePt) + 0.5) * tilePt))),
+                          forAttribute: "a_foot")
+        }
+        // Rank the final feet, using insertion index only when their Ys coincide. Unique Z works
+        // with ignoresSiblingOrder and cannot let a slot farther north cover a nearer foot.
+        let sorted = benchmarkSprites.enumerated().sorted {
+            $0.element.node.position.y == $1.element.node.position.y ? $0.offset < $1.offset
+                : $0.element.node.position.y > $1.element.node.position.y
+        }
+        for (rank, entry) in sorted.enumerated() { entry.element.node.zPosition = CGFloat(10 + rank) }
+        intersectingCount = benchmarkSprites.filter { $0.node.frame.intersects(viewport) }.count
+        precondition(intersectingCount == Self.spriteBudget, "benchmark must shade all 1,000 sprite bounds")
+        logLine("vision workload intersecting \(intersectingCount) of \(spriteCount)")
     }
 
     private func byte(_ unit: Double) -> UInt8 {
@@ -374,13 +396,12 @@ final class VisionSpikeScene: SKScene {
     }
 
     private func pushUniforms() {
-        let scale = max(contentScale, 1)
         let originX = cameraNode.position.x - size.width / 2
         let originY = cameraNode.position.y - size.height / 2
         let player = tileCenter(playerTile.x, playerTile.y)
         material.setFrame(
-            sceneOrigin: SIMD2(Float(originX), Float(originY)),
-            scenePerPixel: SIMD2(Float(1 / scale), Float(1 / scale)),
+            sceneOrigin: SIMD2(Float(originX), Float(originY + size.height)),
+            scenePerPixel: SIMD2(Float(size.width / drawableSize.width), Float(-size.height / drawableSize.height)),
             player: SIMD2(Float(player.x), Float(player.y)),
             aim: Float(aim),
             originMap: SIMD2(Float(window.originX), Float(window.originY)),

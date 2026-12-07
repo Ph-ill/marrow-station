@@ -128,7 +128,7 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
                                y: bounds.height - safe.bottom - height - 8,
                                width: bounds.width - safe.left - safe.right - 24,
                                height: height)
-        scene.adopt(viewSize: bounds.size, contentScale: metal.contentScaleFactor)
+        scene.adopt(viewSize: bounds.size, drawableSize: metal.drawableSize)
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -143,8 +143,7 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
     }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
-        let scale = view.bounds.width > 1 ? size.width / view.bounds.width : view.contentScaleFactor
-        scene.adopt(viewSize: view.bounds.size, contentScale: scale)
+        scene.adopt(viewSize: view.bounds.size, drawableSize: size)
     }
 
     func draw(in view: MTKView) {
@@ -153,12 +152,10 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
               let descriptor = view.currentRenderPassDescriptor else { return }
         let bounds = view.bounds.size
         let sceneSize = (bounds.width >= 64 && bounds.height >= 64) ? bounds : (view.window?.bounds.size ?? bounds)
-        let scale = sceneSize.width > 1 && view.drawableSize.width > 1
-            ? view.drawableSize.width / sceneSize.width : view.contentScaleFactor
         if drawn == 0 {
             logLine("vision spike view \(Int(bounds.width))x\(Int(bounds.height)) drawable \(Int(view.drawableSize.width))x\(Int(view.drawableSize.height))")
         }
-        scene.adopt(viewSize: sceneSize, contentScale: scale)
+        scene.adopt(viewSize: sceneSize, drawableSize: view.drawableSize)
 
         let now = CACurrentMediaTime()
         renderer.update(atTime: now)
