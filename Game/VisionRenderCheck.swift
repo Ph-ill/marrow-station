@@ -90,8 +90,10 @@ enum VisionRenderCheck {
                 frame += 1
                 let transform = VisionViewportTransform(sceneMin: SIMD2(40, 20), sceneSize: SIMD2(160, 120),
                                                         viewportOrigin: SIMD2(6, 4), viewportSize: SIMD2(480, 240))
+                // Keep both head fixtures and their terrain/cutout probes inside the full cone,
+                // clear of its soft edge; the LOS texture supplies the hidden/visible boundary.
                 material.setFrame(sceneOrigin: transform.origin, scenePerPixel: transform.perPixel,
-                                  player: SIMD2(130, 30), aim: .pi / 2,
+                                  player: SIMD2(140, 30), aim: .pi / 2,
                                   originMap: activeOrigin, texSize: activeSize)
                 let pass = MTLRenderPassDescriptor()
                 pass.colorAttachments[0].texture = target
