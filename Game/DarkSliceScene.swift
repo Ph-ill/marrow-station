@@ -14,8 +14,7 @@ final class DarkSliceScene: SKScene {
     private let material: VisionMaterial
     private let cameraNode = SKCameraNode()
     private let stick: FloatingStick
-    private var aimTouch: UITouch?
-    private var repairTouch: UITouch?
+    private var controls = SliceTouchControls<ObjectIdentifier>()
     private var aim = 0.0
     private let tilePt: CGFloat
     private let playerNode: SKSpriteNode
@@ -56,7 +55,7 @@ final class DarkSliceScene: SKScene {
     private var captionSeconds = 0.0
     private var uploading = false
     private var runGeneration = 0
-    private struct Window: Equatable { let x, y, width, height: Int }
+    private typealias Window = TileRect
     private var activeWindow = Window(x: 0, y: 0, width: 1, height: 1)
     private var ready: (SKTexture, Window)?
     private var feetKey = ""
@@ -112,7 +111,8 @@ final class DarkSliceScene: SKScene {
         aimKnob.strokeColor = .clear
         aimBase.addChild(aimKnob)
         cameraNode.addChild(aimBase)
-        playerNode.setScale(2)
+        playerNode.setScale(CGFloat(SlicePresentation.actorScale))
+        visitorNode.setScale(CGFloat(SlicePresentation.actorScale))
         restingWalk.fillColor = palette.color("steel", alpha: 0.08)
         restingWalk.strokeColor = palette.color("steel_hi", alpha: 0.25)
         restingWalk.lineWidth = 2; restingWalk.zPosition = 100
@@ -129,6 +129,7 @@ final class DarkSliceScene: SKScene {
         }
         cameraNode.addChild(stateOverlay)
         syncActors()
+        layoutHUD()
     }
 
     @available(*, unavailable)
@@ -141,7 +142,7 @@ final class DarkSliceScene: SKScene {
         attachedAt = nil; pacingStart = nil; pacingFrames = 0; pacingLogged = false
     }
     override func willMove(from view: SKView) {
-        stick.end(); aimTouch = nil; repairTouch = nil
+        clearControls()
         frameClock.reset()
     }
     private func point(_ p: TilePosition) -> CGPoint {
@@ -183,7 +184,7 @@ final class DarkSliceScene: SKScene {
         }
         if sim.visitor != nil {
             // Each facing has its own upright PNG. Keep positive scales so sprite alpha and the
-            // CPU foot mask agree; visibility samples the interpolated foot, not the tall head.
+            // CPU foot mask agree; visibility samples the simulation foot, not the tall head.
             let watched = sim.visitorWatched
             let clip = watched && !visitorAnimator.clip.isEmpty ? visitorAnimator.clip : (visitorMoving ? "creep" : "idle")
             if let frame = visitorAnimator.advance(clip: clip, facing: visitorHeading,
@@ -194,13 +195,14 @@ final class DarkSliceScene: SKScene {
     }
 
     private func syncActors() {
-        playerNode.position = point(sim.player)
+        let playerPose = SlicePresentation.pose(at: sim.player)
+        playerNode.position = point(playerPose.position)
+        var footTiles = [ObjectIdentifier(playerNode): playerPose.foot]
         visitorNode.isHidden = sim.visitor == nil
         if let p = sim.visitor {
-            let from = previousVisitor ?? p
-            let t = stepper.interpolation
-            visitorNode.position = point(TilePosition(x: from.x + (p.x - from.x) * t,
-                                                     y: from.y + (p.y - from.y) * t))
+            let pose = SlicePresentation.pose(at: p, from: previousVisitor, interpolation: stepper.interpolation)
+            visitorNode.position = point(pose.position)
+            footTiles[ObjectIdentifier(visitorNode)] = pose.foot
         }
         for (i, node) in lampNodes.enumerated() {
             let state = sim.lamps[i].severed ? (sim.lamps[i].snuffed ? "snuffed" : "severed") : "lit"
@@ -215,15 +217,22 @@ final class DarkSliceScene: SKScene {
                 show(frame, on: node)
             }
         }
-        for entry in feet { entry.node.zPosition = 10000 - entry.node.position.y }
+        // Unique depths keep SpriteKit's order and the CPU mask's order identical even when
+        // two feet have exactly the same y (SKView ignores sibling order).
+        let ordered = SlicePresentation.depthOrder(sceneYs: feet.map { Double($0.node.position.y) })
+        for (rank, index) in ordered.enumerated() { feet[index].node.zPosition = CGFloat(10 + rank) }
         let visibleFeet = feet.filter { !$0.node.isHidden }
-        // Frame alpha and scaled bounds matter as well as position. show() invalidates on art swaps.
-        let key = visibleFeet.map { "\($0.node.position.x),\($0.node.position.y),\($0.node.frame.width),\($0.node.frame.height)" }.joined(separator: ";")
+        // The image interpolates between ticks, but vision and watching use the current sim foot.
+        let key = visibleFeet.map { entry in
+            let foot = footTiles[ObjectIdentifier(entry.node)]
+            return "\(entry.node.position.x),\(entry.node.position.y),\(entry.node.frame.width),\(entry.node.frame.height),\(foot?.x ?? -1),\(foot?.y ?? -1)"
+        }.joined(separator: ";")
         if key != feetKey {
             feetKey = key
-            material.setFeet(sprites: visibleFeet, tilePt: tilePt, arenaRows: sim.grid.height)
+            material.setFeet(sprites: visibleFeet, tilePt: tilePt, arenaRows: sim.grid.height, footTiles: footTiles)
         }
-        cameraNode.position = playerNode.position
+        let offset = SlicePresentation.cameraOffset(aim: aim, tilePt: Double(tilePt), width: Double(size.width), height: Double(size.height))
+        cameraNode.position = CGPoint(x: playerNode.position.x + CGFloat(offset.x), y: playerNode.position.y + CGFloat(offset.y))
     }
 
     override func update(_ currentTime: TimeInterval) {
@@ -241,16 +250,16 @@ final class DarkSliceScene: SKScene {
         }
         stick.move(in: view)
         for _ in 0..<stepper.advance(by: dt) {
-            let input = DarkSlice.Input(walkX: Double(stick.vector.dx), walkY: Double(stick.vector.dy), aim: aim, repair: repairTouch != nil)
+            let input = DarkSlice.Input(walkX: Double(stick.vector.dx), walkY: Double(stick.vector.dy), aim: aim, repair: controls.repairing)
             previousVisitor = sim.visitor
-            let beforeHealth = sim.health
-            let beforeOutcome = sim.outcome
             sim.step(input)
             if let from = previousVisitor, let to = sim.visitor {
-                visitorHeading = Facing.from(dx: to.x - from.x, dy: to.y - from.y)
-                visitorMoving = visitorHeading != nil
+                let dx = to.x - from.x, dy = to.y - from.y
+                let distance = hypot(dx, dy)
+                visitorMoving = distance > 1e-8
+                if visitorMoving { visitorHeading = Facing.from(dx: dx / distance, dy: dy / distance) }
             } else { previousVisitor = sim.visitor; visitorMoving = false }
-            if beforeOutcome != sim.outcome || (beforeHealth != sim.health && (beforeHealth == .down || sim.health == .down)) { clearControls() }
+            if controls.setEnabled(sim.health != .down && sim.outcome == .playing) { clearControls() }
             if !sim.captions.isEmpty {
                 caption.text = sim.captions.map { event in
                     let arrow = abs(event.dx) > abs(event.dy) ? (event.dx < 0 ? "←" : "→") : (event.dy < 0 ? "↑" : "↓")
@@ -272,7 +281,7 @@ final class DarkSliceScene: SKScene {
         layoutHUD()
         let pos = sim.cyclePosition
         status.text = "\(pos.phase.rawValue.uppercased()) · NIGHT \(pos.cycle) · \(sim.health.rawValue.uppercased()) · \(sim.playerLight.rawValue)"
-        vignette.alpha = sim.health == .down ? 0.95 : sim.health == .bleeding ? 0.75 : sim.health == .hurt ? 0.5 : sim.holdTelegraph ? 0.3 : 0
+        vignette.alpha = sim.outcome != .playing ? 0 : sim.health == .down ? 0.95 : sim.health == .bleeding ? 0.75 : sim.health == .hurt ? 0.5 : sim.holdTelegraph ? 0.3 : 0
         if let (texture, window) = ready {
             material.attach(texture: texture); activeWindow = window; ready = nil
         }
@@ -295,6 +304,8 @@ final class DarkSliceScene: SKScene {
         status.position = CGPoint(x: -size.width / 2 + 60, y: size.height / 2 - 30)
         restingWalk.position = CGPoint(x: -size.width / 2 + 96, y: -size.height / 2 + 96)
         restingWalk.isHidden = stick.isActive || sim.health == .down || sim.outcome != .playing
+        aimBase.isHidden = sim.health == .down || sim.outcome != .playing
+        repair.isHidden = aimBase.isHidden
         stateOverlay.path = CGPath(roundedRect: CGRect(x: -min(260, size.width / 2 - 30), y: -65,
                                                        width: min(520, size.width - 60), height: 140),
                                    cornerWidth: 8, cornerHeight: 8, transform: nil)
@@ -316,9 +327,10 @@ final class DarkSliceScene: SKScene {
         vignette.path = CGPath(rect: CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height), transform: nil)
     }
     private func uploadVision() {
-        let halfW = Int(ceil(size.width / tilePt / 2)) + 2
-        let halfH = Int(ceil(size.height / tilePt / 2)) + 2
-        let w = Window(x: Int(sim.player.x) - halfW, y: Int(sim.player.y) - halfH, width: halfW * 2 + 1, height: halfH * 2 + 1)
+        let w = SlicePresentation.visionWindow(cameraX: Double(cameraNode.position.x), cameraY: Double(cameraNode.position.y),
+                                               width: Double(size.width), height: Double(size.height),
+                                               tilePt: Double(tilePt), arenaRows: sim.grid.height,
+                                               spriteOverhang: feet.map { Double($0.node.frame.height) }.max() ?? 0)
         if terrainWindow != w {
             terrain?.removeFromParent()
             let node = TileLayer.make(grid: sim.grid, palette: palette, tilePt: tilePt, window: (w.x, w.y, w.width, w.height),
@@ -357,20 +369,30 @@ final class DarkSliceScene: SKScene {
         guard sim.health != .down else { return }
         for touch in touches {
             let local = touch.location(in: cameraNode)
-            if near(repair, local) && repairTouch == nil { repairTouch = touch }
-            else if aimTouch == nil && hypot(local.x - aimBase.position.x, local.y - aimBase.position.y) <= aimTouchRadius {
-                aimTouch = touch; updateAim(touch)
+            let region: SliceTouchControls<ObjectIdentifier>.Region
+            if near(repair, local) { region = .repair }
+            else if hypot(local.x - aimBase.position.x, local.y - aimBase.position.y) <= aimTouchRadius { region = .aim }
+            else if touch.location(in: view).x < view.bounds.width * 0.45 { region = .walk }
+            else { region = .none }
+            guard controls.begin(ObjectIdentifier(touch), in: region) else { continue }
+            switch region {
+            case .walk: stick.begin(touch, in: view)
+            case .aim: updateAim(touch)
+            case .repair, .none: break
             }
-            else if touch.location(in: view).x < view.bounds.width * 0.45 && !stick.isActive { stick.begin(touch, in: view) }
         }
     }
     private func clearControls() {
-        stick.end(); aimTouch = nil; repairTouch = nil; aimKnob.position = .zero
+        stick.end(); controls.reset(); aimKnob.position = .zero
     }
     private func restart() {
         clearControls()
         sim = DarkSlice(content: content)
+        controls.setEnabled(true)
         runGeneration += 1; uploading = false
+        material.attach(texture: SKTexture(data: Data([0, 0, 0, 255]), size: CGSize(width: 1, height: 1)))
+        activeWindow = Window(x: 0, y: 0, width: 1, height: 1)
+        terrain?.removeFromParent(); terrain = nil; terrainWindow = nil
         stepper = FixedStepper(); frameClock.reset()
         aim = 0; previousVisitor = nil; visitorMoving = false; visitorHeading = nil
         playerAnimator = ClipAnimator(clips: ["walk": PlaceholderArt.clip("player", "walk"), "idle": PlaceholderArt.clip("player", "idle")])
@@ -388,13 +410,20 @@ final class DarkSliceScene: SKScene {
         aimKnob.position = CGPoint(x: dx * clamp, y: dy * clamp)
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if let touch = aimTouch, touches.contains(touch) { updateAim(touch) }
+        for touch in touches {
+            let id = ObjectIdentifier(touch)
+            if controls.aim == id { updateAim(touch) }
+            if controls.repair == id { controls.move(id, insideRepair: near(repair, touch.location(in: cameraNode))) }
+        }
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { release(touches) }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { release(touches) }
     private func release(_ touches: Set<UITouch>) {
-        if let touch = stick.touch, touches.contains(touch) { stick.end() }
-        if let touch = aimTouch, touches.contains(touch) { aimTouch = nil; aimKnob.position = .zero }
-        if let touch = repairTouch, touches.contains(touch) { repairTouch = nil }
+        for touch in touches {
+            let id = ObjectIdentifier(touch)
+            if controls.walk == id { stick.end() }
+            if controls.aim == id { aimKnob.position = .zero }
+            controls.end(id)
+        }
     }
 }

@@ -1,3 +1,4 @@
+import MarrowSim
 import SpriteKit
 
 /// Cached at layout changes, not every frame. Binary pixel-art coverage in the exact draw order
@@ -30,7 +31,8 @@ enum VisionFootMask {
         }
     }
 
-    static func build(sprites: [(node: SKSpriteNode, image: Image)], tilePt: CGFloat, arenaRows: Int) -> (SKTexture, CGRect) {
+    static func build(sprites: [(node: SKSpriteNode, image: Image)], tilePt: CGFloat, arenaRows: Int,
+                      footTiles: [ObjectIdentifier: TilePoint] = [:]) -> (SKTexture, CGRect) {
         let bounds = sprites.reduce(CGRect.null) { $0.union($1.node.frame) }.integral
         let width = max(1, Int(bounds.width)), height = max(1, Int(bounds.height))
         var pixels = [UInt32](repeating: 0, count: width * height)
@@ -38,8 +40,10 @@ enum VisionFootMask {
             for entry in sprites.sorted(by: { $0.node.zPosition < $1.node.zPosition }) {
                 let node = entry.node, image = entry.image
                 let frame = node.frame
-                let footX = Int(floor(node.position.x / tilePt))
-                let footY = arenaRows - 1 - Int(floor(node.position.y / tilePt))
+                let foot = footTiles[ObjectIdentifier(node)] ?? SlicePresentation.footTile(
+                    sceneX: Double(node.position.x), sceneY: Double(node.position.y),
+                    tilePt: Double(tilePt), arenaRows: arenaRows)
+                let footX = foot.x, footY = foot.y
                 precondition((-128...127).contains(footX) && (-128...127).contains(footY))
                 let packed = (UInt32(footX + 128) | UInt32(footY + 128) << 8 | 0xFFFF0000).littleEndian
                 let sx = frame.width / CGFloat(image.width), sy = frame.height / CGFloat(image.height)

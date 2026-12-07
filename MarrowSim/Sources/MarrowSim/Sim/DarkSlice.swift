@@ -205,6 +205,7 @@ public struct DarkSlice: Sendable {
         if phase == .dawn { visitor = nil }
         if phase == .dawn && cyclePosition.cycle >= Self.nightsToSurvive {
             outcome = .survived
+            updateDownCountdown()
             caption("survived three nights", at: player)
             return
         }
@@ -270,12 +271,18 @@ public struct DarkSlice: Sendable {
     }
     private mutating func spawnVisitor() {
         let radius = content.ui.vision.cone.night.radius + 1
-        // Search the edge behind the cone for a walkable Dark foot tile.
-        for i in 0..<72 {
-            let angle = aim + .pi + Double(i) * .pi / 36
-            let p = TilePosition(x: floor(player.x + cos(angle) * radius) + 0.5,
-                                 y: floor(player.y - sin(angle) * radius) + 0.5)
-            if grid.isWalkable(x: Int(p.x), y: Int(p.y)), classify(light(at: p)) == .dark, coneAmount(at: p) == 0 {
+        // Prefer the outer ring, then search closer when a room is too small. A dark tile on
+        // the far side of the station shell is not a usable spawn, even if it is nearby.
+        for ring in stride(from: radius, through: 2.0, by: -1.0) {
+            for i in 0..<72 {
+                let angle = aim + .pi + Double(i) * .pi / 36
+                let p = TilePosition(x: floor(player.x + cos(angle) * ring) + 0.5,
+                                     y: floor(player.y - sin(angle) * ring) + 0.5)
+                let x = Int(floor(p.x)), y = Int(floor(p.y))
+                guard grid.isWalkable(x: x, y: y), hypot(p.x - player.x, p.y - player.y) >= 2,
+                      classify(light(at: p)) == .dark, coneAmount(at: p) == 0,
+                      field.hasLineOfSight(fromX: Int(player.x), fromY: Int(player.y), toX: x, toY: y),
+                      nextTileOnRoute(fromX: x, fromY: y, toX: Int(player.x), toY: Int(player.y)) != nil else { continue }
                 visitor = p; visitorTicks = 0; snuffTicks = 0; visitorWaypoint = nil
                 caption("exhale (close)", at: p)
                 return
