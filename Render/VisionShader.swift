@@ -26,60 +26,60 @@ enum VisionShader {
     // a handwritten `uniform` or `vec2 a_foot` is rewritten into Metal that does not compile
     // (`interpolated.a_foot` at program scope), and the sprite is then drawn unshaded.
     static let source = """
-    float coneAmount(vec2 delta) {
+    float coneAmount(vec2 delta, float aim, float halfAngle, float radius, float soft) {
         float dist = length(delta);
         if (dist < 0.0001) return 1.0;
-        float ang = atan(delta.y, delta.x) - u_aim;
+        float ang = atan(delta.y, delta.x) - aim;
         float diff = abs(atan(sin(ang), cos(ang)));
-        float angSoft = u_soft / dist;
-        float radial = 1.0 - smoothstep(u_radius - u_soft, u_radius + u_soft, dist);
-        float angular = 1.0 - smoothstep(u_halfAngle - angSoft, u_halfAngle + angSoft, diff);
+        float angSoft = soft / dist;
+        float radial = 1.0 - smoothstep(radius - soft, radius + soft, dist);
+        float angular = 1.0 - smoothstep(halfAngle - angSoft, halfAngle + angSoft, diff);
         return clamp(radial * angular, 0.0, 1.0);
     }
 
     void main() {
         vec4 base = SKDefaultShading();
-        if (base.a < 0.5) {
-            gl_FragColor = vec4(0.0);
-            return;
+        vec4 color = vec4(0.0);
+        if (base.a >= 0.5) {
+            vec2 scene = u_sceneOrigin + gl_FragCoord.xy * u_scenePerPixel;
+            if (a_tall > 0.5) scene = a_foot;
+
+            float mx = floor(scene.x / u_tilePt);
+            float my = u_arenaTilesY - 1.0 - floor(scene.y / u_tilePt);
+            vec2 texel = vec2(mx - u_originMap.x, (u_originMap.y + u_texSize.y - 1.0) - my);
+
+            vec4 vis = vec4(0.0, 0.0, 0.0, 1.0);
+            if (texel.x >= 0.0 && texel.y >= 0.0 && texel.x < u_texSize.x && texel.y < u_texSize.y) {
+                vec2 uv = (floor(texel) + vec2(0.5)) / u_texSize;
+                uv.y = mix(uv.y, 1.0 - uv.y, u_flipY);
+                vis = texture2D(u_vision, uv);
+            }
+
+            float propagated = vis.r;
+            float remembered = vis.g;
+            float los = vis.b;
+            float losGate = (u_fallback > 0.5) ? 1.0 : los;
+            vec2 tileCenter = vec2((mx + 0.5) * u_tilePt, (u_arenaTilesY - my - 0.5) * u_tilePt);
+            float coneAmt = coneAmount((scene - u_player) / u_tilePt, u_aim, u_halfAngle, u_radius, u_soft) * losGate;
+            float tileDist = length((tileCenter - u_player) / u_tilePt);
+            float perc = u_percDark;
+            if (propagated >= u_levelLit) perc = u_percLit;
+            else if (propagated >= u_levelDim) perc = u_percDim;
+            float lampVis = (propagated > 0.001 && tileDist <= perc && los > 0.5) ? 1.0 : 0.0;
+            float reveal = clamp(max(lampVis, coneAmt), 0.0, 1.0);
+            float seenLight = (u_fallback > 0.5) ? propagated : propagated * los;
+            float brightness = (coneAmt > 0.001) ? max(seenLight, u_coneBrightness) : seenLight;
+            vec3 lit = base.rgb * clamp(brightness, 0.0, 1.0);
+
+            float luma = dot(base.rgb, vec3(0.299, 0.587, 0.114));
+            vec3 grey = vec3(luma, luma, luma);
+            vec3 memoryRGB = mix(base.rgb, grey, u_desaturate) * u_memoryBrightness;
+            vec3 hiddenRGB = (remembered > 0.5) ? memoryRGB : u_unseen;
+            float hiddenA = (remembered > 0.5 || a_hideUnseen < 0.5) ? 1.0 : 0.0;
+            vec4 mixed = mix(vec4(hiddenRGB, hiddenA), vec4(lit, 1.0), reveal);
+            color = vec4(mixed.rgb * mixed.a, mixed.a);
         }
-
-        vec2 scene = u_sceneOrigin + gl_FragCoord.xy * u_scenePerPixel;
-        if (a_tall > 0.5) scene = a_foot;
-
-        float mx = floor(scene.x / u_tilePt);
-        float my = u_arenaTilesY - 1.0 - floor(scene.y / u_tilePt);
-        vec2 texel = vec2(mx - u_originMap.x, (u_originMap.y + u_texSize.y - 1.0) - my);
-
-        vec4 vis = vec4(0.0, 0.0, 0.0, 1.0);
-        if (texel.x >= 0.0 && texel.y >= 0.0 && texel.x < u_texSize.x && texel.y < u_texSize.y) {
-            vec2 uv = (floor(texel) + vec2(0.5)) / u_texSize;
-            uv.y = mix(uv.y, 1.0 - uv.y, u_flipY);
-            vis = texture2D(u_vision, uv);
-        }
-
-        float propagated = vis.r;
-        float remembered = vis.g;
-        float los = vis.b;
-        float losGate = (u_fallback > 0.5) ? 1.0 : los;
-        vec2 tileCenter = vec2((mx + 0.5) * u_tilePt, (u_arenaTilesY - my - 0.5) * u_tilePt);
-        float coneAmt = coneAmount((scene - u_player) / u_tilePt) * losGate;
-        float tileDist = length((tileCenter - u_player) / u_tilePt);
-        float perc = u_percDark;
-        if (propagated >= u_levelLit) perc = u_percLit;
-        else if (propagated >= u_levelDim) perc = u_percDim;
-        float lampVis = (propagated > 0.001 && tileDist <= perc && los > 0.5) ? 1.0 : 0.0;
-        float reveal = clamp(max(lampVis, coneAmt), 0.0, 1.0);
-        float seenLight = (u_fallback > 0.5) ? propagated : propagated * los;
-        float brightness = (coneAmt > 0.001) ? max(seenLight, u_coneBrightness) : seenLight;
-        vec3 lit = base.rgb * clamp(brightness, 0.0, 1.0);
-
-        float luma = dot(base.rgb, vec3(0.299, 0.587, 0.114));
-        vec3 memoryRGB = mix(base.rgb, vec3(luma), u_desaturate) * u_memoryBrightness;
-        vec3 hiddenRGB = (remembered > 0.5) ? memoryRGB : u_unseen;
-        float hiddenA = (remembered > 0.5 || a_hideUnseen < 0.5) ? 1.0 : 0.0;
-        vec4 color = mix(vec4(hiddenRGB, hiddenA), vec4(lit, 1.0), reveal);
-        gl_FragColor = vec4(color.rgb * color.a, color.a);
+        gl_FragColor = color;
     }
     """
 
