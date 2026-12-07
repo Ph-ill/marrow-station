@@ -215,6 +215,9 @@ jobs:
             echo "::error::vision shader failed to compile (see the simulator log above)"
             exit 1
           fi
+          # The first second includes the Metal compile, so the overlay still shows that hitch.
+          # Give the fps window time to roll before the screenshot.
+          sleep 3
 
       - name: Upload vision-spike screenshot
         if: always()

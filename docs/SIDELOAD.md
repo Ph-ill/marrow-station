@@ -57,7 +57,7 @@ small arena: flesh ground to the west of a rock wall, bruise ground to the east,
 marker behind the wall. **SHADER** is the real cone. **FALLBACK** lets the cone ignore the wall. **AUTO** turns
 the cone; drag on the arena to aim it yourself. **WALK** goes back to the game.
 
-Read the overlay once the third line stops saying `warming`:
+The first second can show a very low fps while the shader compiles. Read the overlay once the third line stops saying `warming`:
 
 - **PASS** — fps is at least 59 and `gpu` is at most 1.5 ms. That is the M0.4 bar for an iPhone 12. `gpu` is the
   whole frame (4 layers, 1,000 sprites and the shader), so it is an upper bound on the shader.
