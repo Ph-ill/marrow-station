@@ -85,6 +85,12 @@ public struct TileGrid: Sendable {
         features[y * width + x]
     }
 
+    /// Slice-only terrain edits (the M0.5 station layout). Call before building the VisionField.
+    public mutating func setTerrain(_ terrain: Terrain, x: Int, y: Int) {
+        guard contains(x: x, y: y) else { return }
+        terrains[y * width + x] = terrain
+    }
+
     /// Off-map, rock and impassable tiles block walking. Buildings are not obstacles yet.
     public func isWalkable(x: Int, y: Int) -> Bool {
         contains(x: x, y: y) && terrain(x: x, y: y) == .ground
