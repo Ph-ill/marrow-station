@@ -119,3 +119,40 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 30
+
+      - name: Simulator smoke test (boots, loads Content, runs the scene)
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(d["udid"] for rt in sorted(devices, reverse=True) if ".iOS-" in rt
+                     for d in devices[rt] if d["name"].startswith("iPhone")))')
+          xcrun simctl list devices | grep "$udid"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcodebuild build -quiet \
+            -project MarrowStation.xcodeproj \
+            -scheme MarrowStation \
+            -configuration Debug \
+            -destination "id=$udid" \
+            -derivedDataPath build/SimDerivedData \
+            CODE_SIGNING_ALLOWED=NO
+          xcrun simctl install "$udid" build/SimDerivedData/Build/Products/Debug-iphonesimulator/MarrowStation.app
+          log="$RUNNER_TEMP/app-stderr.log"
+          xcrun simctl launch --stderr="$log" "$udid" io.github.phill.marrowstation
+          for _ in $(seq 1 60); do grep -q "scene running" "$log" 2>/dev/null && break; sleep 1; done
+          sleep 5
+          xcrun simctl io "$udid" screenshot build/simulator-smoke.png
+          cat "$log"
+          grep -q "MarrowStation: content OK" "$log"
+          grep -q "MarrowStation: scene running" "$log"
+
+      - name: Upload simulator screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/simulator-smoke.png
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 30

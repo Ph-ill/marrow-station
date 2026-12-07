@@ -71,6 +71,10 @@ final class GameScene: SKScene {
     // MARK: Frame loop
 
     override func update(_ currentTime: TimeInterval) {
+        if lastUpdate == nil {
+            let p = sim.cyclePosition
+            logLine("scene running: \(sim.grid.width)x\(sim.grid.height) tiles, cycle \(p.cycle) \(p.phase.rawValue)")
+        }
         let frameTime = lastUpdate.map { currentTime - $0 } ?? 0
         lastUpdate = currentTime
 

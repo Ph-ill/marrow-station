@@ -29,11 +29,18 @@ enum Boot {
             let palette = try Palette.load(bundle: bundle, requiring: TileLayer.paletteNames + GameView.paletteNames)
             let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
             let scene = GameScene(content: content, palette: palette, seed: UInt64(content.map.seed), buildNumber: build)
+            logLine("content OK (\(Content.fileNames.count) files), build \(build), seed \(content.map.seed)")
             return .ready(scene, palette)
         } catch {
+            logLine("boot failed: \(error)")
             return .failed(String(describing: error))
         }
     }
+}
+
+/// One line on stderr (unbuffered), visible in Console.app and captured by the CI simulator smoke test.
+func logLine(_ message: String) {
+    FileHandle.standardError.write(Data("MarrowStation: \(message)\n".utf8))
 }
 
 struct GameView: View {
