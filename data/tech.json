@@ -1,0 +1,40 @@
+{
+ "_doc": "MVP tech v4: Concern catalog (Scrip), bought Inside the Hab.",
+ "nodes": [
+  {
+   "id": "concern.relay",
+   "catalog": "concern",
+   "cost": {
+    "scrip": 10
+   },
+   "requires": [],
+   "unlocks": {
+    "building": "light_priority_relay"
+   }
+  },
+  {
+   "id": "concern.flare_kit",
+   "catalog": "concern",
+   "cost": {
+    "scrip": 15
+   },
+   "requires": [],
+   "unlocks": {
+    "recipe": "flare"
+   }
+  },
+  {
+   "id": "concern.floodlight",
+   "catalog": "concern",
+   "cost": {
+    "scrip": 25
+   },
+   "requires": [
+    "concern.relay"
+   ],
+   "unlocks": {
+    "building": "floodlight"
+   }
+  }
+ ]
+}

@@ -1,3 +1,55 @@
 # Marrow Station
 
 A 2D pixel-art automation horror game for landscape iPhone, built in Swift and SpriteKit.
+
+This is milestone **M0 groundwork** (GDD §14): a project skeleton and a CI pipeline that produces an unsigned IPA.
+There is no gameplay yet beyond walking a placeholder player over the map while the Day/Dusk/Night/Dawn clock runs.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `project.yml` | XcodeGen spec. `MarrowStation.xcodeproj` is generated from it and never committed. |
+| `App/` | SwiftUI shell: app entry, content boot, debug overlay, content-error screen. |
+| `Game/` | SpriteKit scene, camera follow, floating left-thumb stick, input → `MarrowSim.Command`. |
+| `Render/` | Palette loading and the placeholder tile layer (nearest-neighbour textures). |
+| `MarrowSim/` | Swift package with the pure simulation (Foundation only, no SpriteKit/UIKit): Content decoding and validation, cycle clock, tile grid, seeded RNG, fixed 20 Hz tick. `Attention` is internal; the app sees `PlanetSigns`. |
+| `data/` | **Single source of truth** for every tunable. A build phase (`scripts/copy-content.sh`) bundles `data/*.json` as `MarrowStation.app/Content/`; there is no other copy. |
+| `model/` | Python balance harness. `python3 model/run_all.py` must print `OVERALL: PASS`. |
+| `docs/` | `gdd-v5.md`, `art/style-bible.md`, `art/palette.hex` (bundled as the placeholder palette), `SIDELOAD.md`. |
+| `scripts/` | Build-phase content copy, IPA packaging, the MarrowSim public-API check. |
+| `.github/workflows/ci.yml` | CI, described below. |
+
+## CI (every push and pull request)
+
+- **Balance harness** (Ubuntu): `python3 model/run_all.py`, then fails if the committed `data/sim-output.txt` or `data/doc-refs.txt` changed (so GDD Appendix A can't go stale).
+- **MarrowSim tests + unsigned IPA** (`macos-26`, Xcode 26.6 pinned with `xcode-select`):
+  1. `swift test --package-path MarrowSim`, including parity checks against the harness output (phase lengths, quota table, Hatch rules, the Attention→Tier rule on every harness row, the map overview).
+  2. `scripts/check_sim_api.py`: fails if any `Attention`/Tier symbol is public in MarrowSim.
+  3. `xcodegen generate`, then `xcodebuild` for `generic/platform=iOS` with `CODE_SIGNING_ALLOWED=NO` and `CFBundleVersion` = the run number.
+  4. Checks that `Content/` in the built app is byte-identical to `data/*.json`, and that the app is landscape-only.
+  5. Packages `Payload/MarrowStation.app` into `MarrowStation-unsigned.ipa` and uploads it as an artifact (kept 30 days).
+
+To install the IPA on an iPhone, see [docs/SIDELOAD.md](docs/SIDELOAD.md).
+
+## Working without a Mac
+
+- **Harness:** `python3 model/run_all.py` (Python 3, standard library only).
+- **MarrowSim:** it is plain Swift with no Apple-only frameworks, so `swift test --package-path MarrowSim` also runs
+  on Linux with a [swift.org toolchain](https://www.swift.org/install/linux/) (checked with Swift 6.4.3 on Ubuntu 24.04).
+  `python3 scripts/check_sim_api.py` works there too.
+- **App:** it needs the iOS SDK, so only CI builds it. Push a branch and download the artifact.
+
+## Decisions
+
+- **XcodeGen rather than Tuist.** With no Mac to open Xcode, the project has to come from a reviewable text spec.
+  XcodeGen is one pinned binary that turns `project.yml` into a project in about a second. Tuist needs its own
+  toolchain (mise) and compiles Swift manifests. It also adds caching and cloud features this project doesn't need.
+  XcodeGen is also what the GDD already names (§4, §12.6).
+- **No third-party runtime dependencies.** MarrowSim uses only Foundation, and the app adds only Apple frameworks.
+- **No build caching.** With no package dependencies there is nothing for SwiftPM to resolve. A cold Release build
+  of a project this size is fast, and restoring a DerivedData cache on macOS runners usually takes about as long as
+  the build it would save, with stale-cache failures on top. Revisit when the build grows.
+- **Determinism.** The simulation advances only in fixed ticks (20 Hz, at most 4 catch-up ticks per frame). Commands
+  are applied at tick start, and all randomness comes from a seeded SplitMix64, so a seed plus a command log replays
+  exactly (`SimulationTests`).

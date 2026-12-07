@@ -1,0 +1,355 @@
+{
+ "_doc": "Simulation harness config (model/sim.py). These are assumptions about player behaviour, not game rules. All values are starting hypotheses.",
+ "sim": {
+  "cycles": 5,
+  "walkTilesPerSec": 4,
+  "groupOverheadSec": 8,
+  "lighting": {
+   "lampEveryRouteTiles": 7,
+   "lampsPerMachines": 3,
+   "mastEveryRouteTiles": 7,
+   "mastsPerMachines": 2,
+   "habRadiusNoLight": 5,
+   "habCentre": [
+    46,
+    54
+   ],
+   "lampCoverageNote": "Fraction of the lamps a fully lit cargo route or machine cluster needs that a profile actually builds. Quota routes are always fully lit."
+  },
+  "routeLengthFactor": 1.2,
+  "beltsPerMachine": 2,
+  "startingStockSlack": 1.15,
+  "startingTallow": 60,
+  "tallowAllowancePerSec": 0.4,
+  "defender": {
+   "repairReactionSec": 15,
+   "repairTravelSec": 8,
+   "feedersReactionSec": 20,
+   "visitorBanishSec": 30,
+   "visitorWatchedFraction": 0.5
+  },
+  "patrol": {
+   "dayPatrolEverySec": 120
+  },
+  "workloadBand": [
+   0.05,
+   0.45
+  ],
+  "marginBands": {
+   "careful": [
+    0.0,
+    0.6
+   ],
+   "reference": [
+    0.1,
+    1.0
+   ],
+   "greedy": [
+    0.0,
+    2.5
+   ]
+  },
+  "startingStockNote": "Start Stock = cycle-1 reference cost x slack (rounded up to even), except Lime which covers cycles 1-2 (the first Kiln arrives in cycle 2).",
+  "startingStockCycles": {
+   "P": 1,
+   "G": 1,
+   "W": 1,
+   "L": 2
+  },
+  "calibrationTargets": {
+   "reference": 0.6,
+   "damping": 0.5
+  },
+  "seeds": [
+   7,
+   11,
+   23
+  ]
+ },
+ "profiles": {
+  "careful": {
+   "buildRef": true,
+   "extras": [],
+   "idleProductionAtNightFrom": 2,
+   "night": "defend",
+   "lampCoverage": 1.0,
+   "idlePhases": [
+    "night"
+   ],
+   "note": "Reference build with every belt and cluster lit; stops production during Night proper whenever the Dusk Tier is Stirring or worse (Dusk and Dawn still run).",
+   "idleFromTier": "stirring"
+  },
+  "reference": {
+   "buildRef": true,
+   "extras": [],
+   "idleProductionAtNightFrom": 99,
+   "night": "defend",
+   "lampCoverage": 0.75
+  },
+  "greedy": {
+   "buildRef": true,
+   "extras": [
+    {
+     "fromCycle": 2,
+     "group": "x_sb12",
+     "machines": [
+      [
+       "drill",
+       2,
+       null,
+       [
+        "fe_sb_1",
+        "fe_sb_2"
+       ]
+      ],
+      [
+       "smelter",
+       3,
+       null,
+       []
+      ]
+     ],
+     "cluster": [
+      59,
+      64
+     ],
+     "routes": [
+      {
+       "from": [
+        58,
+        68
+       ],
+       "to": [
+        59,
+        64
+       ],
+       "cargo": "ferrite_ore",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        62,
+        68
+       ],
+       "to": [
+        59,
+        64
+       ],
+       "cargo": "ferrite_ore",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        59,
+        64
+       ],
+       "to": [
+        48,
+        55
+       ],
+       "cargo": "plate",
+       "ends": "hab"
+      }
+     ]
+    },
+    {
+     "fromCycle": 3,
+     "group": "x_sb34",
+     "machines": [
+      [
+       "drill",
+       2,
+       null,
+       [
+        "fe_sb_3",
+        "fe_sb_4"
+       ]
+      ],
+      [
+       "smelter",
+       3,
+       null,
+       []
+      ],
+      [
+       "assembler",
+       1,
+       "gear",
+       []
+      ]
+     ],
+     "cluster": [
+      66,
+      64
+     ],
+     "routes": [
+      {
+       "from": [
+        66,
+        68
+       ],
+       "to": [
+        66,
+        64
+       ],
+       "cargo": "ferrite_ore",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        70,
+        68
+       ],
+       "to": [
+        66,
+        64
+       ],
+       "cargo": "ferrite_ore",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        66,
+        64
+       ],
+       "to": [
+        49,
+        55
+       ],
+       "cargo": "plate",
+       "ends": "hab"
+      }
+     ]
+    },
+    {
+     "fromCycle": 2,
+     "group": "x_ribs4",
+     "machines": [
+      [
+       "drill",
+       1,
+       null,
+       [
+        "ca_4"
+       ]
+      ],
+      [
+       "kiln",
+       1,
+       null,
+       []
+      ]
+     ],
+     "cluster": [
+      42,
+      29
+     ],
+     "routes": [
+      {
+       "from": [
+        44,
+        29
+       ],
+       "to": [
+        42,
+        30
+       ],
+       "cargo": "calcite",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        42,
+        30
+       ],
+       "to": [
+        46,
+        51
+       ],
+       "cargo": "lime",
+       "ends": "hab"
+      }
+     ]
+    }
+   ],
+   "idleProductionAtNightFrom": 99,
+   "night": "defend",
+   "lampCoverage": 0.5
+  },
+  "hide_inside": {
+   "buildRef": true,
+   "extras": [],
+   "idleProductionAtNightFrom": 99,
+   "night": "hide",
+   "lampCoverage": 0.75
+  },
+  "sated_farmer": {
+   "buildRef": true,
+   "extras": [
+    {
+     "fromCycle": 2,
+     "group": "x_sacrifice",
+     "machines": [],
+     "cluster": null,
+     "unlit": true,
+     "routes": [
+      {
+       "from": [
+        43,
+        52
+       ],
+       "to": [
+        36,
+        47
+       ],
+       "cargo": "plate",
+       "ends": "dead_end"
+      }
+     ]
+    }
+   ],
+   "idleProductionAtNightFrom": 99,
+   "night": "defend",
+   "lampCoverage": 0.75
+  },
+  "sandbox": {
+   "buildRef": true,
+   "extras": [],
+   "idleProductionAtNightFrom": 99,
+   "night": "defend",
+   "cycles": 10,
+   "lampCoverage": 0.75
+  },
+  "tapped": {
+   "buildRef": true,
+   "extras": [],
+   "idleProductionAtNightFrom": 99,
+   "night": "defend",
+   "lampCoverage": 0.75,
+   "tapFromCycle": 3,
+   "note": "Reference player who taps the Gland on the morning of cycle 3."
+  },
+  "day_ref": {
+   "buildRef": true,
+   "extras": [],
+   "idleProductionAtNightFrom": 99,
+   "night": "defend",
+   "lampCoverage": 0.75,
+   "hatch": "day",
+   "note": "Reference build, defends at night, but only ever delivers in the Day (no night premium)."
+  },
+  "day_idle": {
+   "buildRef": true,
+   "extras": [],
+   "idleProductionAtNightFrom": 2,
+   "night": "defend",
+   "lampCoverage": 1.0,
+   "idlePhases": [
+    "night"
+   ],
+   "note": "The turtle: careful build, production idled at night from cycle 2 (Stirring or worse), Day-only delivery. Probe for whether the night can be skipped entirely.",
+   "idleFromTier": "stirring",
+   "hatch": "day"
+  }
+ }
+}

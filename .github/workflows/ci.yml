@@ -1,0 +1,173 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  XCODE_VERSION: "26.6"
+  XCODEGEN_VERSION: "2.49.0"
+
+jobs:
+  harness:
+    name: Balance harness (model/run_all.py)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Run the harness (fails on any invariant, schema or doc FAIL)
+        run: python3 model/run_all.py
+
+      - name: Committed harness outputs are fresh
+        run: |
+          # run_all.py rewrites data/sim-output.txt and data/doc-refs.txt; they must match what is committed.
+          git diff --exit-code -- data/ || {
+            echo "::error::data/ changed after running the harness. Run python3 model/run_all.py and commit the result (and paste sim-output.txt into GDD Appendix A)."
+            exit 1
+          }
+
+  ios:
+    name: MarrowSim tests + unsigned IPA
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen ${{ env.XCODEGEN_VERSION }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Test MarrowSim (swift test)
+        run: |
+          set -o pipefail
+          swift test --package-path MarrowSim 2>&1 | tee "$RUNNER_TEMP/swift-test.log"
+          summary=$(grep -E "Executed [0-9]+ tests?" "$RUNNER_TEMP/swift-test.log" | tail -1 | sed -E 's/^[[:space:]]+//')
+          echo "### MarrowSim tests" >> "$GITHUB_STEP_SUMMARY"
+          echo "$summary" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: MarrowSim exposes PlanetSigns, not Attention
+        run: python3 scripts/check_sim_api.py
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build app (generic iOS device, code signing disabled)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project MarrowStation.xcodeproj \
+            -scheme MarrowStation \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "(error|warning):|BUILD (SUCCEEDED|FAILED)|\*\*" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Verify the app bundle
+        run: |
+          app=build/DerivedData/Build/Products/Release-iphoneos/MarrowStation.app
+          test -x "$app/MarrowStation"
+          lipo -info "$app/MarrowStation"
+          for f in data/*.json; do
+            cmp "$f" "$app/Content/$(basename "$f")"
+          done
+          extra=$(comm -13 <(cd data && ls *.json) <(cd "$app/Content" && ls))
+          test -z "$extra" || { echo "::error::unexpected files in Content/: $extra"; exit 1; }
+          test -f "$app/palette.hex"
+          orients=$(plutil -extract UISupportedInterfaceOrientations json -o - "$app/Info.plist")
+          python3 -c 'import json,sys; got=json.loads(sys.argv[1]); exp=["UIInterfaceOrientationLandscapeLeft","UIInterfaceOrientationLandscapeRight"]; sys.exit(0 if isinstance(got, list) and sorted(got)==sorted(exp) else f"expected only landscape orientations, got {got!r}")' "$orients"
+          test "$(plutil -extract CFBundleVersion raw -o - "$app/Info.plist")" = "$GITHUB_RUN_NUMBER"
+          echo "Content/ matches data/*.json ($(ls data/*.json | wc -l | tr -d ' ') files); landscape only; build $GITHUB_RUN_NUMBER"
+
+      - name: Package unsigned IPA
+        run: |
+          scripts/package-ipa.sh build/DerivedData/Build/Products/Release-iphoneos/MarrowStation.app build/MarrowStation-unsigned.ipa
+          unzip -l build/MarrowStation-unsigned.ipa | grep -E "Payload/MarrowStation.app/(MarrowStation|Info.plist|Content/events.json)$"
+          size=$(stat -f%z build/MarrowStation-unsigned.ipa)
+          echo "### Unsigned IPA" >> "$GITHUB_STEP_SUMMARY"
+          echo "MarrowStation-unsigned.ipa, build ${GITHUB_RUN_NUMBER}, ${size} bytes, commit ${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/MarrowStation-unsigned.ipa
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Simulator smoke test (boots, loads Content, runs the scene)
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(d["udid"] for rt in sorted(devices, reverse=True) if ".iOS-" in rt
+                     for d in devices[rt] if d["name"].startswith("iPhone")))')
+          xcrun simctl list devices | grep "$udid"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcodebuild build -quiet \
+            -project MarrowStation.xcodeproj \
+            -scheme MarrowStation \
+            -configuration Debug \
+            -destination "id=$udid" \
+            -derivedDataPath build/SimDerivedData \
+            CODE_SIGNING_ALLOWED=NO
+          xcrun simctl install "$udid" build/SimDerivedData/Build/Products/Debug-iphonesimulator/MarrowStation.app
+          log="$RUNNER_TEMP/app-stderr.log"
+          xcrun simctl launch --stderr="$log" "$udid" io.github.phill.marrowstation
+          found=0
+          for _ in $(seq 1 90); do
+            if grep -q "scene running after five seconds" "$log" 2>/dev/null; then found=1; break; fi
+            sleep 1
+          done
+          test "$found" = 1
+          before=$(grep -oE 'tick [0-9]+' "$log" | awk '{n=$NF} END{print n}')
+          sleep 3
+          advanced=0
+          for _ in $(seq 1 40); do
+            after=$(grep -oE 'tick [0-9]+' "$log" | awk '{n=$NF} END{print n}')
+            if [ -n "${after}" ] && [ "$after" -gt "$before" ]; then advanced=1; break; fi
+            sleep 1
+          done
+          test "$advanced" = 1
+          xcrun simctl io "$udid" screenshot build/simulator-smoke.png
+          cat "$log"
+          grep -q "MarrowStation: content OK" "$log"
+          grep -q "MarrowStation: scene running after five seconds" "$log"
+          grep -q "MarrowStation: scene alive:" "$log"
+
+      - name: Upload simulator screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/simulator-smoke.png
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 30

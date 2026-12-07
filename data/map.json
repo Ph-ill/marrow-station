@@ -1,0 +1,1229 @@
+{
+ "_doc": "Marrow Station MVP map v4. Coords: tiles, x right, y down, origin top-left; rect=[x,y,w,h]; footprints by top-left tile. A drill must cover a spot footprint exactly. Zones apply in order (later overrides). Port coordinates are each Port's OUTPUT tile just outside the Hab. referenceBuild routes carry a cargo enum and an 'ends' enum used by events targeting and the Sated rule.",
+ "size": [
+  96,
+  96
+ ],
+ "seed": 1337,
+ "defaultZone": {
+  "id": "open",
+  "ambientDay": 0.35
+ },
+ "zones": [
+  {
+   "id": "ribs",
+   "rect": [
+    8,
+    0,
+    48,
+    32
+   ],
+   "ambientDay": 0.1
+  },
+  {
+   "id": "deep_rim",
+   "rect": [
+    56,
+    8,
+    32,
+    24
+   ],
+   "ambientDay": 0.1
+  },
+  {
+   "id": "weeping",
+   "rect": [
+    72,
+    32,
+    16,
+    32
+   ],
+   "ambientDay": 0.1,
+   "wet": true,
+   "wetBeltFactor": 0.9
+  },
+  {
+   "id": "fat_fields",
+   "rect": [
+    8,
+    32,
+    24,
+    32
+   ],
+   "ambientDay": 0.35
+  },
+  {
+   "id": "core",
+   "rect": [
+    32,
+    40,
+    24,
+    24
+   ],
+   "ambientDay": 0.35
+  },
+  {
+   "id": "shallows_a",
+   "rect": [
+    32,
+    64,
+    16,
+    24
+   ],
+   "ambientDay": 0.35
+  },
+  {
+   "id": "shallows_b",
+   "rect": [
+    56,
+    64,
+    16,
+    24
+   ],
+   "ambientDay": 0.35
+  }
+ ],
+ "impassable": [
+  {
+   "id": "border_w",
+   "rect": [
+    0,
+    0,
+    8,
+    96
+   ]
+  },
+  {
+   "id": "border_e",
+   "rect": [
+    88,
+    0,
+    8,
+    96
+   ]
+  },
+  {
+   "id": "border_s",
+   "rect": [
+    0,
+    88,
+    96,
+    8
+   ]
+  },
+  {
+   "id": "abyss",
+   "rect": [
+    56,
+    0,
+    32,
+    8
+   ]
+  },
+  {
+   "id": "sw_cliff",
+   "rect": [
+    8,
+    80,
+    16,
+    8
+   ]
+  },
+  {
+   "id": "se_cliff",
+   "rect": [
+    72,
+    72,
+    16,
+    16
+   ]
+  }
+ ],
+ "rock": [
+  {
+   "rect": [
+    12,
+    4,
+    4,
+    10
+   ]
+  },
+  {
+   "rect": [
+    24,
+    10,
+    6,
+    4
+   ]
+  },
+  {
+   "rect": [
+    44,
+    6,
+    4,
+    12
+   ]
+  },
+  {
+   "rect": [
+    18,
+    20,
+    8,
+    3
+   ]
+  },
+  {
+   "rect": [
+    48,
+    20,
+    4,
+    6
+   ]
+  },
+  {
+   "rect": [
+    76,
+    40,
+    3,
+    3
+   ]
+  },
+  {
+   "rect": [
+    78,
+    60,
+    4,
+    2
+   ]
+  }
+ ],
+ "spots": [
+  {
+   "id": "fe_core_1",
+   "resource": "ferrite_ore",
+   "pos": [
+    36,
+    58
+   ],
+   "perTile": 600
+  },
+  {
+   "id": "fe_core_2",
+   "resource": "ferrite_ore",
+   "pos": [
+    40,
+    58
+   ],
+   "perTile": 600
+  },
+  {
+   "id": "fe_sa_1",
+   "resource": "ferrite_ore",
+   "pos": [
+    33,
+    66
+   ],
+   "perTile": 1200
+  },
+  {
+   "id": "fe_sa_2",
+   "resource": "ferrite_ore",
+   "pos": [
+    37,
+    66
+   ],
+   "perTile": 1200
+  },
+  {
+   "id": "fe_sa_3",
+   "resource": "ferrite_ore",
+   "pos": [
+    41,
+    66
+   ],
+   "perTile": 1200
+  },
+  {
+   "id": "fe_sa_4",
+   "resource": "ferrite_ore",
+   "pos": [
+    45,
+    66
+   ],
+   "perTile": 1200
+  },
+  {
+   "id": "fe_sb_1",
+   "resource": "ferrite_ore",
+   "pos": [
+    57,
+    68
+   ],
+   "perTile": 1200
+  },
+  {
+   "id": "fe_sb_2",
+   "resource": "ferrite_ore",
+   "pos": [
+    61,
+    68
+   ],
+   "perTile": 1200
+  },
+  {
+   "id": "fe_sb_3",
+   "resource": "ferrite_ore",
+   "pos": [
+    65,
+    68
+   ],
+   "perTile": 1200
+  },
+  {
+   "id": "fe_sb_4",
+   "resource": "ferrite_ore",
+   "pos": [
+    69,
+    68
+   ],
+   "perTile": 1200
+  },
+  {
+   "id": "ca_1",
+   "resource": "calcite",
+   "pos": [
+    32,
+    27
+   ],
+   "perTile": 800
+  },
+  {
+   "id": "ca_2",
+   "resource": "calcite",
+   "pos": [
+    36,
+    27
+   ],
+   "perTile": 800
+  },
+  {
+   "id": "ca_3",
+   "resource": "calcite",
+   "pos": [
+    40,
+    27
+   ],
+   "perTile": 800
+  },
+  {
+   "id": "ca_4",
+   "resource": "calcite",
+   "pos": [
+    44,
+    27
+   ],
+   "perTile": 800
+  },
+  {
+   "id": "ta_1",
+   "resource": "tallow",
+   "pos": [
+    30,
+    53
+   ],
+   "perTile": 2000,
+   "prebuilt": true
+  },
+  {
+   "id": "ta_2",
+   "resource": "tallow",
+   "pos": [
+    26,
+    48
+   ],
+   "perTile": 2000
+  },
+  {
+   "id": "ta_3",
+   "resource": "tallow",
+   "pos": [
+    26,
+    44
+   ],
+   "perTile": 2000
+  },
+  {
+   "id": "ta_4",
+   "resource": "tallow",
+   "pos": [
+    22,
+    48
+   ],
+   "perTile": 2000
+  },
+  {
+   "id": "ta_5",
+   "resource": "tallow",
+   "pos": [
+    22,
+    40
+   ],
+   "perTile": 2000
+  },
+  {
+   "id": "ta_6",
+   "resource": "tallow",
+   "pos": [
+    18,
+    56
+   ],
+   "perTile": 2000
+  },
+  {
+   "id": "ta_7",
+   "resource": "tallow",
+   "pos": [
+    18,
+    44
+   ],
+   "perTile": 2000
+  },
+  {
+   "id": "ta_8",
+   "resource": "tallow",
+   "pos": [
+    14,
+    50
+   ],
+   "perTile": 2000
+  }
+ ],
+ "anchors": {
+  "hab": {
+   "pos": [
+    44,
+    52
+   ],
+   "size": [
+    4,
+    4
+   ],
+   "door": [
+    45,
+    56
+   ],
+   "ports": {
+    "N": [
+     45,
+     51
+    ],
+    "E": [
+     48,
+     53
+    ],
+    "S": [
+     46,
+     56
+    ],
+    "W": [
+     43,
+     53
+    ]
+   },
+   "_portsNote": "port coordinates are each Port's OUTPUT tile, just outside the Hab edge",
+   "tallowInlet": [
+    43,
+    54
+   ],
+   "doorBuildable": false
+  },
+  "hatchA": [
+   54,
+   52
+  ],
+  "hatchB": [
+   66,
+   26
+  ],
+  "gland": {
+   "pos": [
+    82,
+    52
+   ],
+   "size": [
+    3,
+    3
+   ]
+  }
+ },
+ "prebuilt": [
+  {
+   "id": "tallow_burner",
+   "pos": [
+    38,
+    51
+   ]
+  },
+  {
+   "id": "tallow_burner",
+   "pos": [
+    40,
+    51
+   ]
+  },
+  {
+   "id": "drill",
+   "pos": [
+    30,
+    53
+   ],
+   "rot": "E",
+   "spot": "ta_1"
+  },
+  {
+   "id": "belt_path",
+   "from": [
+    32,
+    54
+   ],
+   "to": [
+    43,
+    54
+   ],
+   "dir": "E",
+   "cargo": "tallow",
+   "ends": "hab"
+  },
+  {
+   "id": "power_mast",
+   "pos": [
+    42,
+    50
+   ]
+  },
+  {
+   "id": "power_mast",
+   "pos": [
+    42,
+    57
+   ]
+  },
+  {
+   "id": "power_mast",
+   "pos": [
+    36,
+    55
+   ]
+  },
+  {
+   "id": "lamp",
+   "pos": [
+    44,
+    57
+   ]
+  },
+  {
+   "id": "lamp",
+   "pos": [
+    47,
+    57
+   ]
+  },
+  {
+   "id": "remittance_hatch",
+   "pos": [
+    54,
+    52
+   ],
+   "tag": "hatchA"
+  }
+ ],
+ "wrecks": [
+  {
+   "pos": [
+    38,
+    50
+   ],
+   "gears": 6
+  },
+  {
+   "pos": [
+    42,
+    62
+   ],
+   "gears": 6
+  },
+  {
+   "pos": [
+    50,
+    46
+   ],
+   "gears": 6
+  },
+  {
+   "pos": [
+    36,
+    62
+   ],
+   "gears": 6
+  },
+  {
+   "pos": [
+    48,
+    64
+   ],
+   "gears": 6
+  },
+  {
+   "pos": [
+    30,
+    40
+   ],
+   "gears": 6
+  },
+  {
+   "pos": [
+    58,
+    58
+   ],
+   "gears": 6
+  },
+  {
+   "pos": [
+    26,
+    20
+   ],
+   "gears": 6
+  }
+ ],
+ "logs": [
+  {
+   "pos": [
+    40,
+    50
+   ],
+   "text": "log.1"
+  },
+  {
+   "pos": [
+    46,
+    58
+   ],
+   "text": "log.2"
+  },
+  {
+   "pos": [
+    50,
+    50
+   ],
+   "text": "log.3"
+  },
+  {
+   "pos": [
+    32,
+    44
+   ],
+   "text": "log.4"
+  },
+  {
+   "pos": [
+    44,
+    68
+   ],
+   "text": "log.5"
+  },
+  {
+   "pos": [
+    22,
+    18
+   ],
+   "text": "log.6"
+  },
+  {
+   "pos": [
+    64,
+    40
+   ],
+   "text": "log.7"
+  },
+  {
+   "pos": [
+    76,
+    50
+   ],
+   "text": "log.8"
+  }
+ ],
+ "referenceBuild": {
+  "_doc": "Groups are built in order at the start of their cycle (sequential construction queue). machines: [type, count, recipe|null, spotIds]. Lighting/masts are derived by model/sim.py (see sim.lighting in sim_profiles.json). Tallow drills and burners are added by the power planner.",
+  "cycles": {
+   "1": [
+    {
+     "group": "core_fe",
+     "machines": [
+      [
+       "drill",
+       2,
+       null,
+       [
+        "fe_core_1",
+        "fe_core_2"
+       ]
+      ],
+      [
+       "smelter",
+       3,
+       null,
+       []
+      ]
+     ],
+     "cluster": [
+      38,
+      61
+     ],
+     "routes": [
+      {
+       "from": [
+        37,
+        60
+       ],
+       "to": [
+        38,
+        62
+       ],
+       "cargo": "ferrite_ore",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        41,
+        60
+       ],
+       "to": [
+        39,
+        62
+       ],
+       "cargo": "ferrite_ore",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        38,
+        62
+       ],
+       "to": [
+        44,
+        56
+       ],
+       "cargo": "plate",
+       "ends": "hab"
+      }
+     ]
+    },
+    {
+     "group": "asm_flex",
+     "machines": [
+      [
+       "assembler",
+       1,
+       "flex",
+       []
+      ]
+     ],
+     "cluster": [
+      45,
+      47
+     ],
+     "routes": [
+      {
+       "from": [
+        45,
+        51
+       ],
+       "to": [
+        45,
+        49
+       ],
+       "cargo": "plate",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        46,
+        49
+       ],
+       "to": [
+        46,
+        51
+       ],
+       "cargo": "gear",
+       "ends": "hab"
+      }
+     ]
+    },
+    {
+     "group": "hatch_a",
+     "machines": [],
+     "cluster": null,
+     "routes": [
+      {
+       "from": [
+        48,
+        53
+       ],
+       "to": [
+        54,
+        52
+       ],
+       "cargo": "quota",
+       "ends": "hatch"
+      }
+     ]
+    }
+   ],
+   "2": [
+    {
+     "group": "light_tallow",
+     "machines": [],
+     "cluster": null,
+     "routes": [],
+     "lights": "prebuilt_tallow_belt",
+     "note": "Night 1 teaches that the starting tallow belt is dark; the reference player lights it on Day 2."
+    },
+    {
+     "group": "sa_1",
+     "sharesRoutesWith": "core_fe",
+     "machines": [
+      [
+       "drill",
+       1,
+       null,
+       [
+        "fe_sa_1"
+       ]
+      ],
+      [
+       "smelter",
+       1,
+       null,
+       []
+      ]
+     ],
+     "cluster": [
+      36,
+      63
+     ],
+     "routes": [
+      {
+       "from": [
+        34,
+        66
+       ],
+       "to": [
+        38,
+        62
+       ],
+       "cargo": "ferrite_ore",
+       "ends": "machine"
+      }
+     ]
+    },
+    {
+     "group": "ribs_1",
+     "machines": [
+      [
+       "drill",
+       1,
+       null,
+       [
+        "ca_1"
+       ]
+      ],
+      [
+       "kiln",
+       1,
+       null,
+       []
+      ]
+     ],
+     "cluster": [
+      32,
+      29
+     ],
+     "routes": [
+      {
+       "from": [
+        33,
+        29
+       ],
+       "to": [
+        32,
+        30
+       ],
+       "cargo": "calcite",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        32,
+        30
+       ],
+       "to": [
+        44,
+        51
+       ],
+       "cargo": "lime",
+       "ends": "hab"
+      }
+     ]
+    }
+   ],
+   "3": [
+    {
+     "group": "hatch_b",
+     "machines": [],
+     "cluster": null,
+     "underpasses": 2,
+     "abandon": [
+      "hatch_a"
+     ],
+     "routes": [
+      {
+       "from": [
+        48,
+        53
+       ],
+       "to": [
+        66,
+        26
+       ],
+       "cargo": "quota",
+       "ends": "hatch"
+      }
+     ]
+    },
+    {
+     "group": "sa_23",
+     "sharesRoutesWith": "core_fe",
+     "machines": [
+      [
+       "drill",
+       2,
+       null,
+       [
+        "fe_sa_2",
+        "fe_sa_3"
+       ]
+      ],
+      [
+       "smelter",
+       3,
+       null,
+       []
+      ]
+     ],
+     "cluster": [
+      39,
+      64
+     ],
+     "routes": [
+      {
+       "from": [
+        37,
+        66
+       ],
+       "to": [
+        38,
+        62
+       ],
+       "cargo": "ferrite_ore",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        41,
+        66
+       ],
+       "to": [
+        38,
+        62
+       ],
+       "cargo": "ferrite_ore",
+       "ends": "machine"
+      }
+     ]
+    },
+    {
+     "group": "asm_gear",
+     "machines": [
+      [
+       "assembler",
+       1,
+       "gear",
+       []
+      ]
+     ],
+     "cluster": [
+      49,
+      49
+     ],
+     "routes": [
+      {
+       "from": [
+        45,
+        51
+       ],
+       "to": [
+        49,
+        50
+       ],
+       "cargo": "plate",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        50,
+        52
+       ],
+       "to": [
+        47,
+        52
+       ],
+       "cargo": "gear",
+       "ends": "hab"
+      }
+     ]
+    },
+    {
+     "group": "ribs_2",
+     "sharesRoutesWith": "ribs_1",
+     "machines": [
+      [
+       "drill",
+       1,
+       null,
+       [
+        "ca_2"
+       ]
+      ],
+      [
+       "kiln",
+       1,
+       null,
+       []
+      ]
+     ],
+     "cluster": [
+      34,
+      29
+     ],
+     "routes": [
+      {
+       "from": [
+        36,
+        29
+       ],
+       "to": [
+        34,
+        30
+       ],
+       "cargo": "calcite",
+       "ends": "machine"
+      }
+     ]
+    }
+   ],
+   "4": [
+    {
+     "group": "sa_4",
+     "machines": [
+      [
+       "drill",
+       1,
+       null,
+       [
+        "fe_sa_4"
+       ]
+      ],
+      [
+       "smelter",
+       2,
+       null,
+       []
+      ]
+     ],
+     "cluster": [
+      44,
+      63
+     ],
+     "routes": [
+      {
+       "from": [
+        45,
+        66
+       ],
+       "to": [
+        44,
+        62
+       ],
+       "cargo": "ferrite_ore",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        44,
+        62
+       ],
+       "to": [
+        47,
+        56
+       ],
+       "cargo": "plate",
+       "ends": "hab"
+      }
+     ]
+    },
+    {
+     "group": "asm_wire",
+     "machines": [
+      [
+       "assembler",
+       1,
+       "wire",
+       []
+      ]
+     ],
+     "cluster": [
+      50,
+      56
+     ],
+     "routes": [
+      {
+       "from": [
+        46,
+        57
+       ],
+       "to": [
+        50,
+        57
+       ],
+       "cargo": "plate",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        51,
+        55
+       ],
+       "to": [
+        48,
+        54
+       ],
+       "cargo": "wire",
+       "ends": "hab"
+      }
+     ]
+    },
+    {
+     "group": "asm_c7_a",
+     "machines": [
+      [
+       "assembler",
+       1,
+       "c7",
+       []
+      ]
+     ],
+     "cluster": [
+      50,
+      47
+     ],
+     "routes": [
+      {
+       "from": [
+        43,
+        53
+       ],
+       "to": [
+        50,
+        48
+       ],
+       "cargo": "mixed",
+       "ends": "machine"
+      },
+      {
+       "from": [
+        51,
+        50
+       ],
+       "to": [
+        47,
+        51
+       ],
+       "cargo": "c7",
+       "ends": "hab"
+      }
+     ]
+    }
+   ],
+   "5": [
+    {
+     "group": "asm_c7_b",
+     "sharesRoutesWith": "asm_c7_a",
+     "machines": [
+      [
+       "assembler",
+       1,
+       "c7",
+       []
+      ]
+     ],
+     "cluster": [
+      52,
+      47
+     ],
+     "routes": []
+    },
+    {
+     "group": "ribs_3",
+     "sharesRoutesWith": "ribs_1",
+     "machines": [
+      [
+       "drill",
+       1,
+       null,
+       [
+        "ca_3"
+       ]
+      ],
+      [
+       "kiln",
+       1,
+       null,
+       []
+      ]
+     ],
+     "cluster": [
+      38,
+      29
+     ],
+     "routes": [
+      {
+       "from": [
+        40,
+        29
+       ],
+       "to": [
+        36,
+        30
+       ],
+       "cargo": "calcite",
+       "ends": "machine"
+      }
+     ]
+    }
+   ]
+  },
+  "note": " The first Component-7 assembler goes in during cycle 4 so the final remittance can be stockpiled."
+ }
+}

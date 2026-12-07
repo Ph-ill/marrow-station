@@ -1,0 +1,85 @@
+{
+ "_doc": "Quota N is posted at the start of Day N and resolves at the start of Dawn N. The Hatch is open all Day, Dusk and Night; items delivered in Dusk or Night count nightPayMult times toward the quota (and the Scrip pays out on the quota, not per item). The Hatch accepts current-quota credit until the quota is met, then blocks (no carry-over). Dawn is closed: the Hatch resolves. A miss costs Attention (events.attention.instant.missedQuota). Values are starting hypotheses tuned by model/calibrate_quotas.py; the contract is the invariant set in model/run_all.py.",
+ "quotas": [
+  {
+   "cycle": 1,
+   "items": {
+    "plate": 290
+   },
+   "scrip": 10,
+   "hatch": "A",
+   "note": "text.quota.1"
+  },
+  {
+   "cycle": 2,
+   "items": {
+    "plate": 510,
+    "lime": 80
+   },
+   "scrip": 15,
+   "hatch": "A",
+   "note": "text.quota.2"
+  },
+  {
+   "cycle": 3,
+   "items": {
+    "gear": 390,
+    "lime": 220
+   },
+   "scrip": 20,
+   "hatch": "B",
+   "note": "text.quota.3"
+  },
+  {
+   "cycle": 4,
+   "items": {
+    "gear": 390,
+    "wire": 830
+   },
+   "scrip": 25,
+   "hatch": "B",
+   "note": "text.quota.4"
+  },
+  {
+   "cycle": 5,
+   "items": {
+    "c7": 150
+   },
+   "scrip": 40,
+   "hatch": "B",
+   "note": "text.quota.5"
+  }
+ ],
+ "termination": {
+  "consecutiveMisses": 2,
+  "appliesCycles": [
+   1,
+   5
+  ],
+  "action": "restore_previous_dawn"
+ },
+ "dawn6Order": [
+  "resolve_quota_5",
+  "ending_by_quota5_and_tap"
+ ],
+ "sandbox": {
+  "basedOn": 5,
+  "growthPerCycle": 0.1,
+  "capMult": 1.5,
+  "onMiss": "concern_silent"
+ },
+ "hatch": {
+  "openPhases": [
+   "day",
+   "dusk",
+   "night"
+  ],
+  "nightPayPhases": [
+   "dusk",
+   "night"
+  ],
+  "nightPayMult": 1.5,
+  "itemsPerSec": 5.5,
+  "note": "The Remittance Hatch takes quota deliveries all Day, Dusk and Night. Items delivered in Dusk or Night count 1.5x toward the quota, so night delivery is the efficient way to meet it; a Day-only deliverer needs half again as many items and gets no premium. The Scrip pays on the quota, not per item. Dawn is closed while the Hatch resolves. The Hatch accepts 5.5 items/s. A single 4 items/s Port and belt limit the reference line, keeping it exposed for most of the Dusk-Night window on Quota 4."
+ }
+}

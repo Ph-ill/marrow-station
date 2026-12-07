@@ -1,0 +1,159 @@
+{
+ "_doc": "Enums and required fields checked by model/schema_check.py.",
+ "enums": {
+  "kind": [
+   "conveyor",
+   "splitter",
+   "underpass",
+   "extractor",
+   "crafter",
+   "generator",
+   "pole",
+   "light",
+   "ring",
+   "relay",
+   "core",
+   "sink"
+  ],
+  "fuelSource": [
+   "stock",
+   "hand"
+  ],
+  "throttle": [
+   "load",
+   "none"
+  ],
+  "resource": [
+   "ferrite_ore",
+   "calcite",
+   "tallow"
+  ],
+  "cargo": [
+   "ferrite_ore",
+   "calcite",
+   "plate",
+   "lime",
+   "gear",
+   "wire",
+   "c7",
+   "tallow",
+   "quota",
+   "mixed"
+  ],
+  "ends": [
+   "machine",
+   "hab",
+   "hatch",
+   "dead_end"
+  ],
+  "eventClass": [
+   "minor",
+   "peak",
+   "glimpse",
+   "set_piece"
+  ],
+  "tier": [
+   "dormant",
+   "stirring",
+   "restless",
+   "roused"
+  ],
+  "targetRule": [
+   "none",
+   "edge_lamp_max_darkness",
+   "dark_cargo_run",
+   "outermost_lamp_max_work",
+   "player",
+   "cone_tip",
+   "hab"
+  ],
+  "fallback": [
+   "none",
+   "refund",
+   "next_best_then_refund",
+   "knock_hab"
+  ],
+  "repeller": [
+   "burner_ring"
+  ],
+  "counter": [
+   "power_surplus",
+   "light_belt",
+   "repair_lamp",
+   "redundant_lamps",
+   "stand_lit",
+   "flare",
+   "burner_ring"
+  ],
+  "phase": [
+   "day",
+   "dusk",
+   "night",
+   "dawn"
+  ],
+  "offWhen": [
+   "brownout",
+   "tier_restless_plus"
+  ],
+  "banish": [
+   "tile_lit",
+   "flare_within_3"
+  ],
+  "lightLevel": [
+   "lit",
+   "dim",
+   "dark"
+  ],
+  "zone": [
+   "ribs",
+   "deep_rim",
+   "weeping",
+   "fat_fields",
+   "core",
+   "shallows_a",
+   "shallows_b"
+  ],
+  "recipeRole": [
+   "flex",
+   "gear",
+   "wire",
+   "c7"
+  ]
+ },
+ "required": {
+  "building": [
+   "id",
+   "kind",
+   "size",
+   "power",
+   "noise",
+   "buildSec"
+  ],
+  "event": [
+   "id",
+   "class",
+   "loud",
+   "cost",
+   "minTier",
+   "telegraph",
+   "target",
+   "fallback",
+   "act",
+   "repelledBy",
+   "counters"
+  ],
+  "quota": [
+   "cycle",
+   "items",
+   "scrip",
+   "hatch",
+   "note"
+  ],
+  "route": [
+   "from",
+   "to",
+   "cargo",
+   "ends"
+  ]
+ }
+}

@@ -1,0 +1,27 @@
+# Marrow Station locked palette — 24 colours.
+# Do not add, drop or substitute colours. Names are stable IDs.
+# Format: #RRGGBB name
+#120809 void
+#0A0606 ink
+#1C0E10 marrow
+#2E1618 flesh
+#4A2426 bruise
+#7A584E cartilage
+#5A1824 vein
+#8A2838 pulse
+#C44858 raw
+#2A2626 rock_shadow
+#4E4A4A rock
+#7A7470 rock_hi
+#C4B49A bone
+#6A3A28 rust
+#C8A040 tallow
+#3A2A1C scorched
+#2C2A28 iron
+#5C5854 steel
+#8A8680 steel_hi
+#E8A020 sodium
+#F0C860 sodium_core
+#6E8A28 ichor
+#A8B05A lime
+#E8B448 teletype

@@ -1,0 +1,61 @@
+{
+ "_doc": "Camera, vision, input and HUD layout v5 (Factorio-style 3/4: a square tilePt grid under a top-down camera, sprites drawn slightly from the front so tall objects overhang upward and are y-sorted; not isometric). Points are iPhone 12 landscape after safe areas; rects are [x, y, w, h] from the top-left. model/schema_check.py checks the layout rules at the bottom. Suture v2 layout applied 7 Dec 2026 (see ui-v2/notes.md): hit rects are 56 pt, cards and plates sit inside hudMargin with gutter 8, input.buttonArc is replaced by input.buttonGrid.",
+ "frame": [750, 369],
+ "hudMargin": 8,
+ "minTouch": 56, "gutter": 8, "minLabelPt": 11,
+ "camera": {
+  "lookAheadOfConeRadius": 0.35, "smoothingSec": 0.15,
+  "walkZoom": {"day": 0.75, "night": 1.0}, "pinchRange": {"day": [0.75, 1.5], "night": [1.0, 1.5]},
+  "buildZoomSnaps": [0.75, 1.0, 1.5], "beltDrawMinZoom": 1.0, "zoomEaseOver": "dusk",
+  "onScreenClampOfHalfExtent": 0.9, "tilePt": 32,
+  "projection": "top_down_three_quarter", "spritesYSorted": true, "tallSpritesOverhangUp": true, "losGrid": "square"
+ },
+ "vision": {
+  "perceptionTiles": {"lit": 12, "dim": 6, "dark": 1.5},
+  "cone": {"day": {"halfAngleDeg": 35, "radius": 10}, "night": {"halfAngleDeg": 30, "radius": 6}},
+  "coneSoftEdgeTiles": 0.6, "losHz": 10,
+  "memory": {"brightness": 0.35, "desaturate": 0.7, "unseenColour": "#120809"},
+  "lightLevels": {"lit": 0.5, "dim": 0.15}
+ },
+ "input": {
+  "tapMaxMovePt": 10, "tapMaxMs": 200, "stickZoneFraction": 0.4, "aimHoldSec": 2,
+  "buttonGrid": {"layout": "2x2, bottom-right", "buttons": ["context", "tool", "sprint", "build"], "buttonPt": 56, "knobPt": 64, "pitchPt": 68, "minGapPt": 8, "_doc": "replaces input.buttonArc (arc chords were 66 pt against 64 pt sprites, uneven Context-to-Tool spacing)"},
+  "contextRangeTiles": 2, "pruneAutoTargetTiles": 2, "buildRangeTiles": 16, "plannedCap": 200,
+  "undo": {"actions": 10, "withinSec": 30}, "edgeAutoPan": {"tilesPerSec": 8, "bandPt": 40, "excludeHudRects": true},
+  "loupe": {"zoom": 2, "ghostOffsetTiles": 1.5, "placement": "upper_corner_opposite_finger"}
+ },
+ "walkModeHud": {
+  "quotaCard": [8, 8, 240, 114],
+  "tickerStrip": [256, 8, 238, 68],
+  "powerCard": [502, 8, 240, 114],
+  "mapButton": [682, 130, 56, 56],
+  "stickZone": [0, 130, 300, 239],
+  "contextPrompt": [478, 301, 136, 56],
+  "contextButton": [682, 299, 56, 56],
+  "toolButton": [614, 299, 56, 56],
+  "sprintButton": [682, 231, 56, 56],
+  "buildButton": [614, 231, 56, 56],
+  "stickNub": {"restCentre": [112, 288], "ringRadius": 46},
+  "contextPromptNote": "plate art is 136x40 centred in this 56 pt hit rect, right edge = Tool button left edge - 8; grows leftwards for longer verbs",
+  "buttonArcCorner": "bottom_right"
+ },
+ "buildModeHud": {
+  "quotaCard": [8, 8, 240, 114],
+  "powerCard": [502, 8, 240, 114],
+  "walkPad": [8, 241, 112, 112],
+  "buildBar": [157, 299, 396, 56],
+  "buildBarSpec": {"categories": 6, "pitchPt": 66, "hitPt": 56, "firstCentreX": 190, "centreY": 327, "selected": "teletype #E8B448 corner brackets"},
+  "buildTag": [372, 232, 164, 56],
+  "confirm": [682, 130, 56, 188],
+  "confirmOrder": ["accept", "rotate", "cancel"],
+  "confirmCentreYs": [158, 224, 290],
+  "loupeLeft": [8, 126, 112, 112],
+  "loupeRight": [558, 130, 112, 124],
+  "exitBuild": [556, 299, 88, 56],
+  "tickerStripVisible": false
+ },
+ "buildModeRules": {"stickWhileToolSelected": false, "walkWith": ["walk_pad_hold_drag", "none"], "twoFingers": "pan_camera_and_pinch", "oneFingerWithTool": "draw_or_place_never_pan", "oneFingerNoTool": "pan"},
+ "mapScreen": {"openFrom": ["map_button", "hab_teletype"], "pausesSim": false, "layers": ["memory", "telemetry_glyphs", "ledger_pins", "planned_ghosts", "noise_overlay_toggle"], "tilePt": 3.5, "closeOn": ["tap_close", "damage"]},
+ "accessibility": {"captions": "prompt_first_launch", "haptics": true, "heartbeatHaptic": false, "reduceFlashing": false, "nightVisibilityMax": 0.3, "nightIntensity": ["calm", "standard", "dread"]},
+ "suture": {"stageFromNight": "night 1..5 -> stage 1..5; build mode uses stage 3", "stageParts": {"1": {"panel": "suture_stage1_panel_9slice", "insets": 10, "knob": "suture_stage1_knob_64"}, "2": {"panel": "suture_stage2_panel_9slice", "insets": 12, "knob": "suture_stage2_knob_64"}, "3": {"panel": "suture_stage3_panel_9slice", "insets": 16, "knob": "suture_stage3_knob_64"}, "4": {"panel": "suture_stage4_panel_9slice", "insets": 30, "knob": "suture_stage4_knob_64"}, "5": {"panel": "suture_stage5_panel_9slice", "insets": 30, "knob": "suture_stage5_knob_64"}}, "fonts": {"numbers": "Marrow Scratch 16 px glyph cell, never jittered", "labels": "Courier Prime Bold (OFL) 11 pt min, no anti-aliasing", "message": "Marrow Scratch, jitter by stage"}}
+}
