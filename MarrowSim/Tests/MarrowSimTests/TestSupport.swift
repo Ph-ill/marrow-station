@@ -39,7 +39,7 @@ func editing(_ files: [String: Data], _ name: String, _ edit: (inout [String: An
 }
 
 /// Sets a value at a path like ["cycle", "phases", 1, "sec"]. A nil value removes the key.
-func setValue(_ value: Any?, at path: [Any], in object: inout [String: Any]) {
+func setJSONValue(_ value: Any?, at path: [Any], in object: inout [String: Any]) {
     func set(_ node: Any, _ path: ArraySlice<Any>) -> Any? {
         guard let head = path.first else { return value }
         if let key = head as? String, var dict = node as? [String: Any] {

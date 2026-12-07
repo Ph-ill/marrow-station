@@ -35,22 +35,22 @@ final class ContentValidationTests: XCTestCase {
     }
 
     func testWrongTypeNamesFileAndPath() throws {
-        let bad = try editing(files, "events.json") { setValue("forty-five", at: ["cycle", "phases", 1, "sec"], in: &$0) }
+        let bad = try editing(files, "events.json") { setJSONValue("forty-five", at: ["cycle", "phases", 1, "sec"], in: &$0) }
         assertIssue(loadIssues(bad), file: "events.json", path: "cycle.phases[1].sec")
     }
 
     func testMissingKeyNamesFileAndPath() throws {
-        let bad = try editing(files, "quotas.json") { setValue(nil, at: ["quotas", 2, "scrip"], in: &$0) }
+        let bad = try editing(files, "quotas.json") { setJSONValue(nil, at: ["quotas", 2, "scrip"], in: &$0) }
         assertIssue(loadIssues(bad), file: "quotas.json", path: "quotas[2].scrip")
     }
 
     func testUnknownPhaseIsRejected() throws {
-        let bad = try editing(files, "events.json") { setValue("twilight", at: ["cycle", "phases", 1, "id"], in: &$0) }
+        let bad = try editing(files, "events.json") { setJSONValue("twilight", at: ["cycle", "phases", 1, "id"], in: &$0) }
         assertIssue(loadIssues(bad), file: "events.json", path: "cycle.phases[1].id")
     }
 
     func testPhaseLengthMustBePositive() throws {
-        let bad = try editing(files, "events.json") { setValue(0, at: ["cycle", "phases", 2, "sec"], in: &$0) }
+        let bad = try editing(files, "events.json") { setJSONValue(0, at: ["cycle", "phases", 2, "sec"], in: &$0) }
         let issues = loadIssues(bad)
         assertIssue(issues, file: "events.json", path: "cycle.phases[2].sec")
         XCTAssertTrue(issues.first?.description.hasPrefix("events.json: cycle.phases[2].sec: ") ?? false, "\(issues)")
@@ -58,39 +58,39 @@ final class ContentValidationTests: XCTestCase {
 
     func testPhaseOrderIsEnforced() throws {
         let bad = try editing(files, "events.json") { json in
-            setValue([["id": "day", "sec": 330], ["id": "night", "sec": 180], ["id": "dusk", "sec": 45], ["id": "dawn", "sec": 45]],
+            setJSONValue([["id": "day", "sec": 330], ["id": "night", "sec": 180], ["id": "dusk", "sec": 45], ["id": "dawn", "sec": 45]],
                      at: ["cycle", "phases"], in: &json)
         }
         assertIssue(loadIssues(bad), file: "events.json", path: "cycle.phases")
     }
 
     func testAttentionTiersMustAscend() throws {
-        let bad = try editing(files, "events.json") { setValue(10, at: ["attention", "tiers", "restless"], in: &$0) }
+        let bad = try editing(files, "events.json") { setJSONValue(10, at: ["attention", "tiers", "restless"], in: &$0) }
         assertIssue(loadIssues(bad), file: "events.json", path: "attention.tiers.restless")
     }
 
     func testUnknownQuotaCargoIsRejected() throws {
-        let bad = try editing(files, "quotas.json") { setValue(5, at: ["quotas", 0, "items", "teeth"], in: &$0) }
+        let bad = try editing(files, "quotas.json") { setJSONValue(5, at: ["quotas", 0, "items", "teeth"], in: &$0) }
         assertIssue(loadIssues(bad), file: "quotas.json", path: "quotas[0].items.teeth")
     }
 
     func testZoneOutsideMapIsRejected() throws {
-        let bad = try editing(files, "map.json") { setValue([90, 0, 10, 10], at: ["zones", 0, "rect"], in: &$0) }
+        let bad = try editing(files, "map.json") { setJSONValue([90, 0, 10, 10], at: ["zones", 0, "rect"], in: &$0) }
         assertIssue(loadIssues(bad), file: "map.json", path: "zones[0].rect")
     }
 
     func testMalformedRectNamesPath() throws {
-        let bad = try editing(files, "map.json") { setValue([1, 2, 3], at: ["rock", 4, "rect"], in: &$0) }
+        let bad = try editing(files, "map.json") { setJSONValue([1, 2, 3], at: ["rock", 4, "rect"], in: &$0) }
         assertIssue(loadIssues(bad), file: "map.json", path: "rock[4].rect")
     }
 
     func testStickZoneMustFitFrame() throws {
-        let bad = try editing(files, "ui.json") { setValue([0, 64, 900, 305], at: ["walkModeHud", "stickZone"], in: &$0) }
+        let bad = try editing(files, "ui.json") { setJSONValue([0, 64, 900, 305], at: ["walkModeHud", "stickZone"], in: &$0) }
         assertIssue(loadIssues(bad), file: "ui.json", path: "walkModeHud.stickZone")
     }
 
     func testUnknownTechRequirementIsRejected() throws {
-        let bad = try editing(files, "tech.json") { setValue(["concern.nothing"], at: ["nodes", 0, "requires"], in: &$0) }
+        let bad = try editing(files, "tech.json") { setJSONValue(["concern.nothing"], at: ["nodes", 0, "requires"], in: &$0) }
         assertIssue(loadIssues(bad), file: "tech.json", path: "nodes[0].requires[0]")
     }
 
@@ -107,8 +107,8 @@ final class ContentValidationTests: XCTestCase {
     }
 
     func testIssuesFromSeveralFilesAreReportedTogether() throws {
-        var bad = try editing(files, "events.json") { setValue(-1, at: ["cycle", "phases", 0, "sec"], in: &$0) }
-        bad = try editing(bad, "quotas.json") { setValue(0.5, at: ["hatch", "nightPayMult"], in: &$0) }
+        var bad = try editing(files, "events.json") { setJSONValue(-1, at: ["cycle", "phases", 0, "sec"], in: &$0) }
+        bad = try editing(bad, "quotas.json") { setJSONValue(0.5, at: ["hatch", "nightPayMult"], in: &$0) }
         let issues = loadIssues(bad)
         assertIssue(issues, file: "events.json", path: "cycle.phases[0].sec")
         assertIssue(issues, file: "quotas.json", path: "hatch.nightPayMult")
