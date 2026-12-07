@@ -60,10 +60,10 @@ final class HarnessParityTests: XCTestCase {
         XCTAssertEqual(hatch.itemsPerSec, Double(c[3]))
     }
 
-    /// Every PROFILE NIGHTS row prints Attention at Dusk and the Tier the harness derived from it.
+    /// Every PROFILE NIGHTS row prints Python's round-trip Attention value at Dusk and the Tier the harness derived from it.
     func testAttentionTierRuleMatchesHarnessRows() throws {
         let attention = Attention(content: content)
-        let regex = try NSRegularExpression(pattern: #"^[a-z_]+\s+\d+\s+(dormant|stirring|restless|roused)\s+([\d.]+)\s"#)
+        let regex = try NSRegularExpression(pattern: #"^[a-z_]+\s+\d+\s+(dormant|stirring|restless|roused)\s+(\S+)\s"#)
         var checked = 0
         for line in harness {
             guard let m = regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),

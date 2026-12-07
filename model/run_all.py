@@ -2,6 +2,7 @@
 the data schema and the GDD's references to the data, and prints PASS/FAIL.
     python3 model/run_all.py            # writes data/sim-output.txt (quoted verbatim in GDD Appendix A)
 Tuning values in data/*.json are starting hypotheses; these invariants are the contract."""
+from pathlib import Path
 import hashlib, io, json, math, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..'); DATA = os.path.join(ROOT, 'data')
 sys.path.insert(0, HERE)
@@ -14,7 +15,7 @@ def P(*a): print(*a, file=out)
 def data_hash():
     h = hashlib.sha1()
     for n in sorted(os.listdir(DATA)):
-        if n.endswith('.json'): h.update(open(os.path.join(DATA, n), 'rb').read())
+        if n.endswith('.json'): h.update((Path(DATA)/n).read_bytes())
     return h.hexdigest()[:12]
 
 runs = {(p, sd): sim.run_profile(p, seed=sd) for p in PROFILES for sd in SEEDS}
@@ -26,13 +27,13 @@ P(f"MARROW STATION v5 HARNESS   data sha1 {data_hash()}   seeds {SEEDS}")
 P("All numbers below are produced by model/sim.py from data/*.json. Tuning values are hypotheses; the invariants are the contract.")
 P("")
 P("PROFILE NIGHTS (seed %d)  A=Attention at Dusk, loss=items the dark took / output from Day start to Dawn, held=machine-seconds-equivalent the dark held, m=quota margin" % SEEDS[0])
-P(f"{'profile':12} {'N':>2} {'tier':9} {'A':>5} {'peak':8} {'loss%':>6} {'held':>5} {'met':>4} {'m':>6} {'work':>5} {'brown':>5} {'tallowDr':>8} {'burners':>7}")
+P(f"{'profile':12} {'N':>2} {'tier':9} {'A':>19} {'peak':8} {'loss%':>6} {'held':>5} {'met':>4} {'m':>6} {'work':>5} {'brown':>5} {'tallowDr':>8} {'burners':>7}")
 def rows(p):
     for n in nights(p, SEEDS[0]):
         if p == 'sandbox' and n['c'] <= CFG['cycles']: continue      # cycles 1-5 equal the reference rows
         q = n['quota']; met = ('-' if q is None else ('yes' if q['met'] else 'NO'))
         mg = '' if q is None else f"{(round(q['margin'], 2) or 0.0):+.2f}"
-        P(f"{p:12} {n['c']:>2} {n['tier']:9} {n['A']:5.1f} {n['peak']:8} {100*n['lost']/max(1, n['out_cycle']):6.1f} {n['held_sec']:5d} {met:>4} {mg:>6} {n['work']:5.2f} {n['brown']:5d} {n['tallow_drills']:8d} {n['burners']:7d}")
+        P(f"{p:12} {n['c']:>2} {n['tier']:9} {n['A']!r:>19} {n['peak']:8} {100*n['lost']/max(1, n['out_cycle']):6.1f} {n['held_sec']:5.0f} {met:>4} {mg:>6} {n['work']:5.2f} {n['brown']:5d} {n['tallow_drills']:8d} {n['burners']:7d}")
 for p in ('careful', 'reference', 'greedy', 'hide_inside', 'day_ref', 'day_idle', 'sandbox'): rows(p)
 for p in ('sated_farmer', 'tapped'):
     ns = nights(p, SEEDS[0])
@@ -55,7 +56,7 @@ P("NIGHT 3 EVENT LOG, greedy, seed %d (t = seconds into Night)" % SEEDS[0])
 g3 = nights('greedy', SEEDS[0])[2]
 P(f"  Dusk Attention {g3['A']:.1f} ({g3['tier']}), Tension Points {g3['tp']}, peak {g3['peak']}")
 for t, m in g3['log']: P(f"  {t:4d}s  {m}")
-P(f"  night totals: grazed {g3['grazed']:.0f}, feeders {g3['feeders_eaten']:.0f}, held {g3['held_sec']}s, Attention at Dawn {g3['A_end']:.1f}, quota met {g3['quota']['met']} (margin {g3['quota']['margin']:+.2f})")
+P(f"  night totals: grazed {g3['grazed']:.0f}, feeders {g3['feeders_eaten']:.0f}, held {g3['held_sec']:.1f}s, Attention at Dawn {g3['A_end']:.1f}, quota met {g3['quota']['met']} (margin {g3['quota']['margin']:+.2f})")
 P("")
 
 # ---------------- invariants ----------------
@@ -86,8 +87,9 @@ inv('I1', 'careful, reference and greedy meet every quota inside their margin ba
 def i2(sd):
     gc, cc = tier_at_dusk('greedy', sd, 4), tier_at_dusk('careful', sd, 4)
     g5, c5 = tier_at_dusk('greedy', sd, 5), tier_at_dusk('careful', sd, 5)
-    ok = ti(gc) > ti(cc) and g5 == 'roused' and c5 != 'roused'
-    return ok, f"Dusk4 greedy {gc} vs careful {cc}; Dusk5 greedy {g5}, careful {c5}"
+    roused = [n['c'] for n in nights('careful', sd) if n['tier'] == 'roused']
+    ok = ti(gc) > ti(cc) and g5 == 'roused' and not roused
+    return ok, f"Dusk4 greedy {gc} vs careful {cc}; Dusk5 greedy {g5}, careful {c5}; careful Roused nights {roused}"
 inv('I2', 'greed gap: greedy a Tier above careful by Dusk 4, Roused by Dusk 5; careful never Roused', i2)
 
 def i3(sd):
@@ -95,7 +97,7 @@ def i3(sd):
     spots = len(sim.TALLOW_SPOTS); used = g[-1]['tallow_drills']
     bites = g[-1]['brown'] > 0 or g[-1]['starve'] > 0 or g[-1]['held_sec'] > 0
     ok = used == spots and bites and g[-1]['quota']['margin'] <= r[-1]['quota']['margin']
-    return ok, f"greedy tallow drills {used}/{spots}, C5 brownout {g[-1]['brown']}s starve {g[-1]['starve']}s held {g[-1]['held_sec']}s, C5 margin greedy {g[-1]['quota']['margin']:+.2f} vs ref {r[-1]['quota']['margin']:+.2f}"
+    return ok, f"greedy tallow drills {used}/{spots}, C5 brownout {g[-1]['brown']}s starve {g[-1]['starve']}s held {g[-1]['held_sec']:.1f}s, C5 margin greedy {g[-1]['quota']['margin']:+.2f} vs ref {r[-1]['quota']['margin']:+.2f}"
 inv('I3', 'tallow is the designed limit: greedy fills every tallow spot, the cap bites in C5, and greed earns no extra C5 margin', i3)
 
 def i4(sd):
@@ -104,7 +106,8 @@ def i4(sd):
     for p in ('careful', 'reference'):
         for n in nights(p, sd):
             if n['starve'] > 10: msgs.append(f"{p} C{n['c']} burners starved {n['starve']}s")
-            if n['stock']['tallow'] > cap + 5: msgs.append(f"{p} C{n['c']} tallow {n['stock']['tallow']} above cap {cap}")
+            peak = runs[(p, sd)].cycle_stats[n['c']]['max_tallow']
+            if peak > cap: msgs.append(f"{p} C{n['c']} tallow {peak} above cap {cap}")
     return not msgs, '; '.join(msgs) or 'ok'
 inv('I4', 'closed tallow loop: careful/reference burners never starve >10 s a cycle and Stock never exceeds the Hab tallow cap', i4)
 
@@ -134,7 +137,7 @@ inv('I6', 'no Sated farming: a dead-end feeding belt never pays (no margin or At
 
 def i7(sd):
     # scripted: the quota line is dark-ish and moving; another cargo route has equal flow but is lit. Feeders and Knocking must pick the quota line.
-    w = sim.World('reference', seed=sd); w.hatch_b_online = False
+    w = sim.World('reference', seed=sd)
     g = sim.Group({'group': 'probe', 'machines': [], 'cluster': None, 'routes': [
         {'from': [48, 53], 'to': [66, 26], 'cargo': 'quota', 'ends': 'hatch'},
         {'from': [38, 62], 'to': [44, 56], 'cargo': 'plate', 'ends': 'hab'}]}, 1)
@@ -143,7 +146,7 @@ def i7(sd):
     w.A_dusk = 55; w.cycle_stats[3] = {'out': 0}; w.start_night(3)
     w.fire('feeders', 10, 3, 1.0); fe = w.night['feeders'][-1]['route'] is q if w.night['feeders'] else False
     q.severed = []; pl.lamps = q.lamps
-    w.fire('knocking', 20, 3, 1.0); kn = bool(q.severed)
+    w.fire('knocking', 20, 3, 1.0); kn = any(rt is q for _, rt in w.night['pending_severs'])
     hits = sum(n['quota_hits'] for p in PROFILES for n in nights(p, sd))
     return fe and kn and hits > 0, f"feeders->quota {fe}, knocking->quota {kn}, quota-line hits across profile runs {hits}"
 inv('I7', 'the quota line is a target: Feeders and Knocking prefer it, and profile runs record hits on it', i7)
@@ -174,7 +177,7 @@ def i11(sd):
     w = runs[('sandbox', sd)]; n = w.nights; msgs = []
     base = [q for q in sim.QU['quotas'] if q['cycle'] == sim.QU['sandbox']['basedOn']][0]['items']
     if len(n) != SP['profiles']['sandbox']['cycles']: msgs.append(f"ran {len(n)} cycles")
-    if w.terminated and any(x['c'] > sim.QU['termination']['appliesCycles'][1] for x in n if x['quota'] and not x['quota']['met']): msgs.append('terminated in sandbox')
+    if w.terminated: msgs.append('terminated in sandbox')
     for x in n:
         if x['out_cycle'] <= 0: msgs.append(f"C{x['c']} no output")
         if x['quota_items'] and x['c'] > sim.QU['sandbox']['basedOn']:
@@ -201,7 +204,13 @@ def i13(sd):
     msgs = []
     for p in PROFILES:
         n1 = nights(p, sd)[0]
-        if n1['lost'] > 0 or any(e not in sim.DIR['night1']['minors'] + [sim.DIR['night1']['peak']] for e in n1['events']): msgs.append(f"{p} N1 {n1['events']} lost {n1['lost']:.0f}")
+        piece = sim.DIR['night1']['setPiece']
+        profile = SP['profiles'][p]
+        eligible = profile['night'] == 'hide' or profile.get('night1InHabLight', False)
+        if n1['setpiece'] != (piece['atSec'] if eligible else None) or n1['events'].count(piece['event']) != int(eligible):
+            msgs.append(f"{p} N1 set piece at {n1['setpiece']}")
+        allowed = sim.DIR['night1']['minors'] + [sim.DIR['night1']['peak'], piece['event']]
+        if n1['lost'] > 0 or any(e not in allowed for e in n1['events']): msgs.append(f"{p} N1 {n1['events']} lost {n1['lost']:.0f}")
         seen = [n['c'] for n in nights(p, sd) if n['peak'] == 'visitor' or n['glimpse']]
         if not seen or seen[0] > sim.DIR['glimpseIfNoVisitorByNight']: msgs.append(f"{p} first Visitor/glimpse night {seen[:1]}")
     return not msgs, '; '.join(msgs) or 'ok'
@@ -245,14 +254,14 @@ for code, name, ok, bad in results:
 nfail = sum(1 for r in results if not r[2])
 P(f"RESULT: {len(results) - nfail}/{len(results)} PASS" + ("" if nfail == 0 else f", {nfail} FAIL"))
 text = out.getvalue()
-if not os.environ.get('MS_SEEDS'): open(os.path.join(DATA, 'sim-output.txt'), 'w').write(text)   # MS_SEEDS=1,2,3 = robustness sweep, no file write
+if not os.environ.get('MS_SEEDS'): (Path(DATA)/'sim-output.txt').write_text(text)   # MS_SEEDS=1,2,3 = robustness sweep, no file write
 print(text, end='')
 
 # ---------------- doc checks (not part of sim-output.txt, so Appendix A can quote it) ----------------
 def doc_checks(path):
     if not os.path.exists(path): return [('D0', f'{os.path.basename(path)} exists', False, ['missing'])]
-    doc = open(path).read(); res = []
-    files = {n[:-5]: json.load(open(os.path.join(DATA, n))) for n in os.listdir(DATA) if n.endswith('.json')}
+    doc = Path(path).read_text(); res = []
+    files = {n[:-5]: sim.load(n) for n in os.listdir(DATA) if n.endswith('.json')}
     def resolve(ref):
         parts = ref.split('.'); node = files.get(parts[0])
         if node is None: return None
@@ -270,10 +279,12 @@ def doc_checks(path):
     bad = [r for r in refs if resolve(r) is None]
     res.append(('D1', f'every [[data.path]] in the GDD resolves ({len(refs)} refs)', not bad, bad))
     m = re.search(r'<!-- APPENDIX-A-BEGIN -->\n```text\n(.*?)```\n<!-- APPENDIX-A-END -->', doc, re.S)
-    same = bool(m) and m.group(1) == text
+    with open(os.path.join(DATA, 'sim-output.txt')) as canonical:
+        same = bool(m) and m.group(1) == canonical.read()
     res.append(('D2', 'Appendix A is byte-identical to data/sim-output.txt', same, [] if same else ['stale or missing; paste data/sim-output.txt between the markers']))
-    with open(os.path.join(DATA, 'doc-refs.txt'), 'w') as f:
-        for r in refs: f.write(f"[[{r}]] = {json.dumps(resolve(r))}\n")
+    if not os.environ.get('MS_SEEDS'):
+        with open(os.path.join(DATA, 'doc-refs.txt'), 'w') as f:
+            for r in refs: f.write(f"[[{r}]] = {json.dumps(resolve(r))}\n")
     return res
 doc = os.path.join(ROOT, 'docs', 'gdd-v5.md')
 dres = doc_checks(doc)
@@ -282,5 +293,10 @@ for code, name, ok, bad in dres:
     print(f"  {code:4} {'PASS' if ok else 'FAIL'}  {name}")
     for b in bad[:8]: print(f"         {b}")
 allok = nfail == 0 and all(r[2] for r in dres)
+if __name__ == '__main__' and not os.environ.get('MS_SEEDS'):
+    import unittest
+    suite = unittest.defaultTestLoader.discover(HERE, pattern='test_*.py')
+    regressions = unittest.TextTestRunner(stream=sys.stdout).run(suite)
+    allok = allok and regressions.wasSuccessful()
 print("OVERALL:", "PASS" if allok else "FAIL")
-sys.exit(0 if allok else 1)
+if __name__ == '__main__': sys.exit(0 if allok else 1)
