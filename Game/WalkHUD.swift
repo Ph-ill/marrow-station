@@ -12,6 +12,10 @@ enum WalkHUD {
                          width: side,
                          height: side)
     }
+
+    /// Debug entry for the M0.4 vision spike. It sits in the 750×369 frame between the power card
+    /// (ends at y 122) and the map button, clear of the stick zone.
+    static let spikeButton = PointRect(x: 548, y: 148, width: 56, height: 56)
 }
 
 /// Placeholder Suture walk HUD. Rects come from `ui.json`; cured-hide panels and bone knobs come later.
@@ -32,6 +36,7 @@ struct WalkHUDOverlay: View {
                 plate(walk.powerCard, "POWER", sx, sy)
                 ticker(sx, sy)
                 plate(walk.mapButton, "MAP", sx, sy)
+                plate(WalkHUD.spikeButton, "M0.4", sx, sy)
                 plate(walk.contextPrompt, "NEAR", sx, sy)
                 plate(walk.buildButton, "BUILD", sx, sy)
                 plate(walk.sprintButton, "SPRINT", sx, sy)

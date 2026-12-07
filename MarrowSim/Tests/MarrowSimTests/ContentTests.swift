@@ -31,6 +31,17 @@ final class ContentLoadingTests: XCTestCase {
         XCTAssertEqual(ui.walkModeHud.mapButton, PointRect(x: 682, y: 130, width: 56, height: 56))
         XCTAssertEqual(ui.walkModeHud.stickNub.restCentre, [112, 288])
         XCTAssertEqual(ui.walkModeHud.stickNub.ringRadius, 46)
+        XCTAssertEqual(ui.camera.projection, "top_down_three_quarter")
+        XCTAssertTrue(ui.camera.spritesYSorted)
+        XCTAssertTrue(ui.camera.tallSpritesOverhangUp)
+        XCTAssertEqual(ui.camera.losGrid, "square")
+        XCTAssertEqual(ui.vision.losHz, 10)
+        XCTAssertEqual(ui.vision.coneSoftEdgeTiles, 0.6)
+        XCTAssertEqual(ui.vision.cone.night.halfAngleDeg, 30)
+        XCTAssertEqual(ui.vision.cone.night.radius, 6)
+        XCTAssertEqual(ui.vision.memory.unseenColour, "#120809")
+        XCTAssertEqual(ui.vision.lightLevels.lit, 0.5)
+        XCTAssertEqual(ui.vision.perceptionTiles.lit, 12)
     }
 
     /// Every data/*.json ships and is decoded; a new data file must be added to `Content.fileNames`.

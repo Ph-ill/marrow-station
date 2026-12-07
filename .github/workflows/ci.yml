@@ -162,12 +162,62 @@ jobs:
           grep -q "MarrowStation: content OK" "$log"
           grep -q "MarrowStation: scene running after five seconds" "$log"
           grep -q "MarrowStation: scene alive:" "$log"
+          if grep -q "frame pacing:" "$log"; then
+            echo "### Frame pacing" >> "$GITHUB_STEP_SUMMARY"
+            grep "frame pacing:" "$log" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload simulator screenshot
         if: always()
         uses: actions/upload-artifact@v7
         with:
           path: build/simulator-smoke.png
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Vision-spike smoke test (scene loads and renders frames)
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(d["udid"] for rt in sorted(devices, reverse=True) if ".iOS-" in rt
+                     for d in devices[rt] if d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl terminate "$udid" io.github.phill.marrowstation || true
+          sleep 1
+          log="$RUNNER_TEMP/vision-spike-stderr.log"
+          : > "$log"
+          # Screenshot and log dump run even when an assert below fails.
+          finish() {
+            xcrun simctl io "$udid" screenshot build/vision-spike-smoke.png || true
+            echo "### Vision spike" >> "$GITHUB_STEP_SUMMARY"
+            grep -E "vision spike (ready|frame|metal|texture|shader)" "$log" | head -20 >> "$GITHUB_STEP_SUMMARY" || true
+            cat "$log" || true
+          }
+          trap finish EXIT
+          # visionSpike has no leading dash so simctl does not eat it. The env var is a second path in.
+          SIMCTL_CHILD_MARROW_VISION_SPIKE=1 xcrun simctl launch --stderr="$log" "$udid" io.github.phill.marrowstation visionSpike
+          ready=0
+          framed=0
+          for _ in $(seq 1 60); do
+            if grep -q "vision spike ready:" "$log" 2>/dev/null; then ready=1; fi
+            if grep -E -q "vision spike frame ([5-9]|[1-9][0-9]+)" "$log" 2>/dev/null; then framed=1; fi
+            if [ "$ready" = 1 ] && [ "$framed" = 1 ]; then break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          test "$framed" = 1
+          grep -q "vision spike ready: layers 4 sprites 1000" "$log"
+
+      - name: Upload vision-spike screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vision-spike-smoke
+          path: build/vision-spike-smoke.png
           archive: false
           if-no-files-found: ignore
           retention-days: 30

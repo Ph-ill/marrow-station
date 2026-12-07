@@ -15,7 +15,9 @@ free Apple ID when it installs it.
    or open the GitHub run page in Safari on the phone and download it there.
 
 The run summary shows the build number, which matches `CFBundleVersion`. The in-game debug strip prints it as
-`build N`, so you can tell which build you have installed.
+`build N`, so you can tell which build you have installed. The same run uploads `vision-spike-smoke.png`
+(artifact **vision-spike-smoke**) from the simulator. That picture is a render check. The pass/fail numbers
+are the ones on the phone, described below.
 
 ## 2. Install with SideStore (recommended on Linux)
 
@@ -47,6 +49,25 @@ running AltServer are on the same Wi-Fi.
 There are no saves yet. Once they exist (milestone M0.3), the save lives inside the app's container. **Deleting the app, or re-signing it with a different
 Apple ID, wipes the container.** Export the save first (GDD §12.6, L4.7). Refreshing or installing a newer IPA over
 the existing app keeps it.
+
+## Vision spike (M0.4)
+
+After the app is installed, the walk scene has an **M0.4** button under the power card. Tap it. The spike is a
+small arena: flesh ground to the west of a rock wall, bruise ground to the east, a lamp on each side, and a raw
+marker behind the wall. **SHADER** is the real cone. **FALLBACK** lets the cone ignore the wall. **AUTO** turns
+the cone; drag on the arena to aim it yourself. **WALK** goes back to the game.
+
+Read the overlay once the third line stops saying `warming`:
+
+- **PASS** — fps is at least 59 and `gpu` is at most 1.5 ms. That is the M0.4 bar for an iPhone 12. `gpu` is the
+  whole frame (4 layers, 1,000 sprites and the shader), so it is an upper bound on the shader.
+- **FAIL fps** — the scene is not holding 60. Turn off Low Power Mode and look again. A steady 30 or 1 fails.
+- **FAIL gpu** — the frame is above 1.5 ms.
+- **gpu n/a** — the GPU did not report a time. That is not a pass. A zero is not a pass either.
+
+`cpu` is how long the CPU spent encoding the frame. It is not the GDD limit. The west lamp pool should stay lit
+when the cone looks away. In **SHADER**, the bruise and the raw marker east of the wall stay dark. In
+**FALLBACK**, aiming the cone east shows them through the wall. The cone rim should stay soft while it turns.
 
 ## Troubleshooting
 

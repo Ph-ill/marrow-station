@@ -119,6 +119,49 @@ public struct UIFile: Decodable, Sendable {
         public let tilePt: Double
         public let smoothingSec: Double
         public let walkZoom: WalkZoom
+        /// `top_down_three_quarter`: square grid, sprites overhang up, y-sorted (§11.1, §15.2).
+        public let projection: String
+        public let spritesYSorted: Bool
+        public let tallSpritesOverhangUp: Bool
+        public let losGrid: String
+    }
+
+    public struct Vision: Decodable, Sendable {
+        public struct Tiles: Decodable, Sendable {
+            public let lit: Double
+            public let dim: Double
+            public let dark: Double
+        }
+
+        public struct Wedge: Decodable, Sendable {
+            public let halfAngleDeg: Double
+            public let radius: Double
+
+            public var halfAngle: Double { halfAngleDeg * Double.pi / 180 }
+        }
+
+        public struct Cone: Decodable, Sendable {
+            public let day: Wedge
+            public let night: Wedge
+        }
+
+        public struct Memory: Decodable, Sendable {
+            public let brightness: Double
+            public let desaturate: Double
+            public let unseenColour: String
+        }
+
+        public struct LightLevels: Decodable, Sendable {
+            public let lit: Double
+            public let dim: Double
+        }
+
+        public let perceptionTiles: Tiles
+        public let cone: Cone
+        public let coneSoftEdgeTiles: Double
+        public let losHz: Double
+        public let memory: Memory
+        public let lightLevels: LightLevels
     }
 
     public struct Input: Decodable, Sendable {
@@ -161,6 +204,7 @@ public struct UIFile: Decodable, Sendable {
     public let gutter: Double
     public let minLabelPt: Double
     public let camera: Camera
+    public let vision: Vision
     public let input: Input
     public let walkModeHud: WalkModeHud
 

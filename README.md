@@ -32,6 +32,14 @@ There is no gameplay yet beyond walking a placeholder player over the map while 
 
 To install the IPA on an iPhone, see [docs/SIDELOAD.md](docs/SIDELOAD.md).
 
+## Vision spike (M0.4)
+
+A debug scene, not the campaign map: four placeholder tile layers, 1,000 y-sorted sprites, a night vision cone, two lamps and a rock wall. The cone is sampled in the fragment shader; line of sight is a nearest-neighbour texture so light does not bleed through the wall. **FALLBACK** is the GDD fallback (the cone ignores per-tile line of sight).
+
+On a phone, open the walk scene and tap **M0.4** (under the power card). The overlay is the gate: after it settles, **PASS** means fps ≥ 59 and GPU frame time ≤ 1.5 ms. `gpu n/a` is not a pass. CPU time and the simulator are not the gate. Drag to aim; **AUTO** rotates the cone; **WALK** returns to the game.
+
+CI launches the same scene with `MARROW_VISION_SPIKE=1` (argument `visionSpike`), waits until it has rendered, and uploads `vision-spike-smoke.png`.
+
 ## Working without a Mac
 
 - **Harness:** `python3 model/run_all.py` (Python 3, standard library only).
