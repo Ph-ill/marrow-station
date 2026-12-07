@@ -32,6 +32,11 @@ targets:
       - path: Render
       - path: docs/art/palette.hex
         buildPhase: resources
+      # Placeholder sprites (M0.5 art pass). Loose PNGs at the bundle root, like palette.hex;
+      # deliberately not in Content/, which CI checks matches data/*.json exactly.
+      - path: Art/placeholder
+        type: group
+        buildPhase: resources
     dependencies:
       - package: MarrowSim
     postCompileScripts:

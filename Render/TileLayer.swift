@@ -36,11 +36,30 @@ enum TileLayer {
     }
 
     /// Column c, row r covers [c, c+1) × [r, r+1) tiles from the node origin; map row y is drawn at row height-1-y.
-    static func make(grid: TileGrid, palette: Palette, tilePt: CGFloat, window: (x: Int, y: Int, width: Int, height: Int)? = nil) -> SKTileMapNode {
+    /// Placeholder terrain art (Art/placeholder) keyed by the flat palette colour it replaces.
+    /// Colours without art keep the flat fill.
+    static let artTiles: [String: String] = [
+        "flesh": "terrain_flesh",
+        "bruise": "terrain_flesh",
+        "cartilage": "terrain_flesh",
+        "rust": "terrain_flesh",
+        "vein": "terrain_flesh",
+        "marrow": "terrain_flesh",
+        "rock": "terrain_rock",
+        "void": "terrain_rock",
+    ]
+
+    static func make(grid: TileGrid, palette: Palette, tilePt: CGFloat, window: (x: Int, y: Int, width: Int, height: Int)? = nil,
+                     placeholderArt: Bool = false) -> SKTileMapNode {
         var groups: [String: SKTileGroup] = [:]
         func group(_ colour: String) -> SKTileGroup {
             if let existing = groups[colour] { return existing }
-            let definition = SKTileDefinition(texture: texture(fill: palette.rgb(colour), line: palette.rgb(gridLineColour)),
+            var tileTexture: SKTexture?
+            if placeholderArt, let name = artTiles[colour], Bundle.main.url(forResource: name, withExtension: "png") != nil {
+                tileTexture = SKTexture(imageNamed: name)
+                tileTexture?.filteringMode = .nearest
+            }
+            let definition = SKTileDefinition(texture: tileTexture ?? texture(fill: palette.rgb(colour), line: palette.rgb(gridLineColour)),
                                               size: CGSize(width: tilePt, height: tilePt))
             let made = SKTileGroup(tileDefinition: definition)
             made.name = colour
