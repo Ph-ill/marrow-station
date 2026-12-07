@@ -216,6 +216,8 @@ jobs:
           test "$ready" = 1
           test "$framed" = 1
           grep -q "vision spike ready: layers 4 sprites 1000" "$log"
+          grep -q "vision workload intersecting 1000 of 1000" "$log"
+          grep -q "vision pixels PASS: north cone, Retina viewport, tall foot and occlusion" "$log"
           if grep -q "MTLLibraryErrorDomain" "$log"; then
             echo "::error::vision shader failed to compile (see the simulator log above)"
             exit 1

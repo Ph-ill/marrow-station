@@ -97,6 +97,11 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
         renderer.scene = scene
         renderer.ignoresSiblingOrder = true
         self.renderer = renderer
+        #if DEBUG
+        if SpikeLaunch.requested, let queue = commandQueue {
+            VisionRenderCheck.run(device: device, queue: queue, tuning: content.ui.vision)
+        }
+        #endif
         metal.delegate = self
         logLine("vision spike metal preferredFramesPerSecond \(metal.preferredFramesPerSecond)")
     }
