@@ -335,15 +335,16 @@ final class VisionSpikeScene: SKScene {
         let rowBytes = width * 4
         let logStride = !didLogStride
         didLogStride = true
-        visionTexture.modifyPixelData { pointer, bytesPerRow in
+        visionTexture.modifyPixelData { (rawPointer: UnsafeMutableRawPointer?, bytesPerRow: Int) in
             if logStride {
                 logLine("vision texture \(width)x\(height) stride \(bytesPerRow)")
             }
-            guard let pointer, bytesPerRow >= rowBytes else { return }
+            guard let rawPointer, bytesPerRow >= rowBytes else { return }
+            let pointer = rawPointer.assumingMemoryBound(to: UInt8.self)
             bytes.withUnsafeBytes { raw in
                 guard let source = raw.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return }
                 for row in 0..<height {
-                    pointer.advanced(by: row * bytesPerRow).update(from: source.advanced(by: row * rowBytes), count: rowBytes)
+                    (pointer + row * bytesPerRow).update(from: source + row * rowBytes, count: rowBytes)
                 }
             }
         }
