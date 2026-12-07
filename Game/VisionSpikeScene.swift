@@ -375,7 +375,7 @@ final class VisionSpikeScene: SKScene {
         let viewport = CGRect(x: cameraNode.position.x - size.width / 2,
                               y: cameraNode.position.y - size.height / 2,
                               width: size.width, height: size.height)
-        for (node, nominal) in benchmarkSprites {
+        for (node, nominal, _) in benchmarkSprites {
             let half = node.size.width / 2
             node.position = CGPoint(x: min(max(nominal.x, viewport.minX + half), viewport.maxX - half),
                                     y: min(max(nominal.y, viewport.minY), viewport.maxY - node.size.height))
