@@ -81,7 +81,7 @@ try:
                  "/autobench-latest.json", str(candidate)], "pull.log",
                 max(1, min(15, deadline - time.monotonic())))
             report = json.loads(candidate.read_text())
-            if report.get("run_token") == token and report.get("build_git_sha") == sha:
+            if isinstance(report, dict) and report.get("run_token") == token and report.get("build_git_sha") == sha:
                 candidate.replace(out / "autobench-latest.json")
                 break
         except (OSError, ValueError, subprocess.SubprocessError):

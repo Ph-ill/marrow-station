@@ -7,84 +7,36 @@ import os
 
 /// Driven by the render loop; no timers or user interaction are required.
 final class VisionAutoBench {
-    enum Action { case none, measure, mode(VisionSpikeMode), done }
+    typealias Action = VisionBenchRun.Action
     static let logger = Logger(subsystem: "io.github.phill.marrowstation", category: "AutoBench")
     let runToken = SpikeLaunch.runToken
-    private var drain = VisionBenchDrain()
-    private var draining = false
-    private let order: [VisionSpikeMode] = [.off, .shader, .fallback]
-    private let fast = ProcessInfo.processInfo.environment["MARROW_AUTOBENCH_FAST"] == "1"
-    private var index = 0
-    private var started = CACurrentMediaTime()
-    private(set) var measuring = false
-    private var fps: [Double] = []
-    private var gpu: [Double] = []
-    private var cpu: [Double] = []
-    private var field: [Double] = []
-    private var fill: [Double] = []
-    private var failures = 0
-    private var fresh = true
-    private var results: [String: VisionBenchSummary] = [:]
+    private var run = VisionBenchRun(at: CACurrentMediaTime(),
+                                    fast: ProcessInfo.processInfo.environment["MARROW_AUTOBENCH_FAST"] == "1")
+    var measuring: Bool { run.measuring }
 
-    func recordCPU(_ value: Double, field: Double, fill: Double) {
-        guard measuring else { return }
-        cpu.append(value)
-        self.field.append(field)
-        self.fill.append(fill)
-    }
-
-    func admit(_ id: Int) -> Bool {
-        measuring && drain.admit(id)
-    }
+    init() { log("START OFF") }
 
     private func log(_ message: String) {
         let line = "AUTOBENCH \(message) run=\(runToken) build=\(Self.buildSHA)"
         Self.logger.notice("\(line, privacy: .public)")
-        // simctl --stderr also captures the same public message for CI.
-        NSLog("%@", line)
+        NSLog("%@", line) // simctl --stderr captures this copy in CI.
     }
 
+    func recordCPU(_ value: Double, field: Double, fill: Double) {
+        run.recordCPU(value, field: field, fill: fill)
+    }
+    func admit(_ id: Int) -> Bool { run.admit(id) }
     func recordGPU(id: Int, _ value: Double, succeeded: Bool) {
-        guard drain.complete(id) else { return }
-        if !succeeded { failures += 1 }
-        if succeeded && value.isFinite && value > 0 { gpu.append(value) }
-        else { fresh = false }
+        run.recordGPU(id: id, value, succeeded: succeeded)
     }
-
     func advance(at now: Double, warmedUp: Bool, fps: Double, gpu: Double?) -> Action {
-        if !measuring && !draining {
-            // Keep the 90-frame warmup gate, then allow fresh samples to arrive, capped at five seconds.
-            guard (warmedUp && gpu != nil) || now - started >= (fast ? 1 : 5) else { return .none }
-            measuring = true
-            started = now
-            return .measure
+        let previous = run.results
+        let action = run.advance(at: now, warmedUp: warmedUp, fps: fps, gpu: gpu)
+        for (mode, summary) in run.results where previous[mode] == nil {
+            let encoded = (try? JSONEncoder().encode(summary)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+            log("\(mode) \(encoded)")
         }
-        if !draining {
-            self.fps.append(fps)
-            fresh = fresh && gpu != nil
-            guard now - started >= (fast ? 1 : 10) else { return .none }
-            measuring = false
-            draining = true
-            drain.close(at: now)
-        }
-        guard drain.ready(at: now) else { return .none }
-        fresh = fresh && !drain.timedOut
-        let mode = order[index]
-        let summary = VisionBenchSummary(fps: self.fps, gpu: self.gpu, cpu: cpu, field: field, fill: fill,
-                                         failedBuffers: failures, fresh: fresh)
-        results[mode.rawValue] = summary
-        let encoded = (try? JSONEncoder().encode(summary)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-        log("\(mode.rawValue) \(encoded)")
-        index += 1
-        measuring = false
-        draining = false
-        drain = VisionBenchDrain()
-        if index == order.count { return .done }
-        self.fps = []; self.gpu = []; cpu = []; field = []; fill = []
-        failures = 0
-        fresh = true
-        started = now
-        return .mode(order[index])
+        return action
     }
 
     static var buildSHA: String {
@@ -94,6 +46,8 @@ final class VisionAutoBench {
     }
 
     func save() {
+        let results = run.results
+        let completionTimedOut = run.completionTimedOut
         struct Report: Encodable {
             let run_token: String
             let device_model: String
@@ -121,7 +75,7 @@ final class VisionAutoBench {
             }
         }
         let statuses = [status(shader), status(fallback)]
-        let verdict = statuses.contains("FAIL") ? "FAIL" : (statuses.allSatisfy { $0 == "PASS" } ? "PASS" : "INCONCLUSIVE")
+        let verdict = completionTimedOut ? "INCONCLUSIVE" : statuses.contains("FAIL") ? "FAIL" : (statuses.allSatisfy { $0 == "PASS" } ? "PASS" : "INCONCLUSIVE")
         var system = utsname()
         uname(&system)
         let model = withUnsafePointer(to: &system.machine) {
@@ -132,7 +86,7 @@ final class VisionAutoBench {
         let report = Report(run_token: runToken, device_model: model, ios_version: UIDevice.current.systemVersion,
                             build_git_sha: Self.buildSHA,
                             modes: results, shader_delta_ms: delta("SHADER"), fallback_delta_ms: delta("FALLBACK"),
-                            verdict: verdict, reason: "SHADER: \(shader.text); FALLBACK: \(fallback.text)")
+                            verdict: verdict, reason: (completionTimedOut ? "GPU completion drain timed out; " : "") + "SHADER: \(shader.text); FALLBACK: \(fallback.text)")
         do {
             let directory = try FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
                                                        appropriateFor: nil, create: true)
