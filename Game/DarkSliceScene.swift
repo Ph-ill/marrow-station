@@ -41,6 +41,9 @@ final class DarkSliceScene: SKScene {
     private var terrainWindow: Window?
     private let status = SKLabelNode(fontNamed: "Menlo-Bold")
     private let caption = SKLabelNode(fontNamed: "Menlo-Bold")
+    private let captionBackdrop = SKShapeNode()
+    private var captionQueue = SliceCaptions()
+    private let audio = SliceAudio()
     private let repair = SKLabelNode(fontNamed: "Menlo-Bold")
     private let restingWalk = SKShapeNode(circleOfRadius: FloatingStick.radius)
     private let stateOverlay = SKShapeNode()
@@ -52,7 +55,6 @@ final class DarkSliceScene: SKScene {
     private let aimKnob = SKShapeNode(circleOfRadius: 22)
     private let aimTouchRadius: CGFloat = 90
     private var visionCountdown = 0.0
-    private var captionSeconds = 0.0
     private var uploading = false
     private var runGeneration = 0
     private typealias Window = TileRect
@@ -98,9 +100,12 @@ final class DarkSliceScene: SKScene {
         }
         status.horizontalAlignmentMode = .left
         repair.text = "HOLD REPAIR"
-        caption.text = "Left: walk · Right: aim · Hold REPAIR by broken lamps · Survive 3 nights · 3 Downs ends run"
-        caption.fontSize = 11
-        captionSeconds = 10
+        caption.fontSize = 13; caption.numberOfLines = 3; caption.verticalAlignmentMode = .bottom
+        captionBackdrop.fillColor = palette.color("ink", alpha: 0.85)
+        captionBackdrop.strokeColor = .clear; captionBackdrop.zPosition = 199
+        cameraNode.addChild(captionBackdrop)
+        captionQueue.enqueue("Walk left · aim right · hold REPAIR", seconds: 5)
+        captionQueue.enqueue("3 nights to win · 3 Downs to lose", seconds: 5)
         vignette.strokeColor = palette.color("marrow")
         vignette.lineWidth = 32; vignette.fillColor = .clear; vignette.zPosition = 150
         cameraNode.addChild(vignette)
@@ -139,10 +144,12 @@ final class DarkSliceScene: SKScene {
         view.isMultipleTouchEnabled = true
         view.preferredFramesPerSecond = 60
         frameClock.reset(); stepper = FixedStepper()
+        audio.start()
         attachedAt = nil; pacingStart = nil; pacingFrames = 0; pacingLogged = false
     }
     override func willMove(from view: SKView) {
         clearControls()
+        audio.stop(); captionQueue.reset()
         frameClock.reset()
     }
     private func point(_ p: TilePosition) -> CGPoint {
@@ -253,6 +260,8 @@ final class DarkSliceScene: SKScene {
             let input = DarkSlice.Input(walkX: Double(stick.vector.dx), walkY: Double(stick.vector.dy), aim: aim, repair: controls.repairing)
             previousVisitor = sim.visitor
             sim.step(input)
+            audio.consume(sim.soundEvents)
+            captionQueue.consume(sim.soundEvents, messages: sim.captions)
             if let from = previousVisitor, let to = sim.visitor {
                 let dx = to.x - from.x, dy = to.y - from.y
                 let distance = hypot(dx, dy)
@@ -260,13 +269,6 @@ final class DarkSliceScene: SKScene {
                 if visitorMoving { visitorHeading = Facing.from(dx: dx / distance, dy: dy / distance) }
             } else { previousVisitor = sim.visitor; visitorMoving = false }
             if controls.setEnabled(sim.health != .down && sim.outcome == .playing) { clearControls() }
-            if !sim.captions.isEmpty {
-                caption.text = sim.captions.map { event in
-                    let arrow = abs(event.dx) > abs(event.dy) ? (event.dx < 0 ? "←" : "→") : (event.dy < 0 ? "↑" : "↓")
-                    return "\(arrow) \(event.text)"
-                }.joined(separator: " · ")
-                captionSeconds = 4
-            }
         }
         let second = sim.tick / UInt64(Simulation.ticksPerSecond)
         if second >= 5, second <= 15, second != lastLoggedSecond {
@@ -274,8 +276,9 @@ final class DarkSliceScene: SKScene {
             if second > 5 { logLine("scene alive: tick \(sim.tick)") }
             lastLoggedSecond = second
         }
-        captionSeconds -= dt
-        caption.alpha = captionSeconds > 0 ? 1 : 0
+        caption.text = captionQueue.advance(dt)
+        caption.isHidden = caption.text?.isEmpty ?? true
+        captionBackdrop.isHidden = caption.isHidden
         animateActors(dt: dt, walk: sim.health == .down ? .zero : stick.vector)
         syncActors()
         layoutHUD()
@@ -322,6 +325,8 @@ final class DarkSliceScene: SKScene {
             stateDetail.text = "Wake in \(Int(ceil(sim.downRemainingSec)))s · \(sim.downs)/3 Downs"
         }
         caption.position = CGPoint(x: 0, y: -size.height / 2 + 28)
+        caption.preferredMaxLayoutWidth = max(100, size.width - 2 * (96 + FloatingStick.radius + 12))
+        captionBackdrop.path = CGPath(roundedRect: caption.frame.insetBy(dx: -8, dy: -4), cornerWidth: 4, cornerHeight: 4, transform: nil)
         aimBase.position = CGPoint(x: size.width / 2 - 96, y: -size.height / 2 + 96)
         repair.position = CGPoint(x: size.width / 2 - 96, y: -size.height / 2 + 196)
         vignette.path = CGPath(rect: CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height), transform: nil)
@@ -397,8 +402,9 @@ final class DarkSliceScene: SKScene {
         aim = 0; previousVisitor = nil; visitorMoving = false; visitorHeading = nil
         playerAnimator = ClipAnimator(clips: ["walk": PlaceholderArt.clip("player", "walk"), "idle": PlaceholderArt.clip("player", "idle")])
         visitorAnimator = ClipAnimator(clips: ["creep": PlaceholderArt.clip("visitor", "creep"), "idle": PlaceholderArt.clip("visitor", "idle")])
-        caption.text = "Survive 3 nights · repair the lamp line · 3 Downs ends the run"
-        captionSeconds = 8; visionCountdown = 0; ready = nil; feetKey = ""
+        audio.stop(); audio.start(); captionQueue.reset()
+        captionQueue.enqueue("3 nights to win · 3 Downs to lose", seconds: 3)
+        visionCountdown = 0; ready = nil; feetKey = ""
         syncActors(); layoutHUD()
     }
     private func updateAim(_ touch: UITouch) {

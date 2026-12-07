@@ -41,6 +41,8 @@ public struct DarkSlice: Sendable {
     public private(set) var health: Health = .fine
     public private(set) var holdTelegraph = false
     public private(set) var captions: [Caption] = []
+    /// Replaced on every step; consumers must process it after each tick, including catch-up ticks.
+    public private(set) var soundEvents: [DarkSliceSoundEvent] = []
     public private(set) var tick: UInt64 = 0
     public private(set) var aim = 0.0
     public var inside = false
@@ -63,6 +65,7 @@ public struct DarkSlice: Sendable {
     private var repairTarget: Int?
     private var downTicks = 0
     private var enteredNight = 0
+    private var visitorSoundActive = false
 
     public init(content: Content, shortCycle: Bool = true) {
         self.content = content
@@ -175,7 +178,12 @@ public struct DarkSlice: Sendable {
         guard !lamps[index].severed else { return }
         lamps[index].severed = true
         lamps[index].snuffed = snuffed
-        caption(snuffed ? "lamp snuffed" : "lamp severed", at: TilePosition(x: Double(lamps[index].x), y: Double(lamps[index].y)))
+        let p = lampPosition(index)
+        caption(snuffed ? "lamp snuffed" : "lamp severed", at: p)
+        soundEvents.append(.lampSnuffed(dx: p.x - player.x, dy: p.y - player.y))
+    }
+    private func lampPosition(_ index: Int) -> TilePosition {
+        TilePosition(x: Double(lamps[index].x) + 0.5, y: Double(lamps[index].y) + 0.5)
     }
     public static let nightsToSurvive = 3
     /// Slice-only loss budget; the first two Downs still wake after the content-defined delay.
@@ -184,8 +192,11 @@ public struct DarkSlice: Sendable {
 
     public mutating func step(_ input: Input = Input()) {
         captions.removeAll(keepingCapacity: true)
+        soundEvents.removeAll(keepingCapacity: true)
+        soundEvents.append(.stationAmbience)
         guard outcome == .playing else { return }
         let wasDown = health == .down
+        let previousPhase = cyclePosition.phase
         if input.aim.isFinite { aim = input.aim }
         if health != .down {
             let dx = input.walkX.isFinite ? input.walkX : 0
@@ -197,6 +208,7 @@ public struct DarkSlice: Sendable {
         }
         tick += 1
         let phase = cyclePosition.phase
+        if phase == .dusk && previousPhase != .dusk { soundEvents.append(.duskSiren) }
         let startingNight = phase == .night && enteredNight != cyclePosition.cycle
         if startingNight {
             enteredNight = cyclePosition.cycle
@@ -205,6 +217,8 @@ public struct DarkSlice: Sendable {
         if phase == .dawn { visitor = nil }
         if phase == .dawn && cyclePosition.cycle >= Self.nightsToSurvive {
             outcome = .survived
+            stopRepair()
+            updateVisitorSound()
             updateDownCountdown()
             caption("survived three nights", at: player)
             return
@@ -223,8 +237,10 @@ public struct DarkSlice: Sendable {
                 downCause = nil
                 holdTelegraph = false
                 caption("You wake at the lamp line", at: player)
+                soundEvents.append(.wakeGasp)
             }
         }
+        updateVisitorSound()
         updateDownCountdown()
     }
 
@@ -244,21 +260,33 @@ public struct DarkSlice: Sendable {
         downs += 1
         downCause = cause
         visitor = nil
-        repairTicks = 0; repairTarget = nil
+        stopRepair()
         if downs >= Self.downsToLose { outcome = .lost }
         updateDownCountdown()
         caption(cause == .taken ? "Taken by the Visitor" : "Down in the dark", at: p)
+        if cause == .taken { soundEvents.append(.taken(dx: p.x - player.x, dy: p.y - player.y)) }
+    }
+    private mutating func stopRepair() {
+        if repairTarget != nil { soundEvents.append(.repairStopped) }
+        repairTicks = 0; repairTarget = nil
     }
     private mutating func updateRepair(_ action: Bool) {
         let target = lamps.indices.first { lamps[$0].severed && hypot(Double(lamps[$0].x - Int(player.x)), Double(lamps[$0].y - Int(player.y))) <= 1 }
-        guard action, health != .down, let target else { repairTicks = 0; repairTarget = nil; return }
-        if repairTarget != target { repairTicks = 0; repairTarget = target }
+        guard action, health != .down, let target else { stopRepair(); return }
+        if repairTarget != target {
+            stopRepair()
+            repairTarget = target
+            let p = lampPosition(target)
+            soundEvents.append(.repairStarted(dx: p.x - player.x, dy: p.y - player.y))
+        }
         repairTicks += 1
         if repairTicks >= ticks(content.buildings.building("lamp")!.repair!.sec) {
             lamps[target].severed = false
             lamps[target].snuffed = false
-            cascadeTicks = 0; repairTicks = 0; repairTarget = nil
+            cascadeTicks = 0; stopRepair()
             caption("lamp repaired", at: player)
+            let p = lampPosition(target)
+            soundEvents.append(.lampRelit(dx: p.x - player.x, dy: p.y - player.y))
         }
     }
     private mutating func updateCascade() {
@@ -266,7 +294,20 @@ public struct DarkSlice: Sendable {
         cascadeTicks += 1
         if cascadeTicks >= ticks(content.events.lampCascade.everySec) {
             cascadeTicks = 0
-            if let next = lamps.indices.first(where: { $0 > first && !lamps[$0].severed }) { sever(next) }
+            if let next = lamps.indices.first(where: { $0 > first && !lamps[$0].severed }) {
+                let p = lampPosition(next)
+                soundEvents.append(.cascadeWave(dx: p.x - player.x, dy: p.y - player.y))
+                sever(next)
+            }
+        }
+    }
+    private mutating func updateVisitorSound() {
+        if let p = visitor, !visitorWatched, outcome == .playing {
+            visitorSoundActive = true
+            soundEvents.append(.visitorApproaching(dx: p.x - player.x, dy: p.y - player.y))
+        } else if visitorSoundActive {
+            visitorSoundActive = false
+            soundEvents.append(.visitorSilent)
         }
     }
     private mutating func spawnVisitor() {
