@@ -2,8 +2,16 @@
 
 A 2D pixel-art automation horror game for landscape iPhone, built in Swift and SpriteKit.
 
-This is milestone **M0 groundwork** (GDD §14): a project skeleton and a CI pipeline that produces an unsigned IPA.
-There is no gameplay yet beyond walking a placeholder player over the map while the Day/Dusk/Night/Dawn clock runs.
+The default launch is the **M0.5 Dark slice**: left stick to walk, right drag to aim,
+and hold **REPAIR** beside a severed lamp for the data-defined repair time. The HUD
+shows phase/night, health, and directional captions in place of audio assets.
+The slice uses 12 s Day / 6 s Dusk / 90 s Night / 6 s Dawn; encounter and Hold
+timings use unchanged Content data. Play three nights to assess the fear loop.
+
+**VISION SPIKE** opens M0.4; **M0.4 WALK** opens the original walk scene. Launch
+`walkScene` for the original walk scene, or `walkRoundTrip` for its existing smoke
+check. `MARROW_VISION_SPIKE=1` / `visionSpike` and `MARROW_AUTOBENCH=1` /
+`autoBench` retain their existing spike and benchmark behavior.
 
 ## Layout
 

@@ -16,23 +16,35 @@ struct RootView: View {
     }
 }
 
-/// Walk scene, or the M0.4 spike when the launch flag is set or the HUD button is tapped.
+/// M0.5 by default; the M0.4 scenes remain available through launch flags and HUD controls.
 struct PlayRoot: View {
     let scene: GameScene
     let palette: Palette
     @State private var showSpike = SpikeLaunch.requested
     @State private var startedRoundTrip = false
+    @State private var showWalk = ProcessInfo.processInfo.arguments.contains("walkRoundTrip") || ProcessInfo.processInfo.arguments.contains("walkScene")
+    @State private var darkScene: DarkSliceScene
+
+    init(scene: GameScene, palette: Palette) {
+        self.scene = scene
+        self.palette = palette
+        _darkScene = State(initialValue: DarkSliceScene(content: scene.content, palette: palette))
+    }
 
     var body: some View {
         Group {
             if showSpike {
                 VisionSpikeScreen(content: scene.content, palette: palette, onExit: { showSpike = false })
                     .ignoresSafeArea()
-            } else {
+            } else if showWalk {
                 GameView(scene: scene, palette: palette)
+            } else {
+                StableSpriteHost(scene: darkScene).ignoresSafeArea()
             }
         }
         .onAppear {
+            darkScene.onSpikeRequested = { showSpike = true }
+            darkScene.onWalkRequested = { showWalk = true }
             scene.readout.onSpikeRequested = { showSpike = true }
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("walkRoundTrip"), !startedRoundTrip {
@@ -93,7 +105,7 @@ struct GameView: View {
 
 /// One SKView for the life of the scene. `updateUIView` does not present the scene again.
 private struct StableSpriteHost: UIViewRepresentable {
-    let scene: GameScene
+    let scene: SKScene
 
     func makeUIView(context: Context) -> SKView {
         let view = SKView()

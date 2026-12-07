@@ -36,7 +36,7 @@ enum TileLayer {
     }
 
     /// Column c, row r covers [c, c+1) × [r, r+1) tiles from the node origin; map row y is drawn at row height-1-y.
-    static func make(grid: TileGrid, palette: Palette, tilePt: CGFloat) -> SKTileMapNode {
+    static func make(grid: TileGrid, palette: Palette, tilePt: CGFloat, window: (x: Int, y: Int, width: Int, height: Int)? = nil) -> SKTileMapNode {
         var groups: [String: SKTileGroup] = [:]
         func group(_ colour: String) -> SKTileGroup {
             if let existing = groups[colour] { return existing }
@@ -55,21 +55,23 @@ enum TileLayer {
             return zoneColours[grid.zone(x: x, y: y)] ?? "flesh"
         }
 
-        var colours = Array(repeating: "", count: grid.width * grid.height)
-        for y in 0..<grid.height {
-            for x in 0..<grid.width {
-                colours[y * grid.width + x] = colour(x: x, y: y)
+        let ox = window?.x ?? 0, oy = window?.y ?? 0
+        let width = window?.width ?? grid.width, height = window?.height ?? grid.height
+        var colours = Array(repeating: "void", count: width * height)
+        for y in 0..<height {
+            for x in 0..<width where grid.contains(x: ox + x, y: oy + y) {
+                colours[y * width + x] = colour(x: ox + x, y: oy + y)
             }
         }
         for name in Set(colours) { _ = group(name) }
-
         let tileSet = SKTileSet(tileGroups: Array(groups.values))
-        let map = SKTileMapNode(tileSet: tileSet, columns: grid.width, rows: grid.height,
+        let map = SKTileMapNode(tileSet: tileSet, columns: width, rows: height,
                                 tileSize: CGSize(width: tilePt, height: tilePt))
         map.anchorPoint = .zero
-        for y in 0..<grid.height {
-            for x in 0..<grid.width {
-                map.setTileGroup(groups[colours[y * grid.width + x]], forColumn: x, row: grid.height - 1 - y)
+        map.position = CGPoint(x: CGFloat(ox) * tilePt, y: CGFloat(grid.height - oy - height) * tilePt)
+        for y in 0..<height {
+            for x in 0..<width {
+                map.setTileGroup(groups[colours[y * width + x]], forColumn: x, row: height - 1 - y)
             }
         }
         return map
