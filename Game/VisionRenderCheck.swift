@@ -51,7 +51,11 @@ enum VisionRenderCheck {
         waitForUpload()
         publish()
         let white = SKTexture(data: Data([255, 255, 255, 255]), size: CGSize(width: 1, height: 1))
-        let red = SKTexture(data: Data([255, 0, 0, 255]), size: CGSize(width: 1, height: 1))
+        // One transparent north-east corner catches coverage/orientation errors in the foot mask.
+        var spriteBytes = Array(repeating: [UInt8](arrayLiteral: 255, 0, 0, 255), count: 16).flatMap { $0 }
+        spriteBytes[3 * 4 + 3] = 0
+        let red = SKTexture(data: Data(spriteBytes), size: CGSize(width: 4, height: 4))
+        red.filteringMode = .nearest
         let floor = SKSpriteNode(texture: white, size: CGSize(width: 400, height: 320))
         floor.anchorPoint = .zero
         material.world.addChild(floor)
@@ -65,7 +69,7 @@ enum VisionRenderCheck {
         hiddenFoot.position = CGPoint(x: 160, y: 60)
         hiddenFoot.zPosition = 2
         material.world.addChild(hiddenFoot)
-        let footImage = VisionFootMask.Image(texture: red, width: 1, height: 1, rgba: [255, 0, 0, 255])
+        let footImage = VisionFootMask.Image(texture: red, width: 4, height: 4, rgba: spriteBytes)
         material.setFeet(sprites: [(tall, footImage), (hiddenFoot, footImage)], tilePt: 20, arenaRows: 16)
         precondition(material.world.children.allSatisfy { ($0 as? SKSpriteNode)?.shader == nil },
                      "world nodes must use default shading in every mode")
@@ -122,6 +126,8 @@ enum VisionRenderCheck {
         precondition(overhang[0] > 160 && overhang[1] < 10, "visible-foot sprite must reveal its head over a hidden tile")
         precondition(pixel(shaded, 120, 90).allSatisfy { $0 < 40 }, "hidden-foot sprite must hide its head over a visible tile")
         precondition(pixel(shaded, 130, 90).allSatisfy { $0 > 160 }, "hidden head fixture must overlap a visible terrain tile")
+        precondition(pixel(shaded, 95, 95).allSatisfy { $0 < 40 }, "transparent visible-head corner must retain hidden terrain")
+        precondition(pixel(shaded, 125, 95).allSatisfy { $0 > 160 }, "transparent hidden-head corner must retain visible terrain")
         precondition(pixel(shaded, 90, 50)[0] > 160, "visible tall foot must stay lit")
         precondition(blocked.allSatisfy { $0 < 40 }, "light leaked through occlusion boundary")
         precondition(pool.allSatisfy { $0 > 180 }, "west lamp pool must remain lit outside cone")
