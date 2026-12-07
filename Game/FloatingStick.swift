@@ -1,3 +1,4 @@
+import MarrowSim
 import SpriteKit
 import UIKit
 
@@ -47,8 +48,12 @@ final class FloatingStick {
     func move(in view: SKView) {
         guard let touch else { return }
         let p = touch.location(in: view)
-        var dx = (p.x - origin.x) / Self.radius
-        var dy = (p.y - origin.y) / Self.radius
+        let pull = Self.screenMap(for: view).stickDeflection(
+            from: Double(origin.x), Double(origin.y),
+            to: Double(p.x), Double(p.y),
+            radius: Double(Self.radius))
+        var dx = pull.dx
+        var dy = pull.dy
         let length = (dx * dx + dy * dy).squareRoot()
         if length > 1 {
             dx /= length
@@ -65,8 +70,15 @@ final class FloatingStick {
     }
 
     /// View points (origin top-left, y down) to camera-local scene points (origin centre, y up).
-    /// The scene uses `.resizeFill` at camera scale 1, so one view point is one scene point.
+    /// `.resizeFill` stretches the 750×369 scene to the view, so the two axes scale independently.
     private static func cameraPoint(_ p: CGPoint, in view: SKView) -> CGPoint {
-        CGPoint(x: p.x - view.bounds.width / 2, y: view.bounds.height / 2 - p.y)
+        let mapped = screenMap(for: view).cameraLocal(x: Double(p.x), y: Double(p.y))
+        return CGPoint(x: mapped.x, y: mapped.y)
+    }
+
+    private static func screenMap(for view: SKView) -> ScreenMap {
+        let sceneSize = view.scene?.size ?? view.bounds.size
+        return ScreenMap(viewWidth: Double(view.bounds.width), viewHeight: Double(view.bounds.height),
+                         sceneWidth: Double(sceneSize.width), sceneHeight: Double(sceneSize.height))
     }
 }
