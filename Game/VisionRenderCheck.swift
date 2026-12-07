@@ -53,7 +53,7 @@ enum VisionRenderCheck {
         let white = SKTexture(data: Data([255, 255, 255, 255]), size: CGSize(width: 1, height: 1))
         // One transparent north-east corner catches coverage/orientation errors in the foot mask.
         var spriteBytes = Array(repeating: [UInt8](arrayLiteral: 255, 0, 0, 255), count: 16).flatMap { $0 }
-        spriteBytes[3 * 4 + 3] = 0
+        spriteBytes.replaceSubrange(12..<16, with: [0, 0, 0, 0])
         let red = SKTexture(data: Data(spriteBytes), size: CGSize(width: 4, height: 4))
         red.filteringMode = .nearest
         let floor = SKSpriteNode(texture: white, size: CGSize(width: 400, height: 320))
