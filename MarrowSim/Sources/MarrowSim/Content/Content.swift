@@ -184,6 +184,38 @@ extension Content {
                 "ui.json", "walkModeHud.stickZone", "stick zone must lie inside the frame")
         v.check(ui.input.stickZoneFraction > 0 && ui.input.stickZoneFraction <= 1, "ui.json", "input.stickZoneFraction",
                 "must be in (0, 1]")
+        let grid = ui.input.buttonGrid
+        v.check(ui.gutter > 0, "ui.json", "gutter", "must be > 0")
+        v.check(ui.minLabelPt >= 11, "ui.json", "minLabelPt", "labels must be at least 11 pt")
+        v.check(grid.buttonPt == ui.minTouch && grid.buttonPt > 0, "ui.json", "input.buttonGrid.buttonPt",
+                "hit rects must equal minTouch")
+        v.check(grid.pitchPt - grid.buttonPt >= grid.minGapPt, "ui.json", "input.buttonGrid.pitchPt",
+                "pitch must leave minGapPt between hit rects")
+        v.check(grid.buttons == ["context", "tool", "sprint", "build"], "ui.json", "input.buttonGrid.buttons",
+                "walk buttons are context, tool, sprint, build")
+        let walk = ui.walkModeHud
+        for (name, rect) in [("buildButton", walk.buildButton), ("sprintButton", walk.sprintButton),
+                             ("toolButton", walk.toolButton), ("contextButton", walk.contextButton)] {
+            let square = rect.width == grid.buttonPt && rect.height == grid.buttonPt
+                && rect.x >= 0 && rect.y >= 0
+                && rect.x + rect.width <= ui.frameWidth && rect.y + rect.height <= ui.frameHeight
+            v.check(square, "ui.json", "walkModeHud.\(name)", "must be a buttonPt square inside the frame")
+        }
+        let build = walk.buildButton, sprint = walk.sprintButton, tool = walk.toolButton, context = walk.contextButton
+        let onPitch = abs(sprint.x - build.x - grid.pitchPt) < 0.01 && abs(sprint.y - build.y) < 0.01
+            && abs(context.x - tool.x - grid.pitchPt) < 0.01 && abs(context.y - tool.y) < 0.01
+            && abs(tool.y - build.y - grid.pitchPt) < 0.01 && abs(tool.x - build.x) < 0.01
+            && abs(context.x - sprint.x) < 0.01 && abs(context.y - sprint.y - grid.pitchPt) < 0.01
+        v.check(onPitch, "ui.json", "input.buttonGrid", "walk buttons must form a 2x2 grid on pitchPt")
+        let nub = walk.stickNub
+        if nub.restCentre.count == 2 {
+            let x = nub.restCentre[0], y = nub.restCentre[1], radius = nub.ringRadius
+            v.check(radius > 0 && x - radius >= 0 && y - radius >= 0
+                        && x + radius <= ui.frameWidth && y + radius <= ui.frameHeight,
+                    "ui.json", "walkModeHud.stickNub", "ring must lie inside the frame")
+        } else {
+            v.check(false, "ui.json", "walkModeHud.stickNub", "needs a rest centre [x, y] and a ring radius")
+        }
 
         // buildings.json, tech.json
         for (i, building) in buildings.buildings.enumerated() {

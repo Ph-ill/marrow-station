@@ -53,7 +53,11 @@ final class GameScene: SKScene {
         stick.attach(to: cameraNode)
         playerNode.position = scenePoint(sim.player)
         cameraNode.position = playerNode.position
+        let grid = content.ui.input.buttonGrid
+        logLine("walk HUD: \(grid.layout), \(grid.buttons.joined(separator: " ")) \(Int(grid.buttonPt))pt on \(Int(grid.pitchPt))pt pitch")
     }
+
+    var ui: UIFile { content.ui }
 
     @available(*, unavailable)
     required init?(coder aDecoder: NSCoder) {
@@ -137,15 +141,19 @@ final class GameScene: SKScene {
 
     // MARK: Touches
 
-    /// `ui.json` `walkModeHud.stickZone`, laid out in the safe-area frame and scaled to this device.
-    /// It reaches the screen edge when it touches the frame edge, so a thumb in the inset still counts.
-    private func stickZone(in view: SKView) -> CGRect {
+    /// A `ui.json` rect in the safe-area frame, scaled onto this device.
+    private func viewRect(_ rect: PointRect, in view: SKView) -> CGRect {
         let safe = view.bounds.inset(by: view.safeAreaInsets)
-        let ui = content.ui
-        let zone = ui.walkModeHud.stickZone
         let sx = safe.width / CGFloat(ui.frameWidth), sy = safe.height / CGFloat(ui.frameHeight)
-        var rect = CGRect(x: safe.minX + CGFloat(zone.x) * sx, y: safe.minY + CGFloat(zone.y) * sy,
-                          width: CGFloat(zone.width) * sx, height: CGFloat(zone.height) * sy)
+        return CGRect(x: safe.minX + CGFloat(rect.x) * sx, y: safe.minY + CGFloat(rect.y) * sy,
+                      width: CGFloat(rect.width) * sx, height: CGFloat(rect.height) * sy)
+    }
+
+    /// `ui.json` `walkModeHud.stickZone`. It reaches the screen edge when it touches the frame edge,
+    /// so a thumb in the inset still counts.
+    private func stickZone(in view: SKView) -> CGRect {
+        let zone = ui.walkModeHud.stickZone
+        var rect = viewRect(zone, in: view)
         if zone.x <= 0 {
             rect = CGRect(x: view.bounds.minX, y: rect.minY, width: rect.maxX - view.bounds.minX, height: rect.height)
         }
@@ -156,7 +164,13 @@ final class GameScene: SKScene {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let view, !stick.isActive else { return }
+        guard let view else { return }
+        let scale = viewRect(WalkHUD.timeScaleButton(in: ui), in: view)
+        if touches.contains(where: { scale.contains($0.location(in: view)) }) {
+            readout.cycleTimeScale()
+            return
+        }
+        guard !stick.isActive else { return }
         let zone = stickZone(in: view)
         if let touch = touches.first(where: { zone.contains($0.location(in: view)) }) {
             stick.begin(touch, in: view)

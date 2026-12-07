@@ -381,3 +381,72 @@ python3 /workspace/gdd/art/palette_check.py path [path ...]
 ```
 
 Exit 0 on success, 1 if any PNG fails, 2 on usage or a missing palette. The palette file defaults to `palette.hex` beside the script.
+
+---
+
+## 14. UI: Suture (locked 7 Dec 2026)
+
+Phill chose Concept 2, "Suture". The HUD is a surgical field: bone-coloured cured hide (panels) held to a dark body with thread, with bone knobs for buttons. It gets sicker every night, but the numbers on it never lie. Files: `ui-v2/` (renders `suture-night1..5.png`, `suture-build-mode.png`, `suture-stages-sheet.png`), parts in `ui-v2/parts/` and `art/library/ui/`, layout locked in `data/ui.json`.
+
+### 14.1 Materials
+| Material | Used for | Colours |
+|---|---|---|
+| Cured hide | panel and plate faces: flat, with sparse speckle | bone `#C4B49A`, speckle cartilage `#7A584E` |
+| Hide edge | panel border and stitch line | marrow `#1C0E10`, ink `#0A0606`, cartilage |
+| Thread | stitches, popped-stitch loops | ink, cartilage, vein |
+| Bone knob | all round buttons, stick nub | stage knob sprite; icon carved into the face (marrow groove, cartilage lip) |
+| Flesh / wet | Night 3+ rims, blister, growth | vein `#5A1824`, pulse `#8A2838`, raw `#C44858`, tallow `#C8A040` for pus/yellow highlights |
+| Teletype | selected build category brackets, messages | teletype `#E8B448` (brackets only; message text is ink on bone) |
+
+Palette tokens are the 24 in section 11, no others. Every UI render is checked with 0 off-palette colours.
+
+### 14.2 Fonts (free/OFL only)
+- **Marrow Scratch** (`library/ui/ui_font_marrow_scratch/raw/ui_font_marrow_scratch.ttf` plus atlas): PixelLab `create_font`, 16 px glyph cell. For all numbers, the quota and the transmission message.
+- **Courier Prime Bold** (SIL OFL): labels (`NIGHT n/5`, `DAWN t`, `HATCH A`, `FE 64 CA 0`, `PU`, button verbs, build-tag text). 11 pt, drawn at 3x without anti-aliasing so edges stay crisp and on-palette.
+- Numbers are never jittered at any stage. Only the message text and labels near the edge may wobble from Stage 4.
+
+### 14.3 Grid and sizes
+- Frame 750 x 369 pt after safe areas (3x export 2250 x 1107). Outer margin 8, gutter 8. Nothing but cosmetic growth, veins and thread loops may cross the frame edge. Control art stays within x 8..742 and y 8..361 (audited).
+- Hit rects 56 pt (`data/ui.json` `minTouch` and `input.buttonGrid.buttonPt`; Apple minimum is 44). Panels and plates have 56 pt hit rects even where the art is shorter (prompt plate art 40 tall, Exit plate art 48 tall). The layout is applied in `data/ui.json` (7 Dec 2026) and checked by schema S1. Knob sprites 64 px visual, grid pitch 68 (gap 8 or more between knobs, audited 7-17 px by eye and by overlap test; none overlap).
+- Panels 240 x 114 (quota, power), strip 238 x 68, prompt plate 136 x 40, exit plate 88 x 48, build tag 164 x 56, walk pad 112 x 112.
+- Text sizes: labels 11 pt minimum (Courier 11), numbers 16 px Scratch glyphs, blister `x1.5` at 11 pt on a 56 x 24 blister.
+- Every symbol keeps a number beside it: the 5-knot progress track has `NIGHT n/5`, the vertebra spine has `lo/sup` and `PU`, the tallow drop has `n/200`.
+
+### 14.4 Nine-slice parts
+Interiors are flat fills, never stretched or mirror-tiled (mirror tiling made symmetric faces). Corners come from the generated source, edge bands are tiled with flips, and the interior is flat bone plus speckle.
+
+| Stage | Panel source | Slice insets (L,T,R,B px) | Knob source |
+|---|---|---|---|
+| 1 | `ui_panel_hide_night1_clean` cand01 | 10 | `ui_button_bone_knob_night1_dry` cand15 |
+| 2 | `ui_panel_hide_night1_clean` cand00 | 12 | `..._night1_dry` cand00 |
+| 3 | `ui_panel_stitched_hide` cand02 | 16 | `ui_button_bone_knob` cand13 |
+| 4 | `ui_panel_hide_night4_popped` cand00 | 30 | `ui_button_bone_knob_night5_swollen` cand06 |
+| 5 | `ui_panel_hide_night4_popped` cand03 | 30 | `..._night5_swollen` cand09 |
+
+Content must stay at least the inset plus 4 px inside the panel (Stage 4/5: 34 px, so a 240 x 114 panel leaves 172 x 46 for content. Stage 4/5 lay the content out tighter, so do not add rows). Thin plates (strip, prompt, exit, build tag) reuse the same slices with the same insets. Cleaned parts: `ui-v2/parts/clean/suture_*` (each panel has a JSON with its insets).
+
+### 14.5 Stage-by-stage rules (Night n uses Stage n; build mode uses Stage 3)
+| Stage | Hide and stitch | Knobs | Text | Extras |
+|---|---|---|---|---|
+| 1 Night 1 | clean cured hide, fine neat double stitch | pale dry bone | steady, flat vein-red blister stamp | none; two lamps lit, light at full strength |
+| 2 Night 2 | stained corners, rounded dashed stitch | tan hide ring | steady | 1 popped stitch on a border, 1 faint vein at the frame edge |
+| 3 Night 3 | wet, ragged edges, stitches tearing | wet red bone | message wobbles 1 px (not numbers) | blister swells to a wet ellipse, 2 popped stitches, 2 veins |
+| 4 Night 4 | brown hide with red welling inside the frame | swollen knobs, plain faces | message and labels wobble 1 px | warped panel (1), 3 veins, one flesh growth at a panel corner |
+| 5 Night 5 | swollen red frame, popped stitches | swollen, yellow-eyed | message and labels wobble up to 2 px | warp (2), 4 veins, three growths, spine shows overload in red |
+
+Rules that never change: numbers are unjittered, ink on bone, 9.9:1. Growth and veins sit behind panels and knobs, and never cover a number, a hit rect or the quota. Each night adds roughly one new kind of damage, never removes information.
+
+### 14.6 Contrast (WCAG, palette colours)
+| Pair | Ratio | Use |
+|---|---|---|
+| ink on bone | 9.9:1 | numbers, labels on hide |
+| vein on bone | 6.5:1 | brownout number, `PU!` |
+| bone on vein | 6.5:1 | `x1.5` blister text (was 4.2:1, now above 4.5:1) |
+| marrow on tallow | 7.6:1 | carved icon on swollen knob faces |
+| marrow on bone | 9.2:1 | carved icon on dry knob faces |
+Not measured: the world behind the HUD (placeholder); thread and vein overlays are decorative.
+
+### 14.7 Do not
+- Do not stretch a panel interior or mirror-tile it. Do not jitter a number. Do not put an icon on a knob face that has a crack through it (cand03, cand08 of the swollen set were rejected for this).
+- Do not draw growth over the transmission strip. Do not show the strip in build mode.
+- Do not put a label below 11 pt. Do not add a second knob size.

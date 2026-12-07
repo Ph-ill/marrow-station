@@ -44,22 +44,19 @@ func logLine(_ message: String) {
 }
 
 struct GameView: View {
-    static let paletteNames = ["void", "steel", "steel_hi", "bone", "sodium_core", "teletype", "ink"]
+    static let paletteNames = ["void", "steel", "steel_hi", "bone", "sodium_core", "teletype", "ink", "marrow", "cartilage"]
 
     let scene: GameScene
     let palette: Palette
 
     var body: some View {
-        ZStack(alignment: .top) {
+        ZStack {
             SpriteView(scene: scene,
                        preferredFramesPerSecond: 60,
                        options: [.ignoresSiblingOrder],
                        debugOptions: [.showsFPS, .showsNodeCount, .showsDrawCount])
                 .ignoresSafeArea()
-            DebugOverlay(readout: scene.readout,
-                         ink: Color(uiColor: palette.color("teletype")),
-                         panel: Color(uiColor: palette.color("ink", alpha: 0.7)))
-                .padding(.top, 4)
+            WalkHUDOverlay(ui: scene.ui, readout: scene.readout, palette: palette)
         }
         .background(Color(uiColor: palette.color("void")))
     }

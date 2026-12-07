@@ -10,6 +10,27 @@ final class ContentLoadingTests: XCTestCase {
         XCTAssertEqual(content.events.cycle.phases.map(\.id), [.day, .dusk, .night, .dawn])
         XCTAssertEqual(content.quotas.quotas.count, 5)
         XCTAssertEqual(content.ui.camera.tilePt, 32)
+        let ui = content.ui
+        XCTAssertEqual(ui.minTouch, 56)
+        XCTAssertEqual(ui.gutter, 8)
+        XCTAssertEqual(ui.minLabelPt, 11)
+        let grid = ui.input.buttonGrid
+        XCTAssertEqual(grid.layout, "2x2, bottom-right")
+        XCTAssertEqual(grid.buttons, ["context", "tool", "sprint", "build"])
+        XCTAssertEqual(grid.buttonPt, 56)
+        XCTAssertEqual(grid.knobPt, 64)
+        XCTAssertEqual(grid.pitchPt, 68)
+        XCTAssertEqual(grid.minGapPt, 8)
+        XCTAssertEqual(ui.walkModeHud.buildButton, PointRect(x: 614, y: 231, width: 56, height: 56))
+        XCTAssertEqual(ui.walkModeHud.sprintButton, PointRect(x: 682, y: 231, width: 56, height: 56))
+        XCTAssertEqual(ui.walkModeHud.toolButton, PointRect(x: 614, y: 299, width: 56, height: 56))
+        XCTAssertEqual(ui.walkModeHud.contextButton, PointRect(x: 682, y: 299, width: 56, height: 56))
+        XCTAssertEqual(ui.walkModeHud.quotaCard, PointRect(x: 8, y: 8, width: 240, height: 114))
+        XCTAssertEqual(ui.walkModeHud.powerCard, PointRect(x: 502, y: 8, width: 240, height: 114))
+        XCTAssertEqual(ui.walkModeHud.stickZone, PointRect(x: 0, y: 130, width: 300, height: 239))
+        XCTAssertEqual(ui.walkModeHud.mapButton, PointRect(x: 682, y: 130, width: 56, height: 56))
+        XCTAssertEqual(ui.walkModeHud.stickNub.restCentre, [112, 288])
+        XCTAssertEqual(ui.walkModeHud.stickNub.ringRadius, 46)
     }
 
     /// Every data/*.json ships and is decoded; a new data file must be added to `Content.fileNames`.
@@ -99,6 +120,11 @@ final class ContentValidationTests: XCTestCase {
     func testStickZoneMustFitFrame() throws {
         let bad = try editing(files, "ui.json") { setJSONValue([0, 64, 900, 305], at: ["walkModeHud", "stickZone"], in: &$0) }
         assertIssue(loadIssues(bad), file: "ui.json", path: "walkModeHud.stickZone")
+    }
+
+    func testWalkGridPitchIsEnforced() throws {
+        let bad = try editing(files, "ui.json") { setJSONValue([640, 231, 56, 56], at: ["walkModeHud", "sprintButton"], in: &$0) }
+        assertIssue(loadIssues(bad), file: "ui.json", path: "input.buttonGrid")
     }
 
     func testUnknownTechRequirementIsRejected() throws {

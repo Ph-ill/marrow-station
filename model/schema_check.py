@@ -129,6 +129,38 @@ def check():
         else:
             if overlap(rects['mapButton'], rects['stickZone']): errs.append("ui.walkModeHud: mapButton inside the stick zone")
             if abs(rects['stickZone'][2] - U['input']['stickZoneFraction']*W) > 1: errs.append("ui.walkModeHud.stickZone width != stickZoneFraction x frame")
+    # Suture: walk buttons are a 2x2 grid. The old arc is not a layout.
+    if 'buttonArc' in U['input']: errs.append("ui.input.buttonArc was replaced by input.buttonGrid")
+    grid = U['input'].get('buttonGrid')
+    if not isinstance(grid, dict):
+        errs.append("ui.input.buttonGrid missing")
+    else:
+        for key in ('layout', 'buttons', 'buttonPt', 'knobPt', 'pitchPt', 'minGapPt'):
+            if key not in grid: errs.append(f"ui.input.buttonGrid.{key} missing")
+        if grid.get('buttons') != ['context', 'tool', 'sprint', 'build']:
+            errs.append("ui.input.buttonGrid.buttons must be context, tool, sprint, build")
+        if grid.get('buttonPt') != U['minTouch']: errs.append("ui.input.buttonGrid.buttonPt must equal minTouch")
+        pitch, button, gap = grid.get('pitchPt'), grid.get('buttonPt'), grid.get('minGapPt')
+        if not all(isinstance(n, (int, float)) and not isinstance(n, bool) for n in (pitch, button, gap)) or pitch - button < gap:
+            errs.append("ui.input.buttonGrid pitch must leave at least minGapPt between hit rects")
+        walk = U['walkModeHud']
+        keys = ('buildButton', 'sprintButton', 'toolButton', 'contextButton')
+        if not all(isinstance(walk.get(k), list) and len(walk[k]) == 4 for k in keys):
+            errs.append("ui.walkModeHud is missing a 2x2 grid button")
+        elif isinstance(button, (int, float)) and isinstance(pitch, (int, float)):
+            build_r, sprint_r, tool_r, context_r = (walk[k] for k in keys)
+            for name, rect in zip(keys, (build_r, sprint_r, tool_r, context_r)):
+                if rect[2] != button or rect[3] != button: errs.append(f"ui.walkModeHud.{name} is not a buttonPt square")
+            def near(a, b): return abs(a - b) < 0.01
+            on_pitch = (near(sprint_r[0] - build_r[0], pitch) and near(sprint_r[1], build_r[1])
+                        and near(context_r[0] - tool_r[0], pitch) and near(context_r[1], tool_r[1])
+                        and near(tool_r[1] - build_r[1], pitch) and near(tool_r[0], build_r[0])
+                        and near(context_r[0], sprint_r[0]) and near(context_r[1] - sprint_r[1], pitch))
+            if not on_pitch: errs.append("ui.walkModeHud buttons are not a 2x2 grid on buttonGrid.pitchPt")
+    if not isinstance(U.get('gutter'), (int, float)) or isinstance(U.get('gutter'), bool) or U['gutter'] <= 0:
+        errs.append("ui.gutter must be > 0")
+    if not isinstance(U.get('minLabelPt'), (int, float)) or isinstance(U.get('minLabelPt'), bool) or U['minLabelPt'] < 11:
+        errs.append("ui.minLabelPt must be at least 11")
     if U['buildModeRules']['stickWhileToolSelected']: errs.append("ui.buildModeRules: the stick must be off while a tool is selected")
     import sim
     errs.extend(sim.profile_route_problems())

@@ -341,7 +341,7 @@ All values are in `data/ui.json`. S1 checks the layout rules: rects stay inside 
 
 ### 11.2 Walk mode
 - A drag in the stick zone ([[ui.walkModeHud.stickZone]]) spawns a floating stick; a drag on the right aims the cone ([[ui.input.aimHoldSec]] s hold). Both work at once.
-- Context, Tool, Sprint and Build sit on a bottom-right arc ([[ui.input.buttonArc]]). Context does the nearest action ([[ui.input.contextRangeTiles]] tiles): Repair, Read, Salvage, Feed, Idle, Toggle lamp, Enter. The Map button ([[ui.walkModeHud.mapButton]]) sits under the power card.
+- Context, Tool, Sprint and Build sit in a bottom-right 2 x 2 grid ([[ui.input.buttonGrid]]: 56 pt hit rects on a 68 pt pitch, so knobs never touch). Context does the nearest action ([[ui.input.contextRangeTiles]] tiles): Repair, Read, Salvage, Feed, Idle, Toggle lamp, Enter. The Map button ([[ui.walkModeHud.mapButton]]) sits under the power card.
 
 ### 11.3 Build mode: walking and drawing are separate (H4.2)
 ```
@@ -514,7 +514,7 @@ Phill's answers to the six open questions in v4, plus two more settled the same 
 
 <!-- APPENDIX-A-BEGIN -->
 ```text
-MARROW STATION v5 HARNESS   data sha1 0bcc8966d4df   seeds [7, 11, 23]
+MARROW STATION v5 HARNESS   data sha1 12b27383ebd1   seeds [7, 11, 23]
 All numbers below are produced by model/sim.py from data/*.json. Tuning values are hypotheses; the invariants are the contract.
 
 PROFILE NIGHTS (seed 7)  A=Attention at Dusk, loss=items the dark took / output from Day start to Dawn, held=machine-seconds-equivalent the dark held, m=quota margin

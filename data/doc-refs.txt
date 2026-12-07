@@ -93,7 +93,7 @@
 [[text.endings]] = {"tapped": {"concern": "REMITTANCE ACCEPTED. ALLOCATION INCREASED.", "intrusion": "it was always going to be you."}, "untapped": {"concern": "REMITTANCE ACCEPTED.", "intrusion": "thank you for being gentle."}, "terminated": {"concern": "FINAL REMITTANCE SHORT. CONTRACT CONCLUDED.", "intrusion": "stay. we will keep you."}}
 [[text.system.hatchPremium]] = "REMITTANCES DELIVERED AFTER DUSK ARE VALUED AT {mult}. THE CONCERN APPRECIATES A LATE SHIFT."
 [[ui.accessibility]] = {"captions": "prompt_first_launch", "haptics": true, "heartbeatHaptic": false, "reduceFlashing": false, "nightVisibilityMax": 0.3, "nightIntensity": ["calm", "standard", "dread"]}
-[[ui.buildModeHud]] = {"quotaCard": [0, 0, 200, 56], "powerCard": [550, 0, 200, 56], "walkPad": [0, 249, 120, 120], "buildBar": [150, 313, 450, 56], "confirm": [694, 140, 56, 168], "confirmOrder": ["accept", "rotate", "cancel"], "loupeLeft": [8, 64, 112, 112], "loupeRight": [574, 64, 112, 112], "exitBuild": [606, 313, 88, 56]}
+[[ui.buildModeHud]] = {"quotaCard": [8, 8, 240, 114], "powerCard": [502, 8, 240, 114], "walkPad": [8, 241, 112, 112], "buildBar": [157, 299, 396, 56], "buildBarSpec": {"categories": 6, "pitchPt": 66, "hitPt": 56, "firstCentreX": 190, "centreY": 327, "selected": "teletype #E8B448 corner brackets"}, "buildTag": [372, 232, 164, 56], "confirm": [682, 130, 56, 188], "confirmOrder": ["accept", "rotate", "cancel"], "confirmCentreYs": [158, 224, 290], "loupeLeft": [8, 126, 112, 112], "loupeRight": [558, 130, 112, 124], "exitBuild": [556, 299, 88, 56], "tickerStripVisible": false}
 [[ui.buildModeHud.confirmOrder]] = ["accept", "rotate", "cancel"]
 [[ui.buildModeRules]] = {"stickWhileToolSelected": false, "walkWith": ["walk_pad_hold_drag", "none"], "twoFingers": "pan_camera_and_pinch", "oneFingerWithTool": "draw_or_place_never_pan", "oneFingerNoTool": "pan"}
 [[ui.camera.lookAheadOfConeRadius]] = 0.35
@@ -103,7 +103,7 @@
 [[ui.camera.tilePt]] = 32
 [[ui.camera.walkZoom]] = {"day": 0.75, "night": 1.0}
 [[ui.input.aimHoldSec]] = 2
-[[ui.input.buttonArc]] = {"radiusPt": 110, "buttonPt": 56, "deadPt": 70, "buttons": ["context", "tool", "sprint", "build"]}
+[[ui.input.buttonGrid]] = {"layout": "2x2, bottom-right", "buttons": ["context", "tool", "sprint", "build"], "buttonPt": 56, "knobPt": 64, "pitchPt": 68, "minGapPt": 8, "_doc": "replaces input.buttonArc (arc chords were 66 pt against 64 pt sprites, uneven Context-to-Tool spacing)"}
 [[ui.input.contextRangeTiles]] = 2
 [[ui.input.edgeAutoPan]] = {"tilesPerSec": 8, "bandPt": 40, "excludeHudRects": true}
 [[ui.input.loupe.ghostOffsetTiles]] = 1.5
@@ -118,5 +118,5 @@
 [[ui.vision.losHz]] = 10
 [[ui.vision.memory]] = {"brightness": 0.35, "desaturate": 0.7, "unseenColour": "#120809"}
 [[ui.vision.perceptionTiles]] = {"lit": 12, "dim": 6, "dark": 1.5}
-[[ui.walkModeHud.mapButton]] = [694, 64, 56, 56]
-[[ui.walkModeHud.stickZone]] = [0, 64, 300, 305]
+[[ui.walkModeHud.mapButton]] = [682, 130, 56, 56]
+[[ui.walkModeHud.stickZone]] = [0, 130, 300, 239]

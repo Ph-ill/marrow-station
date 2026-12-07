@@ -122,17 +122,44 @@ public struct UIFile: Decodable, Sendable {
     }
 
     public struct Input: Decodable, Sendable {
+        /// Walk-mode Context, Tool, Sprint and Build, laid out as a 2 x 2 grid.
+        public struct ButtonGrid: Decodable, Sendable {
+            public let layout: String
+            public let buttons: [String]
+            public let buttonPt: Double
+            public let knobPt: Double
+            public let pitchPt: Double
+            public let minGapPt: Double
+        }
+
         public let stickZoneFraction: Double
+        public let buttonGrid: ButtonGrid
     }
 
     public struct WalkModeHud: Decodable, Sendable {
-        public let stickZone: PointRect
+        public struct StickNub: Decodable, Sendable {
+            public let restCentre: [Double]
+            public let ringRadius: Double
+        }
+
+        public let quotaCard: PointRect
+        public let powerCard: PointRect
+        public let tickerStrip: PointRect
         public let mapButton: PointRect
+        public let stickZone: PointRect
+        public let contextPrompt: PointRect
+        public let contextButton: PointRect
+        public let toolButton: PointRect
+        public let sprintButton: PointRect
+        public let buildButton: PointRect
+        public let stickNub: StickNub
     }
 
     /// The reference frame (iPhone 12 landscape after safe areas) that every HUD rect is laid out in.
     public let frame: [Double]
     public let minTouch: Double
+    public let gutter: Double
+    public let minLabelPt: Double
     public let camera: Camera
     public let input: Input
     public let walkModeHud: WalkModeHud
