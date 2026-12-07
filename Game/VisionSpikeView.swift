@@ -188,7 +188,7 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
         if measurements.configure(config) {
             // Restart from OFF, including if a resize occurred between completed modes.
             if bench != nil { bench = VisionAutoBench(); setBenchmarkMode(.off) }
-            else { setBenchmarkMode(scene.mode) }
+            else { resetMeasurements(mode: scene.mode) }
         }
         let now = CACurrentMediaTime()
         renderer.update(atTime: now)
@@ -252,6 +252,10 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
 
     private func setBenchmarkMode(_ mode: VisionSpikeMode) {
         scene.benchmarkMode(mode)
+        resetMeasurements(mode: mode)
+    }
+
+    private func resetMeasurements(mode: VisionSpikeMode) {
         measurements.reset(mode: mode, at: CACurrentMediaTime())
         modeFrames = 0
         presentedTimes.removeAll()
