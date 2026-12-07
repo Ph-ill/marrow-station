@@ -211,6 +211,10 @@ jobs:
           test "$ready" = 1
           test "$framed" = 1
           grep -q "vision spike ready: layers 4 sprites 1000" "$log"
+          if grep -q "MTLLibraryErrorDomain" "$log"; then
+            echo "::error::vision shader failed to compile (see the simulator log above)"
+            exit 1
+          fi
 
       - name: Upload vision-spike screenshot
         if: always()

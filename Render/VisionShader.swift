@@ -6,7 +6,9 @@ import SpriteKit
 ///
 /// The visibility texture is sampled from `gl_FragCoord` (pixels, origin bottom-left). The CPU passes
 /// the screen-to-texel transform, including content scale and an optional y-flip, so the shader itself
-/// stays a straight scale. R is propagated lamp light, G is remembered, B is the viewer's line of sight.
+/// stays a straight scale. Attributes and uniforms are not declared in the source: the translator
+/// injects them from `SKAttribute` / `SKUniform`. R is propagated lamp light, G is remembered, B is
+/// the viewer's line of sight.
 /// The shader multiplies light by line of sight. Fallback skips that multiply for the cone only, which
 /// is the GDD's fallback: the cone ignores per-tile line of sight. Nearest sampling is done by fetching
 /// the texel centre, so a lit tile cannot bleed into the dark tile across a rock edge.
@@ -20,35 +22,10 @@ enum VisionShader {
     /// How bright a dark tile is inside the cone. Lamp light can still go higher, up to 1.
     static let coneBrightness: Float = 0.85
 
+    // Do not declare the attributes or uniforms. SpriteKit's GLSL-to-Metal translator injects them;
+    // a handwritten `uniform` or `vec2 a_foot` is rewritten into Metal that does not compile
+    // (`interpolated.a_foot` at program scope), and the sprite is then drawn unshaded.
     static let source = """
-    vec2 a_foot;
-    float a_tall;
-    float a_hideUnseen;
-
-    uniform sampler2D u_vision;
-    uniform vec2 u_sceneOrigin;
-    uniform vec2 u_scenePerPixel;
-    uniform vec2 u_player;
-    uniform float u_aim;
-    uniform float u_halfAngle;
-    uniform float u_radius;
-    uniform float u_soft;
-    uniform float u_fallback;
-    uniform float u_coneBrightness;
-    uniform float u_tilePt;
-    uniform float u_arenaTilesY;
-    uniform vec2 u_originMap;
-    uniform vec2 u_texSize;
-    uniform float u_flipY;
-    uniform float u_levelLit;
-    uniform float u_levelDim;
-    uniform float u_percLit;
-    uniform float u_percDim;
-    uniform float u_percDark;
-    uniform float u_memoryBrightness;
-    uniform float u_desaturate;
-    uniform vec3 u_unseen;
-
     float coneAmount(vec2 delta) {
         float dist = length(delta);
         if (dist < 0.0001) return 1.0;
