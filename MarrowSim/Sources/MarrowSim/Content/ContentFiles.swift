@@ -24,6 +24,23 @@ public struct EventsFile: Decodable, Sendable {
         let tiers: [String: Double]
     }
 
+    struct Hold: Decodable, Sendable {
+        let telegraphSec, toHurtSec, toBleedingSec, toDownSec, resetSec: Double
+    }
+    struct Cascade: Decodable, Sendable { let everySec: Double }
+    struct Encounter: Decodable, Sendable {
+        struct Act: Decodable, Sendable {
+            let stepTiles, stepEverySecUnwatched, snuffEverySecUnwatched: Double?
+            let snuffRadius, reachDistance, timeoutSec: Double?
+        }
+        let id: String
+        let act: Act
+    }
+    struct Down: Decodable, Sendable { let wakeAfterSec: Double }
+    let down: Down
+    let hold: Hold
+    let lampCascade: Cascade
+    let events: [Encounter]
     public let cycle: Cycle
     let attention: AttentionSpec
 }
@@ -218,6 +235,11 @@ public struct BuildingsFile: Decodable, Sendable {
     public struct Building: Decodable, Sendable {
         public let id: String
         public let kind: String
+        public let lightRadius: Double?
+        public let litWithin: Double?
+        public let edgeLight: Double?
+        struct Repair: Decodable, Sendable { let sec: Double }
+        let repair: Repair?
         public let size: TilePoint
     }
 
