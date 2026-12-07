@@ -5,7 +5,7 @@ import SpriteKit
 /// One vision pass on the flattened world, never on individual tiles or sprites.
 /// `gl_FragCoord` is the destination framebuffer coordinate when SKEffectNode composites its
 /// children. R = lamp light, G = memory, B = tile LOS; texel-centre reads prevent rock-edge leaks.
-/// Tall overhangs use the pixel's world tile, since a flattened image has no sprite foot metadata.
+/// A cached silhouette mask carries foot tiles for sprites; terrain retains pixel sampling.
 /// `VisionCone.amount` is the CPU twin of `coneAmount` below.
 enum VisionShader {
     /// Buffer row 0 of the visibility texture is the south edge. Set to 1 if a device shows the lamp
@@ -33,8 +33,17 @@ enum VisionShader {
         if (base.a >= 0.5) {
             vec2 scene = u_sceneOrigin + gl_FragCoord.xy * u_scenePerPixel;
 
-            float mx = floor(scene.x / u_tilePt);
-            float my = u_arenaTilesY - 1.0 - floor(scene.y / u_tilePt);
+            vec2 samplePoint = scene;
+            vec2 footUV = (scene - u_footBounds.xy) / u_footBounds.zw;
+            if (footUV.x >= 0.0 && footUV.y >= 0.0 && footUV.x < 1.0 && footUV.y < 1.0) {
+                vec4 foot = texture2D(u_feet, footUV);
+                if (foot.b > 0.5) {
+                    vec2 tile = floor(foot.rg * 255.0 + 0.5) - vec2(128.0);
+                    samplePoint = vec2(tile.x + 0.5, u_arenaTilesY - tile.y - 0.5) * u_tilePt;
+                }
+            }
+            float mx = floor(samplePoint.x / u_tilePt);
+            float my = u_arenaTilesY - 1.0 - floor(samplePoint.y / u_tilePt);
             vec2 texel = vec2(mx - u_originMap.x, (u_originMap.y + u_texSize.y - 1.0) - my);
 
             vec4 vis = vec4(0.0, 0.0, 0.0, 1.0);
@@ -49,7 +58,7 @@ enum VisionShader {
             float los = vis.b;
             float losGate = (u_fallback > 0.5) ? 1.0 : los;
             vec2 tileCenter = vec2((mx + 0.5) * u_tilePt, (u_arenaTilesY - my - 0.5) * u_tilePt);
-            float coneAmt = coneAmount((scene - u_player) / u_tilePt, u_aim, u_halfAngle, u_radius, u_soft) * losGate;
+            float coneAmt = coneAmount((samplePoint - u_player) / u_tilePt, u_aim, u_halfAngle, u_radius, u_soft) * losGate;
             float tileDist = length((tileCenter - u_player) / u_tilePt);
             float perc = u_percDark;
             if (propagated >= u_levelLit) perc = u_percLit;
@@ -82,6 +91,8 @@ enum VisionShader {
 final class VisionMaterial {
     let world = SKEffectNode()
     private let shader: SKShader
+    private let feet = SKUniform(name: "u_feet", texture: SKTexture(data: Data([0, 0, 0, 255]), size: CGSize(width: 1, height: 1)))
+    private let footBounds = SKUniform(name: "u_footBounds", vectorFloat4: SIMD4<Float>(0, 0, 1, 1))
     private let visionTex: SKUniform
     private let sceneOrigin: SKUniform
     private let scenePerPixel: SKUniform
@@ -105,7 +116,7 @@ final class VisionMaterial {
         let originMap = SKUniform(name: "u_originMap", vectorFloat2: SIMD2<Float>(0, 0))
         let texSize = SKUniform(name: "u_texSize", vectorFloat2: SIMD2<Float>(1, 1))
         shader.uniforms = [
-            visionTex, sceneOrigin, scenePerPixel, player, aim, fallback, originMap, texSize,
+            feet, footBounds, visionTex, sceneOrigin, scenePerPixel, player, aim, fallback, originMap, texSize,
             SKUniform(name: "u_arenaTilesY", float: Float(arenaTilesY)),
             SKUniform(name: "u_halfAngle", float: Float(night.halfAngle)),
             SKUniform(name: "u_radius", float: Float(night.radius)),
@@ -140,6 +151,13 @@ final class VisionMaterial {
     func setEnabled(_ enabled: Bool) {
         world.shouldEnableEffects = enabled
         world.shader = enabled ? shader : nil
+        pushCopy()
+    }
+
+    func setFeet(sprites: [SKSpriteNode], tilePt: CGFloat, arenaRows: Int) {
+        let (texture, bounds) = VisionFootMask.build(sprites: sprites, tilePt: tilePt, arenaRows: arenaRows)
+        feet.textureValue = texture
+        footBounds.vectorFloat4Value = SIMD4(Float(bounds.minX), Float(bounds.minY), Float(bounds.width), Float(bounds.height))
         pushCopy()
     }
 
@@ -179,6 +197,8 @@ final class VisionMaterial {
                 dest.vectorFloat2Value = from.vectorFloat2Value
             case .floatVector3:
                 dest.vectorFloat3Value = from.vectorFloat3Value
+            case .floatVector4:
+                dest.vectorFloat4Value = from.vectorFloat4Value
             case .texture:
                 dest.textureValue = from.textureValue
             default:

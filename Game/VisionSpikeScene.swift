@@ -357,19 +357,15 @@ final class VisionSpikeScene: SKScene {
         }
         losMilliseconds = (CACurrentMediaTime() - started) * 1000
         // modifyPixelData's length is the total tightly packed allocation. Never infer a row stride.
-        texture.modifyPixelData { [weak self] (pointer: UnsafeMutableRawPointer?, length: Int) in
-            let copied = VisionTextureCopy.copy(bytes, to: pointer, length: length)
-            let completed = CACurrentMediaTime()
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.uploadInFlight = false
-                self.uploadMilliseconds = (completed - started) * 1000
-                if copied {
-                    self.readyUpload = (texture, window)
-                } else {
-                    self.didUpload = false
-                    logLine("vision texture copy rejected length \(length), need \(bytes.count)")
-                }
+        VisionTextureUpload.fill(texture, bytes: bytes) { [weak self] copied in
+            guard let self else { return }
+            self.uploadInFlight = false
+            self.uploadMilliseconds = (CACurrentMediaTime() - started) * 1000
+            if copied {
+                self.readyUpload = (texture, window)
+            } else {
+                self.didUpload = false
+                logLine("vision texture copy rejected, need \(bytes.count)")
             }
         }
     }
@@ -391,6 +387,12 @@ final class VisionSpikeScene: SKScene {
                 : $0.element.node.position.y > $1.element.node.position.y
         }
         for (rank, entry) in sorted.enumerated() { entry.element.node.zPosition = CGFloat(10 + rank) }
+        // Point-aligned nearest pixel art keeps cached coverage and the world raster identical.
+        for entry in benchmarkSprites {
+            entry.node.position.x = entry.node.position.x.rounded()
+            entry.node.position.y = entry.node.position.y.rounded()
+        }
+        material.setFeet(sprites: benchmarkSprites.map { $0.node }, tilePt: tilePt, arenaRows: rows)
         intersectingCount = benchmarkSprites.filter { $0.node.frame.intersects(viewport) }.count
         precondition(intersectingCount == Self.spriteBudget, "benchmark must draw all 1,000 sprite bounds")
         logLine("vision workload intersecting \(intersectingCount) of \(spriteCount)")

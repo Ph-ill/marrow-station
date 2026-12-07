@@ -9,30 +9,63 @@ enum VisionRenderCheck {
         let scene = SKScene(size: CGSize(width: 160, height: 120))
         scene.anchorPoint = .zero
         scene.backgroundColor = .black
-        let material = VisionMaterial(tuning: tuning, tilePt: 20, arenaTilesY: 6)
+        let material = VisionMaterial(tuning: tuning, tilePt: 20, arenaTilesY: 16)
         scene.addChild(material.world)
+        let camera = SKCameraNode()
+        camera.position = CGPoint(x: 120, y: 80)
+        scene.addChild(camera)
+        scene.camera = camera
+        var activeOrigin = SIMD2<Float>(2, 9)
+        var activeSize = SIMD2<Float>(8, 6)
         var bytes = [UInt8](repeating: 0, count: 8 * 6 * 4)
         for y in 0..<6 {
             for x in 0..<8 {
                 let i = (y * 8 + x) * 4
-                bytes[i + 2] = (y >= 3 && x >= 4) ? 0 : 255
+                bytes[i + 2] = ((y >= 3 && (x == 4 || x == 5 || x == 7)) || (x == 6 && y == 2)) ? 0 : 255
                 bytes[i + 3] = 255
                 // West lamp, outside the north cone, and a remembered south tile.
                 if x == 1 && y == 2 { bytes[i] = 204 }
                 if x == 1 && y == 0 { bytes[i + 1] = 255 }
             }
         }
-        material.attach(texture: SKTexture(data: Data(bytes), size: CGSize(width: 8, height: 6)))
+        var ready: SKMutableTexture?
+        func stage(_ bytes: [UInt8], width: Int, height: Int) {
+            let texture = SKMutableTexture(size: CGSize(width: width, height: height))
+            VisionTextureUpload.fill(texture, bytes: bytes) { copied in
+                precondition(copied, "mutable texture fill failed")
+                ready = texture
+            }
+        }
+        func waitForUpload() {
+            let deadline = Date().addingTimeInterval(5)
+            while ready == nil && Date() < deadline {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+            }
+            precondition(ready != nil, "mutable texture completion timed out")
+        }
+        func publish() {
+            material.attach(texture: ready!)
+            ready = nil
+        }
+        stage(bytes, width: 8, height: 6)
+        waitForUpload()
+        publish()
         let white = SKTexture(data: Data([255, 255, 255, 255]), size: CGSize(width: 1, height: 1))
         let red = SKTexture(data: Data([255, 0, 0, 255]), size: CGSize(width: 1, height: 1))
-        let floor = SKSpriteNode(texture: white, size: scene.size)
+        let floor = SKSpriteNode(texture: white, size: CGSize(width: 400, height: 320))
         floor.anchorPoint = .zero
         material.world.addChild(floor)
         let tall = SKSpriteNode(texture: red, size: CGSize(width: 12, height: 65))
         tall.anchorPoint = CGPoint(x: 0.5, y: 0)
-        tall.position = CGPoint(x: 90, y: 40)
+        tall.position = CGPoint(x: 130, y: 60)
         tall.zPosition = 1
         material.world.addChild(tall)
+        let hiddenFoot = SKSpriteNode(texture: red, size: tall.size)
+        hiddenFoot.anchorPoint = tall.anchorPoint
+        hiddenFoot.position = CGPoint(x: 160, y: 60)
+        hiddenFoot.zPosition = 2
+        material.world.addChild(hiddenFoot)
+        material.setFeet(sprites: [tall, hiddenFoot], tilePt: 20, arenaRows: 16)
         precondition(material.world.children.allSatisfy { ($0 as? SKSpriteNode)?.shader == nil },
                      "world nodes must use default shading in every mode")
 
@@ -50,11 +83,11 @@ enum VisionRenderCheck {
             for _ in 0..<3 {
                 renderer.update(atTime: Double(frame) / 60)
                 frame += 1
-                let transform = VisionViewportTransform(sceneMin: .zero, sceneSize: SIMD2(160, 120),
+                let transform = VisionViewportTransform(sceneMin: SIMD2(40, 20), sceneSize: SIMD2(160, 120),
                                                         viewportOrigin: SIMD2(6, 4), viewportSize: SIMD2(480, 240))
                 material.setFrame(sceneOrigin: transform.origin, scenePerPixel: transform.perPixel,
-                                  player: SIMD2(90, 10), aim: .pi / 2,
-                                  originMap: .zero, texSize: SIMD2(8, 6))
+                                  player: SIMD2(130, 30), aim: .pi / 2,
+                                  originMap: activeOrigin, texSize: activeSize)
                 let pass = MTLRenderPassDescriptor()
                 pass.colorAttachments[0].texture = target
                 pass.colorAttachments[0].loadAction = .clear
@@ -85,11 +118,37 @@ enum VisionRenderCheck {
         logLine("vision pixel values north \(north) south \(south) overhang \(overhang) blocked \(blocked) pool \(pool) memory \(memory)")
         precondition(north.allSatisfy { $0 > 160 }, "north cone mirrored or scaled incorrectly")
         precondition(south.allSatisfy { $0 < 40 }, "south unexpectedly revealed")
-        precondition(overhang.allSatisfy { $0 < 40 }, "overhang must use its screen tile LOS")
+        precondition(overhang[0] > 160 && overhang[1] < 10, "visible-foot sprite must reveal its head over a hidden tile")
+        precondition(pixel(shaded, 120, 90).allSatisfy { $0 < 40 }, "hidden-foot sprite must hide its head over a visible tile")
+        precondition(pixel(shaded, 130, 90).allSatisfy { $0 > 160 }, "hidden head fixture must overlap a visible terrain tile")
         precondition(pixel(shaded, 90, 50)[0] > 160, "visible tall foot must stay lit")
         precondition(blocked.allSatisfy { $0 < 40 }, "light leaked through occlusion boundary")
         precondition(pool.allSatisfy { $0 > 180 }, "west lamp pool must remain lit outside cone")
         precondition(memory.allSatisfy { (80...100).contains($0) }, "memory fade missing")
+        // A differently sized/origin window has a moved asymmetric lamp landmark. Keep the
+        // original pixels/transform until publication even after asynchronous completion.
+        var replacement = [UInt8](repeating: 0, count: 10 * 8 * 4)
+        for y in 0..<6 {
+            for x in 0..<8 {
+                let source = (y * 8 + x) * 4
+                let dest = ((y + 1) * 10 + x + 1) * 4
+                replacement.replaceSubrange(dest..<(dest + 4), with: bytes[source..<(source + 4)])
+            }
+        }
+        replacement[((2 + 1) * 10 + 1 + 1) * 4] = 0
+        replacement[((1 + 1) * 10 + 1 + 1) * 4] = 230
+        stage(replacement, width: 10, height: 8)
+        precondition(pixel(render(), 30, 50).allSatisfy { $0 > 180 }, "in-flight upload changed active pixels")
+        waitForUpload()
+        precondition(pixel(render(), 30, 50).allSatisfy { $0 > 180 }, "completed upload published before frame boundary")
+        activeOrigin = SIMD2(1, 8)
+        activeSize = SIMD2(10, 8)
+        publish()
+        let replaced = render()
+        precondition(pixel(replaced, 30, 50).allSatisfy { $0 < 40 }, "old window survived publication")
+        precondition(pixel(replaced, 30, 30).allSatisfy { $0 > 210 }, "replacement orientation or camera mapping incorrect")
+        precondition(pixel(replaced, 90, 90)[0] > 160, "replacement sliced visible-foot head")
+        precondition(pixel(replaced, 120, 90).allSatisfy { $0 < 40 }, "replacement revealed hidden-foot head")
         material.setFallback(true)
         let fallback = render()
         precondition(pixel(fallback, 110, 90).allSatisfy { $0 > 160 }, "fallback cone must ignore LOS")
@@ -100,7 +159,7 @@ enum VisionRenderCheck {
         material.setEnabled(true)
         material.setFallback(false)
         precondition(pixel(render(), 110, 90).allSatisfy { $0 < 40 }, "vision must resume after OFF")
-        logLine("vision pixels PASS: single composite, north cone, Retina viewport, pixel overhang, occlusion, lit pool, memory, fallback and OFF")
+        logLine("vision pixels PASS: single composite, north cone, Retina viewport, foot visibility, mutable publication, offset camera, occlusion, lit pool, memory, fallback and OFF")
     }
 }
 #endif
