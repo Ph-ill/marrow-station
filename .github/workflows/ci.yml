@@ -162,10 +162,15 @@ jobs:
           grep -q "MarrowStation: content OK" "$log"
           grep -q "MarrowStation: scene running after five seconds" "$log"
           grep -q "MarrowStation: scene alive:" "$log"
-          if grep -q "frame pacing:" "$log"; then
-            echo "### Frame pacing" >> "$GITHUB_STEP_SUMMARY"
-            grep "frame pacing:" "$log" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          # The simulation milestone alone also passes at 1 update/s. Require a real,
+          # post-warmup wall-clock pacing sample; device 60 fps acceptance remains manual.
+          for _ in $(seq 1 30); do
+            if grep -q "frame pacing post-warmup:" "$log"; then break; fi
+            sleep 1
+          done
+          python3 scripts/check_frame_pacing.py "$log"
+          echo "### Frame pacing" >> "$GITHUB_STEP_SUMMARY"
+          grep "frame pacing post-warmup:" "$log" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload simulator screenshot
         if: always()

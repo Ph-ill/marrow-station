@@ -18,7 +18,8 @@ final class GameScene: SKScene {
     private let facingNode: SKSpriteNode
     private let stick: FloatingStick
 
-    private var lastUpdate: TimeInterval?
+    private var frameClock = FrameClock()
+    private var attachedAt: TimeInterval?
     /// Last sim second written to the smoke-test log. Stays 0 until the scene has run five seconds.
     private var lastLoggedSecond: UInt64 = 0
     private var pacingStart: TimeInterval?
@@ -71,7 +72,25 @@ final class GameScene: SKScene {
         fatalError("init(coder:) is not supported")
     }
 
+    override func willMove(from view: SKView) {
+        stick.end()
+        // Stop a walk command even if the detached stick never receives touchesEnded.
+        pendingCommands.removeAll()
+        pendingCommands.append(.walk(dx: 0, dy: 0))
+        sentWalk = .zero
+    }
+
     override func didMove(to view: SKView) {
+        frameClock.reset()
+        stepper = FixedStepper()
+        attachedAt = nil
+        pacingStart = nil
+        pacingFrames = 0
+        didLogPacing = false
+        fpsWindowStart = nil
+        fpsWindowFrames = 0
+        measuredFPS = 0
+        readoutCountdown = 0
         view.isMultipleTouchEnabled = true
         view.ignoresSiblingOrder = true
         pinFrameRate(view)
@@ -96,8 +115,7 @@ final class GameScene: SKScene {
     // MARK: Frame loop
 
     override func update(_ currentTime: TimeInterval) {
-        let frameTime = lastUpdate.map { currentTime - $0 } ?? 0
-        lastUpdate = currentTime
+        let frameTime = frameClock.advance(to: currentTime)
         if let view { pinFrameRate(view) }
         noteFrame(at: currentTime)
 
@@ -139,9 +157,11 @@ final class GameScene: SKScene {
     }
 
     private func noteFrame(at currentTime: TimeInterval) {
-        if pacingStart == nil { pacingStart = currentTime }
+        if attachedAt == nil { attachedAt = currentTime }
+        // Exclude launch/reattachment warmup from the CI pacing sample.
+        if currentTime - (attachedAt ?? currentTime) >= 2, pacingStart == nil { pacingStart = currentTime }
         if fpsWindowStart == nil { fpsWindowStart = currentTime }
-        pacingFrames += 1
+        if let pacingStart, currentTime > pacingStart { pacingFrames += 1 }
         fpsWindowFrames += 1
         if let start = fpsWindowStart, currentTime - start >= 0.5 {
             measuredFPS = Double(fpsWindowFrames) / (currentTime - start)
@@ -155,7 +175,7 @@ final class GameScene: SKScene {
             let preferred = view?.preferredFramesPerSecond ?? -1
             let fpsText = String(format: "%.1f", fps)
             let elapsedText = String(format: "%.1f", elapsed)
-            logLine("frame pacing: \(fpsText) fps (\(pacingFrames) updates in \(elapsedText)s); SKView.preferredFramesPerSecond \(preferred)")
+            logLine("frame pacing post-warmup: \(fpsText) fps (\(pacingFrames) updates in \(elapsedText)s); SKView.preferredFramesPerSecond \(preferred)")
         }
     }
 
