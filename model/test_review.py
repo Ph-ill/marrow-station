@@ -3,6 +3,7 @@ import contextlib
 import io
 import os
 from pathlib import Path
+import random
 import runpy
 import unittest
 from unittest.mock import patch
@@ -235,6 +236,170 @@ class DirectorTests(unittest.TestCase):
                 w.night_step(w.night['t0'] + nt, nt, 1, 1)
             self.assertEqual(w.night['events'].count(piece['event']), expected)
             self.assertEqual(w.night['setpiece'], piece['atSec'] if expected else None)
+
+
+class ReviewRound2Tests(unittest.TestCase):
+    def test_unpowered_floor_applies_to_every_drill_and_only_in_a_blackout(self):
+        floor = sim.B['drill']['unpowered']['speedMult']
+
+        def blackout(fuel):
+            w = fixture()
+            w.burners = 1
+            w.stock['tallow'] = fuel
+            ore = build(w, 'core_fe')
+            # The prebuilt drill is cleared by the fixture, so put a tallow drill back on the same group.
+            ore.drills.append({'res': 'tallow', 'left': 1e6, 'spot': 'tal', 'vein': 1e6, 'route': ore.routes[0]})
+            before = {id(d): d['left'] for d in ore.drills}
+            tick(w, phase='day')
+            taken = {}
+            for d in ore.drills:
+                taken[d['res']] = taken.get(d['res'], 0) + before[id(d)] - d['left']
+            return taken, w.last_r, sum(d['res'] == 'ferrite_ore' for d in ore.drills)
+
+        zero, r0, ore_drills = blackout(0)
+        self.assertEqual(r0, 0)
+        self.assertAlmostEqual(zero['ferrite_ore'], sim.DRATE*floor*ore_drills)
+        self.assertAlmostEqual(zero['tallow'], sim.DRATE*floor)
+        partial, r, _ = blackout(0.05)
+        self.assertGreater(r, 0)
+        self.assertLess(r, floor)
+        self.assertAlmostEqual(partial['ferrite_ore'], sim.DRATE*r*ore_drills)
+        self.assertAlmostEqual(partial['tallow'], sim.DRATE*r)
+
+    def test_colocated_assembler_does_not_mint_plates_from_hab_stock(self):
+        spec = next(g for g in sim.SP['profiles']['greedy']['extras'] if g['group'] == 'x_sb34')
+        w = fixture()
+        w.burners = 40
+        w.stock['tallow'] = 40
+        plates = w.stock['plate']
+        g = sim.Group(spec, 1, 1)
+        w.finish(g)
+        self.assertNotIn(('machine', 'plate'), g.connections)
+        self.assertEqual(sim.route_problems([g]), [])
+        tick(w, phase='day')
+        self.assertEqual(w.stock['plate'], plates)
+        self.assertGreater(g.products['plate'], 0)
+        self.assertNotIn('gear', g.products)
+        tick(w, phase='day')
+        self.assertGreaterEqual(w.stock['plate'], plates)
+        self.assertGreater(g.products['gear'], 0)
+
+    def test_assembler_without_an_inlet_or_local_production_is_a_route_problem(self):
+        spec = {'group': 'naked', 'cluster': [38, 61],
+                'machines': [['assembler', 1, 'gear', []]],
+                'routes': [{'from': [38, 61], 'to': [49, 55], 'cargo': 'gear', 'ends': 'hab'}]}
+        g = sim.Group(spec, 1, 1)
+        w = fixture()
+        w.finish(g)
+        self.assertTrue(any('no plate inlet' in p for p in sim.route_problems([g])))
+
+    def test_day_hold_halves_a_ribs_group_and_records_the_withheld_part(self):
+        def run(attention, name):
+            w = fixture()
+            w.A = attention
+            w.burners = 30
+            w.stock['tallow'] = 40
+            g = build(w, name)
+            tick(w, phase='day')
+            return sum(g.products.values()), w.cycle_stats[w.night['c']].get('day_held', 0)
+
+        ribs, held = run(50, 'ribs_1')
+        full, held_low = run(0, 'ribs_1')
+        open_ground, _ = run(50, 'core_fe')
+        open_full, _ = run(0, 'core_fe')
+        self.assertAlmostEqual(ribs, full*sim.EV['dayHold']['rateMult'])
+        self.assertGreater(held, 0)
+        self.assertEqual(held_low, 0)
+        self.assertAlmostEqual(open_ground, open_full)
+
+    def test_the_cap_bites_only_when_it_cuts_an_inlet_that_still_has_tallow(self):
+        w = sim.World('reference')
+        w.stock['tallow'] = sim.B['hab']['tallowCap']
+        w.burners = 0
+        w.A_dusk = 0
+        w.cycle_stats[1] = dict.fromkeys(('plates', 'out', 'extracted', 'eff', 'seeds_day', 'seeds_night', 'grazed', 'held_sec', 'starve', 'brown', 'cap_bites', 'max_tallow', 'tallow_drills'), 0)
+        w.start_night(1)
+        self.assertGreater(w.groups[0].drills[0]['left'], 0)
+        tick(w, phase='day')
+        self.assertGreater(w.cycle_stats[1]['cap_bites'], 0)
+        self.assertTrue(sim.cap_limited(w.cycle_stats[1]))
+
+        held = fixture()
+        held.burners = 10
+        held.stock['tallow'] = 10
+        build(held, 'core_fe', coverage=0.5)
+        tick(held)
+        self.assertFalse(sim.cap_limited(held.cycle_stats[held.night['c']]))
+        self.assertGreater(held.night['held_sec'], 0)
+
+    def test_the_gland_tap_speeds_drills_without_raising_power_or_noise(self):
+        def measure(tapped):
+            w = fixture()
+            w.tapped = tapped
+            w.burners = 30
+            w.stock['tallow'] = 40
+            # Day decay would otherwise pin a fresh world to the floor and hide the extraction term.
+            w.A = 20
+            before = w.A
+            g = build(w, 'core_fe')
+            tick(w, phase='day')
+            return g.products['plate'], 40 - w.stock['tallow'], w.A - before
+
+        plates, burned, gain = measure(False)
+        tapped, burned_tap, gain_tap = measure(True)
+        self.assertAlmostEqual(tapped, plates*sim.BR['glandTap']['productionSpeedMult'])
+        self.assertAlmostEqual(burned_tap, burned)
+        extra = tapped - plates
+        self.assertAlmostEqual(gain_tap - gain, sim.ATT['kExtraction']*extra/60)
+
+    def test_a_night_seed_can_be_young_and_dawn_extraction_counts_as_night(self):
+        seen = []
+        def spy(self, a, b):
+            seen.append((a, b))
+            return a
+        sim._GT.clear()
+        try:
+            with patch.object(random.Random, 'randint', spy):
+                cost = sim.growth_cost('night', 0)
+            self.assertTrue(seen)
+            self.assertTrue(all(bounds == (0, sim.CYCLE - sim.T_DUSK) for bounds in seen))
+            self.assertAlmostEqual(cost, sim.GR['pruneSec']['fuzz'])
+        finally:
+            sim._GT.clear()
+
+        w = fixture()
+        w.burners = 30
+        w.stock['tallow'] = 40
+        build(w, 'core_fe')
+        tick(w, phase='dawn')
+        st = w.cycle_stats[w.night['c']]
+        self.assertGreater(st['seeds_night'], 0)
+        self.assertEqual(st['seeds_day'], 0)
+
+    def test_two_misses_restore_before_dawn_5_and_a_missed_quota_5_does_not(self):
+        w = fixture(cycle=4)
+        w.misses = 1
+        w.delivered = {'_c': 4}
+        w.dawn(4)
+        self.assertTrue(w.terminated)
+
+        w = fixture(cycle=5)
+        w.misses = 1
+        w.delivered = {'_c': 5}
+        w.dawn(5)
+        self.assertFalse(w.terminated)
+        self.assertEqual(w.misses, 2)
+        self.assertFalse(w.nights[-1]['quota']['met'])
+
+    def test_hatch_a_stops_being_a_live_route_when_the_letter_flips(self):
+        w = fixture(cycle=2)
+        hatch = build(w, 'hatch_a')
+        self.assertTrue(all(rt.active for rt in hatch.routes))
+        w.dawn(2)
+        self.assertEqual(w.hatch, 'B')
+        self.assertTrue(hatch.routes)
+        self.assertTrue(all(not rt.active for rt in hatch.routes))
+        self.assertFalse(any(rt.group is hatch for rt in w.all_routes()))
 
 
 class InvariantTests(unittest.TestCase):

@@ -95,9 +95,9 @@ inv('I2', 'greed gap: greedy a Tier above careful by Dusk 4, Roused by Dusk 5; c
 def i3(sd):
     w = runs[('greedy', sd)]; g = nights('greedy', sd); r = nights('reference', sd)
     spots = len(sim.TALLOW_SPOTS); used = g[-1]['tallow_drills']
-    bites = g[-1]['brown'] > 0 or g[-1]['starve'] > 0 or g[-1]['held_sec'] > 0
+    bites = sim.cap_limited(w.cycle_stats[g[-1]['c']])
     ok = used == spots and bites and g[-1]['quota']['margin'] <= r[-1]['quota']['margin']
-    return ok, f"greedy tallow drills {used}/{spots}, C5 brownout {g[-1]['brown']}s starve {g[-1]['starve']}s held {g[-1]['held_sec']:.1f}s, C5 margin greedy {g[-1]['quota']['margin']:+.2f} vs ref {r[-1]['quota']['margin']:+.2f}"
+    return ok, f"greedy tallow drills {used}/{spots}, C5 cap-limited {w.cycle_stats[g[-1]['c']].get('cap_bites', 0)}s, C5 margin greedy {g[-1]['quota']['margin']:+.2f} vs ref {r[-1]['quota']['margin']:+.2f}"
 inv('I3', 'tallow is the designed limit: greedy fills every tallow spot, the cap bites in C5, and greed earns no extra C5 margin', i3)
 
 def i4(sd):

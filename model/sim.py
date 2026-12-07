@@ -69,6 +69,10 @@ def _seed_cost(p0, A, L, N, age, rnd):
         c += GR['pruneSec']['fuzz'] if a < f2v else (GR['pruneSec']['vein'] if a < v2m else GR['pruneSec']['mass'])
     return c
 _GT = {}
+def night_seed_age(rnd):
+    """Age of a seed found at the next Day. It may have been planted any second of Dusk, Night or Dawn, so the draw includes a just-planted fuzz."""
+    return rnd.randint(0, CYCLE - T_DUSK)
+
 def growth_cost(kind, A):
     """Expected prune-seconds for one seed. kind 'day': found by a patrol every N s in Dim; 'night': found at the next Day start, aged in Dark x night factor."""
     key = (kind, int(round(A/25))*25)
@@ -76,7 +80,7 @@ def growth_cost(kind, A):
         rnd = random.Random(11); vals = []
         for i in range(150):
             if kind == 'day': vals.append(_seed_cost(GR['p0'], key[1], GR['lightMult']['dim'], 1.0, rnd.randint(0, CFG['patrol']['dayPatrolEverySec']), rnd))
-            else: vals.append(_seed_cost(GR['p0'], key[1], GR['lightMult']['dark'], GR['nightMult'], rnd.randint(CYCLE - T_DAWN, CYCLE - T_DUSK), rnd))
+            else: vals.append(_seed_cost(GR['p0'], key[1], GR['lightMult']['dark'], GR['nightMult'], night_seed_age(rnd), rnd))
         _GT[key] = statistics.mean(vals)
     return _GT[key]
 
@@ -364,28 +368,32 @@ class World:
                     ('calcite', 'kiln', 'lime', g.kilns)):
                 if not count or idle: continue
                 rc = RC[recipe]
-                sources = [(d, min(d['left'], DRATE*w)) for d in g.drills if d['res'] == resource and d['left'] > 0]
+                sources = [(d, min(d['left'], DRATE*w*tap)) for d in g.drills if d['res'] == resource and d['left'] > 0]
                 supply = sum(n for _, n in sources)
                 qty = min(supply, count*w*tap*rc['in'][resource]/rc['sec'])
                 if qty <= 0: continue
                 for d, n in sources:
                     drills.append((d, g, recipe, n*qty/supply))
-                work[g, 'drill'] += qty/DRATE
+                # Wall-clock seconds, not tapped item-seconds: the tap speeds the drill and leaves its power draw alone.
+                work[g, 'drill'] += qty/(DRATE*tap)
                 work[g, machine] += qty/rc['in'][resource]*rc['sec']/tap
             for d in g.drills:
                 if d['res'] == 'tallow' and d['left'] > 0:
-                    tallow.append((d, min(d['left'], DRATE*w)))
+                    tallow.append((d, min(d['left'], DRATE*w*tap)))
+            local = {gg: Counter(gg.products) for gg in groups}
             for role in roles[g]:
                 recipe = 'component7' if role == 'c7' else role
                 rc = RC[recipe]
-                n = min(w*tap/rc['sec'], *(stock[i]/v for i, v in rc['in'].items()))
+                inlet = 'mixed' if recipe == 'component7' else 'plate'
+                src = stock if ('machine', inlet) in g.connections else local[g]
+                n = min(w*tap/rc['sec'], *(src[i]/v for i, v in rc['in'].items()))
                 if n <= 0: continue
-                for i, v in rc['in'].items(): stock[i] -= n*v
+                for i, v in rc['in'].items(): src[i] -= n*v
                 assemblers.append((g, recipe, n))
                 work[g, 'assembler'] += n*rc['sec']/tap
         return drills, assemblers, tallow, work
 
-    def power_tick(s, c, st, lamps, work, tallow, recipe_fuel):
+    def power_tick(s, c, st, lamps, work, tallow, recipe_fuel, tap):
         """Throttle to working demand, burn available fuel and bound inlet work by free space."""
         base = PW['hab'] + PW['lamp']*lamps + sum(PW[k]*v for (_, k), v in work.items())
         supply = BURN_PU*s.burners
@@ -397,10 +405,10 @@ class World:
         fuel_per_pu = BURN_FUEL/BURN_PU
         room = cap - fuel
         planned = min(available, room + min(fuel, supply*fuel_per_pu))
-        net_per_item = 1 - fuel_per_pu*PW['drill']/DRATE
+        net_per_item = 1 - fuel_per_pu*PW['drill']/(DRATE*tap)
         if net_per_item > 0:
             planned = min(planned, (room + fuel_per_pu*base)/net_per_item)
-        demand = base + PW['drill']*planned/DRATE
+        demand = base + PW['drill']*planned/(DRATE*tap)
         # Both the generators and the C7 inputs scale with the fraction of work
         # powered. Budget their common Stock together before either debits it.
         fuel_needed = demand*fuel_per_pu + recipe_fuel
@@ -411,8 +419,10 @@ class World:
         if output + 1e-9 < min(demand, supply): st['starve'] = st.get('starve', 0) + 1
         r = output/demand if demand else 1.0
         if r < 0.999: st['brown'] += 1; s.brown_s[c] = s.brown_s.get(c, 0) + 1
-        tal = min(cap - s.stock['tallow'], planned*max(r, B['drill']['unpowered']['speedMult']))
-        return r, tal, output
+        # The 0.25 floor is only a blackout. Any power at all, even a deep brownout, scales every drill by r.
+        scale = B['drill']['unpowered']['speedMult'] if r == 0 else r
+        tal = min(cap - s.stock['tallow'], planned*scale)
+        return r, tal, output, scale
 
     def step(s, t, c, tc, ph, st):
         if ph == 'night':
@@ -430,27 +440,61 @@ class World:
         for rt in routes: rt.clear()
         nh = EV['nightHold']
         hold = ph in nh['phases'] and s.night and TIERS.index(s.night['tier']) >= TIERS.index(nh['minTier'])
-        light = {g: g.light_frac(t, getattr(s, 'last_r', 1.0)) if hold else 1.0 for g in groups}
+        dh = EV['dayHold']
+        day_hold = ph == 'day' and TIERS.index(tier(s.A)) >= TIERS.index(dh['minTier'])
+        day_zones = set(dh['zones'])
+        def group_scale(g):
+            scale = g.light_frac(t, getattr(s, 'last_r', 1.0)) if hold else 1.0
+            if day_hold and g.cluster and zone_of(g.cluster) in day_zones:
+                scale *= dh['rateMult']
+            return scale
+        light = {g: group_scale(g) for g in groups}
         tap = BR['glandTap']['productionSpeedMult'] if s.tapped else 1.0
         roles = {g: [role for a in g.asm if (role := s.pick_role(a, c, ph))] if not idle else [] for g in groups}
         drills, assemblers, tallow, work = s.plan_work(groups, light, idle, tap, roles)
         held = 0.0
-        if hold and any(w < 1 for w in light.values()):
+        if any(w < 1 for w in light.values()):
             full = s.plan_work(groups, dict.fromkeys(groups, 1.0), idle, tap, roles)[3]
             held = sum(max(0.0, v - work[key]) for key, v in full.items())
 
         lamps = sum(rt.lamps_on(t) for rt in routes if ph != 'day' or rt.dark_zone)
         fuel_at_start = s.stock['tallow']
         recipe_fuel = sum(n*RC[recipe]['in'].get('tallow', 0) for _, recipe, n in assemblers)
-        r, tal, output = s.power_tick(c, st, lamps, work, tallow, recipe_fuel)
-        if hold: s.night['held_sec'] = s.night.get('held_sec', 0.0) + held*r
+        r, tal, output, drill_scale = s.power_tick(c, st, lamps, work, tallow, recipe_fuel, tap)
+        withheld = held*r
+        if hold: s.night['held_sec'] = s.night.get('held_sec', 0.0) + withheld
+        elif day_hold: st['day_held'] = st.get('day_held', 0.0) + withheld
+
+        # A co-located assembler has no machine inlet. It eats this group's plate output
+        # before that output ships, and never pulls Hab stock off a belt that isn't there.
+        made = []
+        for g, recipe, planned_cycles in assemblers:
+            rc = RC[recipe]
+            inlet = 'mixed' if recipe == 'component7' else 'plate'
+            rt = g.connections.get(('machine', inlet))
+            n = planned_cycles*r
+            if rt is None:
+                for i, v in rc['in'].items():
+                    n = min(n, g.products[i]/v)
+                if n <= 0: continue
+                for i, v in rc['in'].items(): g.products[i] -= n*v
+            else:
+                n = min(n, *(s.stock[i]/v for i, v in rc['in'].items()))
+                if n <= 0: continue
+                for i, v in rc['in'].items():
+                    s.stock[i] -= n*v
+                    rt.dispatch(i, n*v)
+            made.append((rt, g, recipe, n))
 
         # Ship each batch on its own belt. Inputs survive this tick's trip before
         # becoming finished products on the return belt in the following tick.
         returns = []
         for g in groups:
             g.working = 0.0
-            for item, n in g.products.items():
+            for item, n in list(g.products.items()):
+                if n <= 1e-12:
+                    del g.products[item]
+                    continue
                 rt = g.connections.get(('hab', item))
                 # No return belt: the batch never reaches Stock. Crediting it here is the
                 # same class of error as paying the quota for cargo the route cannot carry.
@@ -458,16 +502,18 @@ class World:
                 rt.dispatch(item, n)
                 returns.append((rt, item, n))
             g.products.clear()
+        for rt, g, recipe, n in made:
+            g.working += n*RC[recipe]['sec']/tap
 
         batches = []
         extracted = 0.0
         for d, g, recipe, planned_raw in drills:
-            n = planned_raw*r
+            n = planned_raw*drill_scale
             d['left'] -= n
             rt = d['route']
             rt.dispatch(d['res'], n)
             cycles = n/RC[recipe]['in'][d['res']]
-            g.working += n/DRATE + cycles*RC[recipe]['sec']/tap
+            g.working += n/(DRATE*tap) + cycles*RC[recipe]['sec']/tap
             batches.append((rt, g, recipe, cycles))
             extracted += n
         available = sum(q for _, q in tallow)
@@ -478,15 +524,10 @@ class World:
             rt = d['route']
             rt.dispatch('tallow', n)
             inlet.append((rt, n))
-        for g, recipe, planned_cycles in assemblers:
-            rc = RC[recipe]
-            n = min(planned_cycles*r, *(s.stock[i]/v for i, v in rc['in'].items()))
-            rt = g.connections.get(('machine', 'mixed' if recipe == 'component7' else 'plate'))
-            for i, v in rc['in'].items():
-                s.stock[i] -= n*v
-                if rt: rt.dispatch(i, n*v)
-            g.working += n*rc['sec']/tap
-            batches.append((rt, g, recipe, n))
+            rt.group.working += n/(DRATE*tap)
+        # The cap, not the brownout, is what cut the inlet: drills still had tallow and pulled less than their power scale allows.
+        if available > 1e-9 and tal + 1e-6 < available*drill_scale:
+            st['cap_bites'] = st.get('cap_bites', 0) + 1
 
         shipment = s.port_to_hatch(c, t)
         for rt in routes:
@@ -507,7 +548,15 @@ class World:
         plates = 0.0
         out = tal
         for rt, g, recipe, n in batches:
-            cycles = rt.arrived(n) if rt else n
+            cycles = rt.arrived(n) if rt else 0
+            for item, v in RC[recipe]['out'].items():
+                qty = cycles*v
+                g.products[item] += qty
+                out += qty
+                if item == 'plate': plates += qty
+        for rt, g, recipe, n in made:
+            # No inlet belt: the batch was fed on the spot, so nothing is left to arrive.
+            cycles = n if rt is None else rt.arrived(n)
             for item, v in RC[recipe]['out'].items():
                 qty = cycles*v
                 g.products[item] += qty
@@ -521,15 +570,21 @@ class World:
         fab = B['hab']['fabricator']
         for it, fl in fab['floors'].items():
             if s.stock[it] < fl: s.stock[it] += fab['perSec']; st['fab'] = st.get('fab', 0) + fab['perSec']
-        noise = sum(NZ[k]*v*r for (_, k), v in work.items()) + NZ['drill']*tal/DRATE + NZ['tallow_burner']*output/BURN_PU
+        noise = 0.0
+        for (_, k), v in work.items():
+            # Unpowered drills still make noise in proportion to the floor. Other machines are silent without power.
+            factor = drill_scale if k == 'drill' else r
+            noise += NZ[k]*v*factor
+        noise += NZ['drill']*(tal/(DRATE*tap)) + NZ['tallow_burner']*output/BURN_PU
         gain = (ATT['kExtraction']*extracted + ATT['kNoise']*noise)/60
         if ph in ATT['nightGainPhases']: gain *= ATT['nightGainMult']
         dec = 0
         if ph in ATT['decay']['phases']:
             dec = max(ATT['decay']['min'], ATT['decay']['base'] - noise/ATT['decay']['noiseDivisor'])/60
         s.A += gain - dec
-        if ph == 'day': st['seeds_day'] += extracted/GR['woundSeedEveryItems']
-        else: st['seeds_night'] += extracted/GR['woundSeedEveryItems']
+        # Dawn is part of the dark interval (growth.nightPhases), so its extraction ages with the night seeds.
+        if ph in GR['nightPhases']: st['seeds_night'] += extracted/GR['woundSeedEveryItems']
+        else: st['seeds_day'] += extracted/GR['woundSeedEveryItems']
         s.A = max(ATT['baselinePerOrgan']*s.organs, min(100.0, s.A))
         s.last_r = r
 
@@ -783,6 +838,13 @@ class World:
         nxt = REF_COSTS.get(c+1, {}); mult = 1.0 if s.P.get('hatch', 'night') == 'day' else QU['hatch']['nightPayMult']
         return {i: (dl.get(i, 0) + max(0, s.stock[i] - nxt.get({'plate': 'P', 'gear': 'G', 'lime': 'L', 'wire': 'W'}.get(i, '-'), 0))*mult)/v - 1 for i, v in q.items()}
 
+    def retire_hatch_a(s):
+        """Hatch A sinks at Dawn 2. Its route stops carrying power and cargo at the same moment the letter flips."""
+        s.hatch = 'B'
+        for g in s.groups:
+            if g.name == 'hatch_a':
+                for rt in g.routes: rt.active = False
+
     def dawn(s, c):
         N = s.night
         out_night = s.cycle_stats[c]['out'] - N['out_at_start']
@@ -801,10 +863,12 @@ class World:
             if met: s.misses = 0
             else:
                 s.misses += 1; s.A += ATT['instant']['missedQuota']
-                if c <= QU['termination']['appliesCycles'][1] and s.misses >= QU['termination']['consecutiveMisses']: s.terminated = True
+                # Dawn 5 is the last MVP cycle: a missed Quota 5 is the Terminated ending, not a restore.
+                last = QU['termination']['appliesCycles'][1]
+                if c < last and c < CFG['cycles'] and s.misses >= QU['termination']['consecutiveMisses']: s.terminated = True
                 if c > CFG['cycles'] and QU['sandbox']['onMiss'] == 'concern_silent': s.silent = True
             res = {'met': met, 'margin': margin, 'items': item_m}
-        if c == 2: s.hatch = 'B'
+        if c == 2: s.retire_hatch_a()
         # growth workload for this cycle
         st = s.cycle_stats[c]
         dawn_seeds = math.floor(s.A/GR['dawnSeedsPerAttention'])
@@ -814,7 +878,8 @@ class World:
                          'quota': res, 'work': work/DAY, 'eff': st['eff'], 'brown': st['brown'], 'quota_hits': N['quota_hits'],
                          'glimpse': N['glimpse'], 'setpiece': N['setpiece'], 'tallow_drills': s.tallow_drills(), 'burners': s.burners,
                          'stock_tallow': s.stock['tallow'], 'severed_end': sum(len(r.severed) for r in s.all_routes()),
-                         'log': N['log'], 'build': st.get('build', 0)/DAY, 'plates': st['plates'], 'grazed': N.get('grazed', 0), 'held_sec': N.get('held_sec', 0), 'starve': st.get('starve', 0),
+                         'log': N['log'], 'build': st.get('build', 0)/DAY, 'plates': st['plates'], 'grazed': N.get('grazed', 0),
+                         'held_sec': N.get('held_sec', 0) + st.get('day_held', 0), 'starve': st.get('starve', 0), 'cap_bites': st.get('cap_bites', 0),
                          'fab': st.get('fab', 0), 'unattended': N.get('unattended', 0), 'delivered': {k: v for k, v in getattr(s, 'delivered', {}).items() if k != '_c'},
                          'stock': {k: round(v) for k, v in s.stock.items()}, 'quota_items': q, 'A_end': s.A, 'feeders_eaten': sum(f['eaten'] for f in N['feeders'])})
         s.night = None
@@ -830,8 +895,11 @@ def weighted(rng, w):
         if x <= 0: return k
     return items[-1][0]
 
+def inlet_cargo(recipe):
+    return 'mixed' if recipe == 'component7' else 'plate'
+
 def route_problems(groups):
-    """Output that would reach Stock without a belt. Drills need their own route; every finished good needs a return connection (a co-located assembler's output may share the group's single return)."""
+    """Output that would reach Stock without a belt. Drills need their own route; every finished good needs a return connection (a co-located assembler's output may share the group's single return). An assembler needs a machine inlet, or it must sit on the group that produces that input."""
     problems = []
     for g in groups:
         for d in g.drills:
@@ -841,10 +909,19 @@ def route_problems(groups):
         if g.kilns: needed.append('lime')
         for role in dict.fromkeys(g.asm):
             needed += ['gear', 'wire'] if role == 'flex' else [role]
+            recipe = 'component7' if role == 'c7' else role
+            cargo = inlet_cargo(recipe)
+            local = (cargo == 'plate' and g.smelters) or (cargo == 'lime' and g.kilns)
+            if not local and ('machine', cargo) not in getattr(g, 'connections', {}):
+                problems.append(f"{g.name}: assembler has no {cargo} inlet")
         for cargo in needed:
             if ('hab', cargo) not in getattr(g, 'connections', {}):
                 problems.append(f"{g.name}: no {cargo} route ending at hab")
     return problems
+
+def cap_limited(stats):
+    """The Hab tallow cap held inlet back while drills still had tallow in the ground."""
+    return stats.get('cap_bites', 0) > 0
 
 def profile_route_problems():
     """Every shipped profile, with its power groups and extras finished the same way a run finishes them."""
@@ -862,6 +939,8 @@ def _ref_costs():
     w = World('reference', stock={})
     out = {}
     for c in range(1, CFG['cycles']+1):
+        # Dawn 2 retires Hatch A before cycle 3 is planned, so its lamps leave the power budget.
+        if c >= 3: w.retire_hatch_a()
         jobs = World.plan_cycle(w, c); tot = {}
         for j in jobs:
             addc(tot, j.cost); w.finish(j)

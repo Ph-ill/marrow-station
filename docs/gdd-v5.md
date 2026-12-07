@@ -520,52 +520,52 @@ All numbers below are produced by model/sim.py from data/*.json. Tuning values a
 PROFILE NIGHTS (seed 7)  A=Attention at Dusk, loss=items the dark took / output from Day start to Dawn, held=machine-seconds-equivalent the dark held, m=quota margin
 profile       N tier                        A peak      loss%  held  met      m  work brown tallowDr burners
 careful       1 dormant                     0 flicker     0.0     0  yes  +1.25  0.01     0        2       5
-careful       2 dormant     4.973009920634956 feeders     0.0     0  yes  +1.08  0.02     0        3       8
-careful       3 dormant    18.082210317460277 flicker     0.0     0  yes  +1.33  0.06     0        4      13
-careful       4 stirring    43.75396825396864 feeders     0.0     0  yes  +0.96  0.08     0        6      18
-careful       5 restless    64.43976984127049 knocking    0.1     0  yes  +0.55  0.16     0        7      20
+careful       2 dormant     4.973009920634956 feeders     0.0     0  yes  +1.16  0.02     0        3       8
+careful       3 dormant     18.05328174603162 flicker     0.0     0  yes  +1.33  0.05     0        4      13
+careful       4 stirring    43.72503968253998 feeders     0.0     0  yes  +0.96  0.07     0        6      18
+careful       5 restless    62.98804365079367 knocking    0.1   852  yes  +0.55  0.13     0        7      20
 reference     1 dormant                     0 flicker     0.0     0  yes  +1.30  0.01     0        2       5
-reference     2 dormant     4.805937500000027 feeders     0.7     0  yes  +1.09  0.04     0        3       8
-reference     3 dormant    17.700364185286393 flicker     0.8     0  yes  +1.34  0.10     0        4      13
-reference     4 stirring    43.11113555767508 feeders     1.7     0  yes  +1.74  0.22     0        6      17
-reference     5 roused      76.34871482811047 visitor     6.4     0  yes  +1.44  0.31     0        7      19
+reference     2 dormant     4.805937500000027 feeders     0.7     0  yes  +1.17  0.04     0        3       8
+reference     3 dormant     17.69747331227052 flicker     0.8     0  yes  +1.34  0.09     0        4      12
+reference     4 stirring   43.094219883071894 feeders     1.7     0  yes  +1.74  0.17     0        6      17
+reference     5 restless    74.90579535778592 knocking    3.7   853  yes  +1.44  0.34     0        7      19
 greedy        1 dormant                     0 flicker     0.0     0  yes  +1.41  0.01     0        2       4
-greedy        2 dormant     5.722992063492053 feeders     0.7     0  yes  +1.49  0.05     0        4      11
-greedy        3 stirring   29.483990079364975 knocking    5.2  1890  yes  +1.61  0.17     0        6      18
-greedy        4 restless    67.72805630382196 feeders     7.9  1913  yes  +1.71  0.31     0        7      21
-greedy        5 roused                  100.0 visitor     9.4   690  yes  +1.12  0.26   115        8      23
+greedy        2 dormant     5.722992063492053 feeders     0.7     0  yes  +1.52  0.05     0        4      11
+greedy        3 stirring    29.45440674603164 knocking    5.2  1808  yes  +1.57  0.14     0        6      18
+greedy        4 restless    66.57268844667983 feeders     8.1  2762  yes  +1.71  0.24     0        7      21
+greedy        5 roused                  100.0 visitor     9.6  1825  yes  +1.12  0.28   115        8      23
 hide_inside   1 dormant                     0 flicker     0.0     0  yes  +1.30  0.01     0        2       5
-hide_inside   2 dormant     19.80593750000013 feeders     1.6     0  yes  +1.09  0.11     0        3       8
-hide_inside   3 stirring    47.46478459974543 knocking    3.0    74  yes  +1.25  0.24     0        4      13
-hide_inside   4 roused      87.31145540473352 visitor    11.5    90   NO  +1.50  0.26     0        6      17
-hide_inside   5 roused                  100.0 knocking    7.0   220  yes  +0.98  0.27     0        7      19
+hide_inside   2 dormant     19.80593750000013 feeders     1.6     0  yes  +1.17  0.09     0        3       8
+hide_inside   3 stirring    47.46189372672955 knocking    3.0    74  yes  +1.25  0.19     0        4      12
+hide_inside   4 roused      86.20187603965465 visitor    11.8   713   NO  +1.50  0.29     0        6      17
+hide_inside   5 roused                  100.0 knocking    7.2   884  yes  +0.97  0.30     0        7      19
 day_ref       1 dormant                     0 flicker     0.0     0  yes  +0.00  0.01     0        2       5
 day_ref       2 dormant     4.616302579365108 feeders     0.7     0  yes  +0.00  0.04     0        3       8
-day_ref       3 dormant     18.04745214824949 flicker     0.8     0  yes  +0.00  0.10     0        4      13
-day_ref       4 stirring   43.501720544447714 feeders     1.7     0  yes  +0.33  0.22     0        6      17
-day_ref       5 roused      76.52711180003556 visitor     6.4     0  yes  +0.14  0.31     0        7      19
+day_ref       3 dormant    18.044561275233615 flicker     0.8     0  yes  +0.00  0.09     0        4      12
+day_ref       4 stirring    43.48362927460643 feeders     1.7     0  yes  +0.34  0.17     0        6      17
+day_ref       5 roused      75.08485386352743 visitor     6.6   853  yes  +0.13  0.34     0        7      19
 day_idle      1 dormant                     0 flicker     0.0     0  yes  +0.00  0.01     0        2       5
 day_idle      2 dormant     4.766943452380987 feeders     0.0     0  yes  +0.00  0.02     0        3       8
-day_idle      3 dormant     18.40650099206346 flicker     0.0     0  yes  +0.00  0.06     0        4      13
-day_idle      4 stirring   44.115877976190866 feeders     0.0     0  yes  +0.33  0.08     0        6      18
-day_idle      5 restless    64.71328670634972 knocking    0.1     0   NO  -0.07  0.19     0        7      20
-sandbox       6 roused                  100.0 knocking    6.3    76  yes  +2.21  0.39     0        7      19
-sandbox       7 roused                  100.0 visitor     7.2    72  yes  +2.61  0.34   206        7      19
-sandbox       8 roused                  100.0 knocking    6.3    41  yes  +2.82  0.41   225        7      19
-sandbox       9 roused                  100.0 visitor     7.1    41  yes  +3.10  0.41   225        7      19
-sandbox      10 roused                  100.0 knocking    6.3     0  yes  +3.31  0.37     0        7      19
-sated_farmer Dusk A by night [0, 5, 18, 43, 76], Sated nights none, margins [1.3, 1.09, 1.34, 1.74, 1.44]
-tapped       Dusk A by night [0, 5, 32, 57, 95], Sated nights none, margins [1.3, 1.09, 1.64, 2.51, 2.66]
+day_idle      3 dormant    18.377572420634888 flicker     0.0     0  yes  +0.00  0.05     0        4      13
+day_idle      4 stirring   44.086949404762294 feeders     0.0     0  yes  +0.33  0.07     0        6      18
+day_idle      5 restless    63.26156051587307 knocking    0.1   852   NO  -0.07  0.15     0        7      20
+sandbox       6 roused                  100.0 visitor     6.5  1010  yes  +2.21  0.37     0        7      19
+sandbox       7 roused                  100.0 knocking    6.5   974  yes  +2.61  0.38   225        7      19
+sandbox       8 roused                  100.0 visitor     7.2  1011  yes  +2.83  0.45   206        7      19
+sandbox       9 roused                  100.0 knocking    6.6  1096  yes  +3.10  0.49   177        7      19
+sandbox      10 roused                  100.0 visitor     6.6  1007  yes  +3.30  0.38   210        7      19
+sated_farmer Dusk A by night [0, 5, 18, 43, 75], Sated nights none, margins [1.3, 1.17, 1.34, 1.74, 1.44]
+tapped       Dusk A by night [0, 5, 34, 61, 100], Sated nights none, margins [1.3, 1.17, 2.0, 2.51, 2.66]
 m for night deliverers = (quota credit delivered + free Stock at the night rate) / quota - 1; for day_ref and day_idle the Stock is read when the Day closes and counts at 1x.
 HATCH (data/quotas.json): open day/dusk/night; items delivered in dusk/night count x1.5 toward the quota; 5.5 items/s.
   profiles: careful, reference, greedy, hide_inside, sated_farmer, tapped, sandbox deliver at Dusk/Night; day_ref and day_idle deliver in the Day only (day_idle also idles night production like careful).
 
 EFFECTIVE PRODUCTION SECONDS PER CYCLE (reference, seed 7; plates made / nameplate plate rate)
-  C1 508s  C2 600s  C3 600s  C4 572s  C5 563s   (cycle length 600s, Day 330s)
+  C1 508s  C2 600s  C3 600s  C4 573s  C5 565s   (cycle length 600s, Day 330s)
 QUOTAS USED (data/quotas.json): Q1 290 plate; Q2 510 plate, 80 lime; Q3 390 gear, 220 lime; Q4 390 gear, 830 wire; Q5 150 c7
 STARTING STOCK (derived): plate 272, gear 22, wire 72, lime 46, tallow 60
 GROWTH: expected prune-seconds per seed (day seed found by patrol / night seed found next morning)
-  A0: 1.2/5.8  A25: 1.2/7.1  A50: 1.3/9.0  A75: 1.3/10.6  A100: 1.4/10.8
+  A0: 1.2/6.0  A25: 1.2/6.2  A50: 1.3/7.3  A75: 1.3/8.2  A100: 1.4/12.1
 
 NIGHT 3 EVENT LOG, greedy, seed 7 (t = seconds into Night)
   Dusk Attention 29.5 (stirring), Tension Points 9, peak knocking
@@ -575,7 +575,7 @@ NIGHT 3 EVENT LOG, greedy, seed 7 (t = seconds into Night)
    120s  flicker on x_ribs4.1
    140s  flicker on power_c1.ta_2
    140s  player repairs a lamp on core_fe.2
-  night totals: grazed 245, feeders 14, held 1890.0s, Attention at Dawn 51.3, quota met True (margin +1.61)
+  night totals: grazed 245, feeders 14, held 1807.7s, Attention at Dawn 51.3, quota met True (margin +1.57)
 
 INVARIANTS (each must hold on every seed)
   I1   PASS  careful, reference and greedy meet every quota inside their margin bands (slack bands x the night premium)
