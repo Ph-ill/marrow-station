@@ -8,6 +8,12 @@ import Darwin
 /// How the spike is opened. The walk HUD sets the callback. CI sets the env var and passes `visionSpike`
 /// (no leading dash, so `simctl` does not treat it as its own flag).
 enum SpikeLaunch {
+    static let runToken: String = {
+        let prefix = "autoBenchRun="
+        return ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix(prefix) }).map {
+            String($0.dropFirst(prefix.count))
+        } ?? ProcessInfo.processInfo.environment["MARROW_AUTOBENCH_RUN"] ?? UUID().uuidString
+    }()
     static var autoBench: Bool {
         ProcessInfo.processInfo.environment["MARROW_AUTOBENCH"] == "1"
             || ProcessInfo.processInfo.arguments.contains("autoBench")
@@ -178,6 +184,12 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
         }
         scene.adopt(viewSize: sceneSize, drawableSize: view.drawableSize)
 
+        let config = "\(sceneSize.width)x\(sceneSize.height):\(view.drawableSize.width)x\(view.drawableSize.height):\(scene.spriteCount):\(VisionSpikeScene.layerCount):\(scene.autoRotate)"
+        if measurements.configure(config) {
+            // Restart from OFF, including if a resize occurred between completed modes.
+            if bench != nil { bench = VisionAutoBench(); setBenchmarkMode(.off) }
+            else { setBenchmarkMode(scene.mode) }
+        }
         let now = CACurrentMediaTime()
         renderer.update(atTime: now)
         let encoded = CACurrentMediaTime()
@@ -185,17 +197,17 @@ final class VisionSpikeHost: UIView, MTKViewDelegate {
                         commandBuffer: commandBuffer, renderPassDescriptor: descriptor)
         let frameCPU = (CACurrentMediaTime() - encoded) * 1000
         cpuSeconds += frameCPU / 1000
-        bench?.recordCPU(frameCPU, field: scene.losMilliseconds, fill: scene.uploadMilliseconds)
 
         let epoch = measurements.epoch
         let warmedUp = modeFrames >= 90
         let frameID = drawn
-        let measuring = bench?.measuring == true
+        let admitted = bench?.admit(frameID) == true
+        if admitted { bench?.recordCPU(frameCPU, field: scene.losMilliseconds, fill: scene.uploadMilliseconds) }
         commandBuffer.addCompletedHandler { [weak self] buffer in
             let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
             DispatchQueue.main.async {
-                if let self, self.measurements.epoch == epoch, measuring {
-                    self.bench?.recordGPU(ms, succeeded: buffer.status == .completed)
+                if let self, self.measurements.epoch == epoch, admitted {
+                    self.bench?.recordGPU(id: frameID, ms, succeeded: buffer.status == .completed)
                 }
                 self?.measurements.record(id: frameID, epoch: epoch, time: CACurrentMediaTime(),
                                           milliseconds: ms, succeeded: buffer.status == .completed, warmedUp: warmedUp)

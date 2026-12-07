@@ -47,7 +47,17 @@ public struct VisionMeasurements {
     public private(set) var baseline: Double?
     private var outcomes: [(id: Int, time: Double, ms: Double?)] = []
     public private(set) var failedBuffers = 0
+    private var configuration: String?
     public init() {}
+    /// Called before admitting a frame. Both active measurements and OFF belong to this config.
+    @discardableResult
+    public mutating func configure(_ value: String) -> Bool {
+        guard configuration != value else { return false }
+        configuration = value
+        reset(mode: mode)
+        baseline = nil
+        return true
+    }
     public mutating func reset(mode: VisionSpikeMode = .shader, at now: Double? = nil) {
         if self.mode == .off, let now { baseline = average(at: now) }
         self.mode = mode

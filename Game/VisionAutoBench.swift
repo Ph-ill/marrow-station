@@ -3,10 +3,15 @@ import Foundation
 import MarrowSim
 import QuartzCore
 import UIKit
+import os
 
 /// Driven by the render loop; no timers or user interaction are required.
 final class VisionAutoBench {
     enum Action { case none, measure, mode(VisionSpikeMode), done }
+    static let logger = Logger(subsystem: "io.github.phill.marrowstation", category: "AutoBench")
+    let runToken = SpikeLaunch.runToken
+    private var drain = VisionBenchDrain()
+    private var draining = false
     private let order: [VisionSpikeMode] = [.off, .shader, .fallback]
     private let fast = ProcessInfo.processInfo.environment["MARROW_AUTOBENCH_FAST"] == "1"
     private var index = 0
@@ -28,32 +33,52 @@ final class VisionAutoBench {
         self.fill.append(fill)
     }
 
-    func recordGPU(_ value: Double, succeeded: Bool) {
-        guard measuring else { return }
+    func admit(_ id: Int) -> Bool {
+        measuring && drain.admit(id)
+    }
+
+    private func log(_ message: String) {
+        let line = "AUTOBENCH \(message) run=\(runToken) build=\(Self.buildSHA)"
+        Self.logger.notice("\(line, privacy: .public)")
+        // simctl --stderr also captures the same public message for CI.
+        NSLog("%@", line)
+    }
+
+    func recordGPU(id: Int, _ value: Double, succeeded: Bool) {
+        guard drain.complete(id) else { return }
         if !succeeded { failures += 1 }
         if succeeded && value.isFinite && value > 0 { gpu.append(value) }
         else { fresh = false }
     }
 
     func advance(at now: Double, warmedUp: Bool, fps: Double, gpu: Double?) -> Action {
-        if !measuring {
+        if !measuring && !draining {
             // Keep the 90-frame warmup gate, then allow fresh samples to arrive, capped at five seconds.
             guard (warmedUp && gpu != nil) || now - started >= (fast ? 1 : 5) else { return .none }
             measuring = true
             started = now
             return .measure
         }
-        self.fps.append(fps)
-        fresh = fresh && gpu != nil
-        guard now - started >= (fast ? 1 : 10) else { return .none }
+        if !draining {
+            self.fps.append(fps)
+            fresh = fresh && gpu != nil
+            guard now - started >= (fast ? 1 : 10) else { return .none }
+            measuring = false
+            draining = true
+            drain.close(at: now)
+        }
+        guard drain.ready(at: now) else { return .none }
+        fresh = fresh && !drain.timedOut
         let mode = order[index]
         let summary = VisionBenchSummary(fps: self.fps, gpu: self.gpu, cpu: cpu, field: field, fill: fill,
                                          failedBuffers: failures, fresh: fresh)
         results[mode.rawValue] = summary
         let encoded = (try? JSONEncoder().encode(summary)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-        NSLog("AUTOBENCH %@ %@", mode.rawValue, encoded)
+        log("\(mode.rawValue) \(encoded)")
         index += 1
         measuring = false
+        draining = false
+        drain = VisionBenchDrain()
         if index == order.count { return .done }
         self.fps = []; self.gpu = []; cpu = []; field = []; fill = []
         failures = 0
@@ -62,8 +87,15 @@ final class VisionAutoBench {
         return .mode(order[index])
     }
 
+    static var buildSHA: String {
+        Bundle.main.url(forResource: "build-git-sha", withExtension: "txt").flatMap {
+            try? String(contentsOf: $0, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        } ?? "unknown"
+    }
+
     func save() {
         struct Report: Encodable {
+            let run_token: String
             let device_model: String
             let ios_version: String
             let build_git_sha: String
@@ -97,12 +129,8 @@ final class VisionAutoBench {
                 String(cString: $0)
             }
         }
-        let bundle = Bundle.main
-        let sha = bundle.url(forResource: "build-git-sha", withExtension: "txt").flatMap {
-            try? String(contentsOf: $0, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        let report = Report(device_model: model, ios_version: UIDevice.current.systemVersion,
-                            build_git_sha: sha?.isEmpty == false ? sha! : (bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown"),
+        let report = Report(run_token: runToken, device_model: model, ios_version: UIDevice.current.systemVersion,
+                            build_git_sha: Self.buildSHA,
                             modes: results, shader_delta_ms: delta("SHADER"), fallback_delta_ms: delta("FALLBACK"),
                             verdict: verdict, reason: "SHADER: \(shader.text); FALLBACK: \(fallback.text)")
         do {
@@ -124,10 +152,10 @@ final class VisionAutoBench {
             let data = try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])
             try data.write(to: path, options: .atomic)
             try data.write(to: directory.appendingPathComponent("autobench-latest.json"), options: .atomic)
-            NSLog("AUTOBENCH SUMMARY %@ %@", verdict, report.reason)
-            NSLog("AUTOBENCH DONE %@", path.path)
+            log("SUMMARY \(verdict) \(report.reason)")
+            log("DONE \(path.path)")
         } catch {
-            NSLog("AUTOBENCH ERROR %@", String(describing: error))
+            log("ERROR \(error)")
         }
     }
 }
