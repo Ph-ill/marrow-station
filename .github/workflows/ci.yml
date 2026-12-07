@@ -172,6 +172,23 @@ jobs:
           echo "### Frame pacing" >> "$GITHUB_STEP_SUMMARY"
           grep "frame pacing post-warmup:" "$log" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: WALK to spike to WALK at 60x
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices booted -j | python3 -c '
+          import json, sys
+          print(next(d["udid"] for ds in json.load(sys.stdin)["devices"].values()
+                     for d in ds if d["state"] == "Booted"))')
+          xcrun simctl terminate "$udid" io.github.phill.marrowstation || true
+          log="$RUNNER_TEMP/walk-roundtrip.log"
+          xcrun simctl launch --stderr="$log" "$udid" io.github.phill.marrowstation walkRoundTrip
+          for _ in $(seq 1 30); do
+            if grep -q "walk round trip PASS:" "$log"; then break; fi
+            sleep 1
+          done
+          cat "$log"
+          grep -q "walk round trip PASS: 60x, zero detached ticks, released input" "$log"
+
       - name: Upload simulator screenshot
         if: always()
         uses: actions/upload-artifact@v7

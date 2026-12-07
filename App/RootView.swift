@@ -21,6 +21,7 @@ struct PlayRoot: View {
     let scene: GameScene
     let palette: Palette
     @State private var showSpike = SpikeLaunch.requested
+    @State private var startedRoundTrip = false
 
     var body: some View {
         Group {
@@ -33,6 +34,14 @@ struct PlayRoot: View {
         }
         .onAppear {
             scene.readout.onSpikeRequested = { showSpike = true }
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("walkRoundTrip"), !startedRoundTrip {
+                startedRoundTrip = true
+                scene.readout.timeScale = 60
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { showSpike = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { showSpike = false }
+            }
+            #endif
         }
     }
 }
@@ -92,6 +101,10 @@ private struct StableSpriteHost: UIViewRepresentable {
         view.ignoresSiblingOrder = true
         view.presentScene(scene)
         return view
+    }
+
+    static func dismantleUIView(_ view: SKView, coordinator: ()) {
+        view.presentScene(nil)
     }
 
     func updateUIView(_ view: SKView, context: Context) {

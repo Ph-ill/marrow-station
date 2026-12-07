@@ -17,6 +17,8 @@ final class VisionFieldTests: XCTestCase {
         field.setBlocked(true, x: 0, y: 1)
         XCTAssertFalse(field.hasLineOfSight(fromX: 0, fromY: 0, toX: 1, toY: 1))
 
+        XCTAssertFalse(field.hasLineOfSight(fromX: 1, fromY: 1, toX: 0, toY: 0))
+
         var grazed = VisionField(width: 4, height: 4)
         grazed.setBlocked(true, x: 1, y: 0)
         XCTAssertTrue(grazed.hasLineOfSight(fromX: 0, fromY: 0, toX: 1, toY: 1), "one corner may be grazed")

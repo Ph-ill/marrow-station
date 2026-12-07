@@ -18,6 +18,10 @@ final class GameScene: SKScene {
     private let facingNode: SKSpriteNode
     private let stick: FloatingStick
 
+    #if DEBUG
+    private var attachments = 0
+    private var reattachedTick: UInt64?
+    #endif
     private var frameClock = FrameClock()
     private var attachedAt: TimeInterval?
     /// Last sim second written to the smoke-test log. Stays 0 until the scene has run five seconds.
@@ -81,6 +85,12 @@ final class GameScene: SKScene {
     }
 
     override func didMove(to view: SKView) {
+        #if DEBUG
+        attachments += 1
+        if attachments > 1, ProcessInfo.processInfo.arguments.contains("walkRoundTrip") {
+            reattachedTick = sim.tick
+        }
+        #endif
         frameClock.reset()
         stepper = FixedStepper()
         attachedAt = nil
@@ -128,6 +138,15 @@ final class GameScene: SKScene {
             pendingCommands.removeAll()
         }
 
+        #if DEBUG
+        if let before = reattachedTick {
+            precondition(readout.timeScale == 60 && frameTime == 0 && sim.tick == before,
+                         "returning to WALK advanced detached time")
+            precondition(stick.vector == .zero && sentWalk == .zero, "returning to WALK retained input")
+            reattachedTick = nil
+            logLine("walk round trip PASS: 60x, zero detached ticks, released input")
+        }
+        #endif
         let t = stepper.interpolation
         let from = sim.previousPlayer, to = sim.player
         playerNode.position = scenePoint(TilePosition(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t))
