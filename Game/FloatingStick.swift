@@ -4,7 +4,7 @@ import UIKit
 /// The walk-mode left-thumb stick (§11.2): a drag that starts in the stick zone spawns it under the thumb.
 /// Nodes live under the camera so the stick stays fixed on screen while the world scrolls.
 final class FloatingStick {
-    let radius: CGFloat = 48
+    static let radius: CGFloat = 48
     let deadZone: CGFloat = 0.12
 
     private(set) weak var touch: UITouch?
@@ -16,7 +16,7 @@ final class FloatingStick {
     private var origin = CGPoint.zero
 
     init(palette: Palette) {
-        base = SKShapeNode(circleOfRadius: radius)
+        base = SKShapeNode(circleOfRadius: Self.radius)
         base.fillColor = palette.color("steel", alpha: 0.25)
         base.strokeColor = palette.color("steel_hi", alpha: 0.6)
         base.lineWidth = 2
@@ -47,14 +47,14 @@ final class FloatingStick {
     func move(in view: SKView) {
         guard let touch else { return }
         let p = touch.location(in: view)
-        var dx = (p.x - origin.x) / radius
-        var dy = (p.y - origin.y) / radius
+        var dx = (p.x - origin.x) / Self.radius
+        var dy = (p.y - origin.y) / Self.radius
         let length = (dx * dx + dy * dy).squareRoot()
         if length > 1 {
             dx /= length
             dy /= length
         }
-        knob.position = CGPoint(x: dx * radius, y: -dy * radius)
+        knob.position = CGPoint(x: dx * Self.radius, y: -dy * Self.radius)
         vector = length < deadZone ? .zero : CGVector(dx: dx, dy: dy)
     }
 
