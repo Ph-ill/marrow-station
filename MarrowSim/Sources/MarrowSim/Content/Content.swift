@@ -8,6 +8,7 @@ public struct Content: Sendable {
     ]
 
     public let buildings: BuildingsFile
+    public let factory: FactoryContent
     public let events: EventsFile
     public let map: MapFile
     public let quotas: QuotasFile
@@ -47,6 +48,24 @@ public struct Content: Sendable {
         }
 
         let buildings = decode(BuildingsFile.self, "buildings.json")
+        // Package-supplied geometry and the item catalog complement the shipped data files.
+        // In-memory callers can override the resource to validate edited content.
+        var factoryFiles = files
+        if factoryFiles["FactoryContent.json"] == nil,
+           let url = Bundle.module.url(forResource: "FactoryContent", withExtension: "json") {
+            factoryFiles["FactoryContent.json"] = try? Data(contentsOf: url)
+        }
+        let factory: FactoryContent?
+        if let data = factoryFiles["FactoryContent.json"] {
+            do { factory = try decoder.decode(FactoryContent.self, from: data) }
+            catch {
+                issues.append(.decoding(file: "FactoryContent.json", error: error))
+                factory = nil
+            }
+        } else {
+            issues.append(ContentIssue(file: "FactoryContent.json", path: "", message: "package resource is missing"))
+            factory = nil
+        }
         let events = decode(EventsFile.self, "events.json")
         let map = decode(MapFile.self, "map.json")
         let quotas = decode(QuotasFile.self, "quotas.json")
@@ -56,12 +75,12 @@ public struct Content: Sendable {
         let text = decode(TextFile.self, "text.json")
         let ui = decode(UIFile.self, "ui.json")
 
-        guard let buildings, let events, let map, let quotas, let schema,
+        guard let buildings, let factory, let events, let map, let quotas, let schema,
               let simProfiles, let tech, let text, let ui else {
             throw ContentError(issues: issues)
         }
 
-        let content = Content(buildings: buildings, events: events, map: map, quotas: quotas, schema: schema,
+        let content = Content(buildings: buildings, factory: factory, events: events, map: map, quotas: quotas, schema: schema,
                               simProfiles: simProfiles, tech: tech, text: text, ui: ui)
         var validator = ContentValidator()
         content.validate(into: &validator)
@@ -97,6 +116,8 @@ extension Content {
     // A Swift-side subset of model/schema_check.py, plus the invariants the game code relies on.
     func validate(into v: inout ContentValidator) {
         let enums = schema
+
+        validateFactory(into: &v)
 
         // events.json: the cycle
         let phases = events.cycle.phases
