@@ -1,7 +1,10 @@
+[[buildings.buildings#belt.itemsPerTile]] = 2
+[[buildings.buildings#belt.speedTilesPerSec]] = 2
 [[buildings.buildings#burner_ring.buffer]] = 10
 [[buildings.buildings#drill.unpowered.speedMult]] = 0.25
 [[buildings.buildings#floodlight.beamDeg]] = 90
 [[buildings.buildings#hab.fabricator.floors]] = {"plate": 18, "gear": 6, "lime": 4, "wire": 4}
+[[buildings.buildings#hab.portRate]] = 4
 [[buildings.buildings#hab.tallowCap]] = 200
 [[buildings.buildings#lamp.repair]] = {"W": 1, "sec": 2}
 [[buildings.buildings#remittance_hatch.accepts]] = "current_quota_until_met"
@@ -58,7 +61,7 @@
 [[events.growth.dawnSeedsPerAttention]] = 25
 [[events.growth.lightMult]] = {"dark": 2.0, "dim": 1.0, "lit": 0.25}
 [[events.growth.nightMult]] = 1.5
-[[events.growth.p0]] = 0.001
+[[events.growth.p0]] = 0.0007
 [[events.growth.pruneSec]] = {"fuzz": 0.5, "vein": 1.5, "mass": 4}
 [[events.growth.stageSec]] = {"fuzzToVein": 45, "veinToMass": 90}
 [[events.growth.woundSeedEveryItems]] = 1200
@@ -80,7 +83,7 @@
 [[quotas.hatch.nightPayMult]] = 1.5
 [[quotas.hatch.nightPayPhases]] = ["dusk", "night"]
 [[quotas.hatch.openPhases]] = ["day", "dusk", "night"]
-[[quotas.quotas]] = [{"cycle": 1, "items": {"plate": 290}, "scrip": 10, "hatch": "A", "note": "text.quota.1"}, {"cycle": 2, "items": {"plate": 510, "lime": 80}, "scrip": 15, "hatch": "A", "note": "text.quota.2"}, {"cycle": 3, "items": {"gear": 390, "lime": 220}, "scrip": 20, "hatch": "B", "note": "text.quota.3"}, {"cycle": 4, "items": {"gear": 380, "wire": 1120}, "scrip": 25, "hatch": "B", "note": "text.quota.4"}, {"cycle": 5, "items": {"c7": 150}, "scrip": 40, "hatch": "B", "note": "text.quota.5"}]
+[[quotas.quotas]] = [{"cycle": 1, "items": {"plate": 290}, "scrip": 10, "hatch": "A", "note": "text.quota.1"}, {"cycle": 2, "items": {"plate": 510, "lime": 80}, "scrip": 15, "hatch": "A", "note": "text.quota.2"}, {"cycle": 3, "items": {"gear": 390, "lime": 220}, "scrip": 20, "hatch": "B", "note": "text.quota.3"}, {"cycle": 4, "items": {"gear": 390, "wire": 830}, "scrip": 25, "hatch": "B", "note": "text.quota.4"}, {"cycle": 5, "items": {"c7": 150}, "scrip": 40, "hatch": "B", "note": "text.quota.5"}]
 [[quotas.quotas#3.hatch]] = "B"
 [[quotas.sandbox]] = {"basedOn": 5, "growthPerCycle": 0.1, "capMult": 1.5, "onMiss": "concern_silent"}
 [[schema.enums.targetRule]] = ["none", "edge_lamp_max_darkness", "dark_cargo_run", "outermost_lamp_max_work", "player", "cone_tip", "hab"]

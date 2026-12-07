@@ -33,8 +33,8 @@
   {
    "cycle": 4,
    "items": {
-    "gear": 380,
-    "wire": 1120
+    "gear": 390,
+    "wire": 830
    },
    "scrip": 25,
    "hatch": "B",
@@ -80,6 +80,6 @@
   ],
   "nightPayMult": 1.5,
   "itemsPerSec": 5.5,
-  "note": "The Remittance Hatch takes quota deliveries all Day, Dusk and Night. Items delivered in Dusk or Night count 1.5x toward the quota, so night delivery is the efficient way to meet it; a Day-only deliverer needs half again as many items and gets no premium. The Scrip pays on the quota, not per item. Dawn is closed while the Hatch resolves. Throughput is 5.5 items/s, so a big night delivery (Quota 4) takes about three minutes of the Dusk-Night window and the quota line stays exposed."
+  "note": "The Remittance Hatch takes quota deliveries all Day, Dusk and Night. Items delivered in Dusk or Night count 1.5x toward the quota, so night delivery is the efficient way to meet it; a Day-only deliverer needs half again as many items and gets no premium. The Scrip pays on the quota, not per item. Dawn is closed while the Hatch resolves. The Hatch accepts 5.5 items/s. A single 4 items/s Port and belt limit the reference line, keeping it exposed for most of the Dusk-Night window on Quota 4."
  }
 }

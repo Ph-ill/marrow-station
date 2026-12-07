@@ -61,7 +61,7 @@ This is grounded in the harness's Night 3 event log for the greedy profile, seed
 
 **Day 3, the last minute.** Your second ferrite bank in the Shallows came online at noon. It's the extra one the reference build doesn't have, and you only had lamps for half its cluster. Six tallow drills now feed the Hab, and 18 burners chug behind it. The Hatch has already moved to the Deep rim, and its line runs the length of the dark. The heartbeat in your headphones is faster than yesterday's. The Concern's teletype clatters: `THE REMITTANCE HATCH IS OPEN. PLEASE KEEP THE LINE MOVING.`
 
-**Dusk.** The siren sounds. The Hatch has been open all day, but you held Quota 3 back: anything sent from now counts at the night rate, so the line starts moving. A at Dusk is 31 (Stirring). The Director has 10 TP and has already drawn tonight's peak from the Stirring weights: Knocking. You don't know that. You do know the dark south half of the new bank has already gone quiet: the dark is **holding** the machines that have no light (§8.7), and their hum just stops. The status in the info panel is honest: `Held`.
+**Dusk.** The siren sounds. The Hatch has been open all day, but you held Quota 3 back: anything sent from now counts at the night rate, so the line starts moving. A at Dusk is 29.5 (Stirring). The Director has 9 TP and has already drawn tonight's peak from the Stirring weights: Knocking. You don't know that. You do know the dark south half of the new bank has already gone quiet: the dark is **holding** the machines that have no light (§8.7), and their hum just stops. The status in the info panel is honest: `Held`.
 
 **0–30 s.** Quiet. The belts tick. Somewhere north-west, a wet sound on the far side of the Fat Fields.
 
@@ -71,13 +71,13 @@ This is grounded in the harness's Night 3 event log for the greedy profile, seed
 
 **Throughout.** Every unlit tile of every moving belt is **grazing**: a slow, constant loss, scaled by Tier. Nothing announces it. You'll see the total at Dawn.
 
-**105 s.** Silence first: the ambient bed ducks. Then three knocks, slow and close, from the south: `[three knocks: S]`. **Knocking** has picked the busiest thing it can reach, your new cluster in the Shallows, and gives you [[events.events#knocking.telegraph.sec]] seconds of telegraph before it Severs the outermost lamp. You're near the Hab. You run.
+**105 s.** Silence first: the ambient bed ducks. Then three knocks, slow and close, from the south: `[three knocks: S]`. **Knocking** has picked the busiest thing it can reach, the core smelters’ plate return, and gives you [[events.events#knocking.telegraph.sec]] seconds of telegraph before it Severs the outermost lamp. You're near the Hab. You run.
 
 **125 s.** The lamp goes out while you're still on the way. Now that route has a Severed lamp, and the next one will follow on the cascade timer ([[events.lampCascade.everySec]] s). You get there and kneel at the lamp ([[buildings.buildings#lamp.repair]]), your back to the dark.
 
-**140 s.** The lamp comes back. At the same moment, the clicking starts again in the west: Feeders back on the tallow line. You have more lines than lamps, and the dark can always find the one you didn't light.
+**140 s.** You repair the plate-line lamp. Another lamp flickers on the tallow line.
 
-**Dawn.** The Night Ledger: 248 items grazed, 30 eaten by Feeders, and machines Held all 180 seconds. The quota was met with a fat margin (+1.60, counted at the night rate), and Attention is now 54: tonight's work pushed you from Stirring to Restless. Tomorrow's peak will be drawn from the Restless weights. In the harness, the greedy player reaches Roused by Dusk 5, burns through every tallow spot, and finishes the last quota with a *smaller* margin than the reference player (Appendix A: I2, I3).
+**Dawn.** The Night Ledger: 245 items grazed, 14 eaten by Feeders, and 1,890 machine-seconds Held. The quota was met with a fat margin (+1.61, counted at the night rate), and Attention is now 51: tonight's work pushed you from Stirring to Restless. Tomorrow's peak will be drawn from the Restless weights. In the harness, the greedy player reaches Roused by Dusk 5, burns through every tallow spot, and finishes the last quota with a *smaller* margin than the reference player (Appendix A: I2, I3).
 
 What the night was *not*: a fight. Nothing chased you. Every loss came from light you chose not to pay for.
 
@@ -128,7 +128,7 @@ v3 let a player wait out every night Inside at no cost. v4 removed that option w
 
 The Visitor also stops leaving when you go Inside. It stands at the edge of the Hab's light and snuffs the lamps doing the most work (§8.6).
 
-**Can you deliver only by day?** Yes, and it's survivable but thin. A Day-only deliverer meets every quota, but never with room to spare, because it earns no premium and has to build before it delivers (I16). The night is still clearly worth working (I15). And the pure turtle, which delivers by day and also idles production at night, misses a quota (I17). The Hatch's throughput ([[quotas.hatch.itemsPerSec]] items/s) is set so a big night delivery still takes most of the Dusk-to-Night window, so the quota line stays exposed (I7).
+**Can you deliver only by day?** Yes, and it's survivable but thin. A Day-only deliverer meets every quota, but never with room to spare, because it earns no premium and has to build before it delivers (I16). The night is still clearly worth working (I15). And the pure turtle, which delivers by day and also idles production at night, misses a quota (I17). The reference build’s single Port and belt keep a big night delivery moving for most of the Dusk-to-Night window, so the quota line stays exposed (I7).
 
 ---
 ## 6. Greed and horror
@@ -175,7 +175,7 @@ Checked by `model/run_all.py` on every seed; bands and thresholds live in `data/
 
 **Profiles** (`data/sim_profiles.json`, each with a `note`): careful (lights everything, stops production at Stirring+ nights), reference (`map.json` `referenceBuild`, lamp coverage [[sim_profiles.profiles.reference.lampCoverage]]), greedy (two extra ferrite banks and a kiln, half lit), hide_inside, sated_farmer (unlit dead-end belt), tapped (taps on Day 3), sandbox (10 cycles), and two v5 probes that deliver only in the Day: day_ref (the reference build, production running) and day_idle (the turtle: careful build, production idled at night). Everyone else delivers at Dusk and Night. Defenders repair with [[sim_profiles.sim.defender]].
 
-**Robustness sweep:** `MS_SEEDS=1,2,3,4,5,6,8,9,10,12,13,14 python3 model/run_all.py` (12 extra seeds) scores 17/18. I8 still misses only on seed 13: the hider loses 7.1% of a Roused cycle against the 8% bar (7.2% in v4). The new invariants I15 to I17 hold on all 12. That's a known soft spot (§15.1).
+**Robustness sweep:** `MS_SEEDS=1,2,3,4,5,6,8,9,10,12,13,14 python3 model/run_all.py` (12 extra seeds) passes all 18 invariant and schema checks. The sweep checks Appendix A against the canonical three-seed output.
 
 ### 6.4 Dominant-strategy watchlist
 | Strategy | Why it fails | Guard |
@@ -303,7 +303,7 @@ stateDiagram-v2
 ```
 - Quotas: [[quotas.quotas]]. Hatch B from cycle 3 ([[quotas.quotas#3.hatch]]); Hatch A sinks at Dawn 2. v5 keeps the move to the Deep rim: it makes the quota line a long line through a Dark zone, which is what makes the night premium a real risk and a day delivery a real lamp bill.
 - **Credit:** each delivered item adds 1 credit by day and [[quotas.hatch.nightPayMult]] at Dusk and Night. The quota is in credit. The Scrip pays on the quota, not per item. Items the dark eats off the quota line lose their credit, so night delivery is exposed to Feeders, Knocking and Graze, and day delivery is not. A player may split a quota across both windows.
-- **Throughput:** the Hatch moves [[quotas.hatch.itemsPerSec]] items/s. A night deliverer needs fewer items for the same quota, so the line is busy for about as long as in v4 and stays a target (I7). A Day-only deliverer must also leave Stock for the build queue (it builds first), which is why its margin is thin.
+- **Throughput:** the Hatch accepts [[quotas.hatch.itemsPerSec]] items/s. Its reference supply line is limited by one Hab Port ([[buildings.buildings#hab.portRate]]) and one belt ([[buildings.buildings#belt.speedTilesPerSec]] × [[buildings.buildings#belt.itemsPerTile]]). A night deliverer needs fewer items for the same quota, so the line is busy for about as long as in v4 and stays a target (I7). A Day-only deliverer must also leave Stock for the build queue (it builds first), which is why its margin is thin.
 - The Quota card shows credit so far and, from Dusk, that it is counting at the night rate ([[text.system.hatchPremium]]).
 - **Dawn 5 resolution order** ([[quotas.dawn6Order]]): resolve Quota 5 first, then pick the ending from Quota 5 and the tap. The termination rule never fires at Dawn 5; a missed Quota 5 gives the Terminated ending (M3.5).
 - **Endings:** tapped / untapped / terminated ([[text.endings]]).
@@ -500,7 +500,7 @@ Phill's answers to the six open questions in v4, plus two more settled the same 
 | 6 | Who writes the in-game text? | I draft all of it and Phill approves it before M4 (default kept). | §10, `text.json` |
 | 7 | Camera and art style? | Factorio-style 3/4: a square 32 pt grid, top-down camera, sprites drawn slightly from the front with tall objects overhanging upward and y-sorted. Not isometric. Pixel art. | §10, §11.1, §12.4, M0.4 |
 
-**Why the Hatch change is shaped this way.** v4 forced night work by locking the Hatch to Dusk through Night. With it open all day, the forcing has to come from pay. The premium is [[quotas.hatch.nightPayMult]]: a night deliverer needs a third fewer items, and a Day-only deliverer, who also has to finish building before it delivers, still meets every quota but only thinly. Quota sizes did not change, because they are capped by what a day deliverer can meet (I16). The Hatch's throughput was lowered so night deliveries last about as long as they did in v4 and the quota line is still a target. Only I1's bands changed (§16).
+**Why the Hatch change is shaped this way.** v4 forced night work by locking the Hatch to Dusk through Night. With it open all day, the forcing has to come from pay. The premium is [[quotas.hatch.nightPayMult]]: a night deliverer needs a third fewer items, and a Day-only deliverer, who also has to finish building before it delivers, still meets every quota but only thinly. Quota 4 fits the reference Port and belt during the premium window, including losses, while preserving the thin Day-only margin (I16). The Hatch's throughput was lowered so night deliveries last about as long as they did in v4 and the quota line is still a target. Only I1's bands changed (§16).
 
 ---
 ## 16. Changelog
@@ -514,68 +514,68 @@ Phill's answers to the six open questions in v4, plus two more settled the same 
 
 <!-- APPENDIX-A-BEGIN -->
 ```text
-MARROW STATION v5 HARNESS   data sha1 6c299c8b31d9   seeds [7, 11, 23]
+MARROW STATION v5 HARNESS   data sha1 0bcc8966d4df   seeds [7, 11, 23]
 All numbers below are produced by model/sim.py from data/*.json. Tuning values are hypotheses; the invariants are the contract.
 
 PROFILE NIGHTS (seed 7)  A=Attention at Dusk, loss=items the dark took / output from Day start to Dawn, held=machine-seconds-equivalent the dark held, m=quota margin
-profile       N tier          A peak      loss%  held  met      m  work brown tallowDr burners
-careful       1 dormant     0.0 flicker     0.0     0  yes  +1.27  0.01     0        2       5
-careful       2 dormant     5.5 feeders     0.0     0  yes  +1.16  0.03     0        3       8
-careful       3 dormant    19.5 flicker     0.0     0  yes  +1.33  0.08     0        4      13
-careful       4 stirring   46.4 feeders     0.0     0  yes  +0.63  0.12     0        6      18
-careful       5 restless   68.6 knocking    0.0    35  yes  +0.55  0.19     0        7      20
-reference     1 dormant     0.0 flicker     0.0     0  yes  +1.31  0.01     0        2       5
-reference     2 dormant     5.3 feeders     0.7     0  yes  +1.17  0.03     0        3       8
-reference     3 dormant    19.2 flicker     0.8     0  yes  +1.34  0.08     0        4      13
-reference     4 stirring   45.8 feeders     1.7     0  yes  +1.56  0.19     0        6      17
-reference     5 roused     81.1 visitor     6.0    27  yes  +1.46  0.36     0        7      19
-greedy        1 dormant     0.0 flicker     0.0     0  yes  +1.43  0.01     0        2       4
-greedy        2 dormant     6.3 feeders     0.7     0  yes  +1.54  0.04     0        4      11
-greedy        3 stirring   31.1 knocking    5.4   180  yes  +1.60  0.17     0        6      18
-greedy        4 restless   71.6 feeders     7.1   180  yes  +1.33  0.25    43        7      21
-greedy        5 roused    100.0 visitor     9.1   180  yes  +1.01  0.32   128        8      23
-hide_inside   1 dormant     0.0 flicker     0.0     0  yes  +1.31  0.02     0        2       5
-hide_inside   2 dormant    20.3 feeders     2.2     0  yes  +1.17  0.08     0        3       8
-hide_inside   3 stirring   48.7 knocking    3.3    74  yes  +1.26  0.21     0        4      13
-hide_inside   4 roused     89.5 visitor    12.0    14   NO  +1.03  0.29     0        6      17
-hide_inside   5 roused    100.0 knocking    6.8    74  yes  +1.08  0.35     0        7      19
-day_ref       1 dormant     0.0 flicker     0.0     0  yes  +0.00  0.01     0        2       5
-day_ref       2 dormant     5.1 feeders     0.7     0  yes  +0.00  0.03     0        3       8
-day_ref       3 dormant    19.5 flicker     0.8     0  yes  +0.01  0.08     0        4      13
-day_ref       4 stirring   46.1 feeders     1.9     0  yes  +0.28  0.19     0        6      17
-day_ref       5 roused     81.0 visitor     6.0    27  yes  +0.14  0.36     0        7      19
-day_idle      1 dormant     0.0 flicker     0.0     0  yes  +0.00  0.01     0        2       5
-day_idle      2 dormant     5.2 feeders     0.0     0  yes  +0.00  0.03     0        3       8
-day_idle      3 dormant    19.7 flicker     0.0     0  yes  +0.00  0.08     0        4      13
-day_idle      4 stirring   46.6 feeders     0.0     0  yes  +0.28  0.12     0        6      18
-day_idle      5 restless   68.6 knocking    0.0    35   NO  -0.07  0.19     0        7      20
-sandbox       6 roused    100.0 knocking    6.3    35  yes  +2.24  0.35     0        7      19
-sandbox       7 roused    100.0 visitor     7.0   180  yes  +2.52  0.28   225        7      19
-sandbox       8 roused    100.0 knocking    6.2   180  yes  +2.71  0.35   225        7      19
-sandbox       9 roused    100.0 visitor     7.3   180  yes  +2.90  0.29   225        7      19
-sandbox      10 roused    100.0 knocking    6.4   180  yes  +3.06  0.35   225        7      19
-sated_farmer Dusk A by night [0, 5, 19, 46, 81], Sated nights none, margins [1.31, 1.17, 1.34, 1.56, 1.46]
-tapped       Dusk A by night [0, 5, 34, 61, 100], Sated nights none, margins [1.31, 1.17, 1.62, 1.78, 2.69]
+profile       N tier                        A peak      loss%  held  met      m  work brown tallowDr burners
+careful       1 dormant                     0 flicker     0.0     0  yes  +1.25  0.01     0        2       5
+careful       2 dormant     4.973009920634956 feeders     0.0     0  yes  +1.08  0.02     0        3       8
+careful       3 dormant    18.082210317460277 flicker     0.0     0  yes  +1.33  0.06     0        4      13
+careful       4 stirring    43.75396825396864 feeders     0.0     0  yes  +0.96  0.08     0        6      18
+careful       5 restless    64.43976984127049 knocking    0.1     0  yes  +0.55  0.16     0        7      20
+reference     1 dormant                     0 flicker     0.0     0  yes  +1.30  0.01     0        2       5
+reference     2 dormant     4.805937500000027 feeders     0.7     0  yes  +1.09  0.04     0        3       8
+reference     3 dormant    17.700364185286393 flicker     0.8     0  yes  +1.34  0.10     0        4      13
+reference     4 stirring    43.11113555767508 feeders     1.7     0  yes  +1.74  0.22     0        6      17
+reference     5 roused      76.34871482811047 visitor     6.4     0  yes  +1.44  0.31     0        7      19
+greedy        1 dormant                     0 flicker     0.0     0  yes  +1.41  0.01     0        2       4
+greedy        2 dormant     5.722992063492053 feeders     0.7     0  yes  +1.49  0.05     0        4      11
+greedy        3 stirring   29.483990079364975 knocking    5.2  1890  yes  +1.61  0.17     0        6      18
+greedy        4 restless    67.72805630382196 feeders     7.9  1913  yes  +1.71  0.31     0        7      21
+greedy        5 roused                  100.0 visitor     9.4   690  yes  +1.12  0.26   115        8      23
+hide_inside   1 dormant                     0 flicker     0.0     0  yes  +1.30  0.01     0        2       5
+hide_inside   2 dormant     19.80593750000013 feeders     1.6     0  yes  +1.09  0.11     0        3       8
+hide_inside   3 stirring    47.46478459974543 knocking    3.0    74  yes  +1.25  0.24     0        4      13
+hide_inside   4 roused      87.31145540473352 visitor    11.5    90   NO  +1.50  0.26     0        6      17
+hide_inside   5 roused                  100.0 knocking    7.0   220  yes  +0.98  0.27     0        7      19
+day_ref       1 dormant                     0 flicker     0.0     0  yes  +0.00  0.01     0        2       5
+day_ref       2 dormant     4.616302579365108 feeders     0.7     0  yes  +0.00  0.04     0        3       8
+day_ref       3 dormant     18.04745214824949 flicker     0.8     0  yes  +0.00  0.10     0        4      13
+day_ref       4 stirring   43.501720544447714 feeders     1.7     0  yes  +0.33  0.22     0        6      17
+day_ref       5 roused      76.52711180003556 visitor     6.4     0  yes  +0.14  0.31     0        7      19
+day_idle      1 dormant                     0 flicker     0.0     0  yes  +0.00  0.01     0        2       5
+day_idle      2 dormant     4.766943452380987 feeders     0.0     0  yes  +0.00  0.02     0        3       8
+day_idle      3 dormant     18.40650099206346 flicker     0.0     0  yes  +0.00  0.06     0        4      13
+day_idle      4 stirring   44.115877976190866 feeders     0.0     0  yes  +0.33  0.08     0        6      18
+day_idle      5 restless    64.71328670634972 knocking    0.1     0   NO  -0.07  0.19     0        7      20
+sandbox       6 roused                  100.0 knocking    6.3    76  yes  +2.21  0.39     0        7      19
+sandbox       7 roused                  100.0 visitor     7.2    72  yes  +2.61  0.34   206        7      19
+sandbox       8 roused                  100.0 knocking    6.3    41  yes  +2.82  0.41   225        7      19
+sandbox       9 roused                  100.0 visitor     7.1    41  yes  +3.10  0.41   225        7      19
+sandbox      10 roused                  100.0 knocking    6.3     0  yes  +3.31  0.37     0        7      19
+sated_farmer Dusk A by night [0, 5, 18, 43, 76], Sated nights none, margins [1.3, 1.09, 1.34, 1.74, 1.44]
+tapped       Dusk A by night [0, 5, 32, 57, 95], Sated nights none, margins [1.3, 1.09, 1.64, 2.51, 2.66]
 m for night deliverers = (quota credit delivered + free Stock at the night rate) / quota - 1; for day_ref and day_idle the Stock is read when the Day closes and counts at 1x.
 HATCH (data/quotas.json): open day/dusk/night; items delivered in dusk/night count x1.5 toward the quota; 5.5 items/s.
   profiles: careful, reference, greedy, hide_inside, sated_farmer, tapped, sandbox deliver at Dusk/Night; day_ref and day_idle deliver in the Day only (day_idle also idles night production like careful).
 
 EFFECTIVE PRODUCTION SECONDS PER CYCLE (reference, seed 7; plates made / nameplate plate rate)
-  C1 508s  C2 600s  C3 600s  C4 600s  C5 595s   (cycle length 600s, Day 330s)
-QUOTAS USED (data/quotas.json): Q1 290 plate; Q2 510 plate, 80 lime; Q3 390 gear, 220 lime; Q4 380 gear, 1120 wire; Q5 150 c7
+  C1 508s  C2 600s  C3 600s  C4 572s  C5 563s   (cycle length 600s, Day 330s)
+QUOTAS USED (data/quotas.json): Q1 290 plate; Q2 510 plate, 80 lime; Q3 390 gear, 220 lime; Q4 390 gear, 830 wire; Q5 150 c7
 STARTING STOCK (derived): plate 272, gear 22, wire 72, lime 46, tallow 60
 GROWTH: expected prune-seconds per seed (day seed found by patrol / night seed found next morning)
-  A0: 1.2/7.7  A25: 1.3/10.1  A50: 1.4/13.2  A75: 1.6/15.5  A100: 1.7/18.7
+  A0: 1.2/5.8  A25: 1.2/7.1  A50: 1.3/9.0  A75: 1.3/10.6  A100: 1.4/10.8
 
 NIGHT 3 EVENT LOG, greedy, seed 7 (t = seconds into Night)
-  Dusk Attention 31.1 (stirring), Tension Points 10, peak knocking
+  Dusk Attention 29.5 (stirring), Tension Points 9, peak knocking
     30s  flicker on hatch_b.0
-    50s  feeders on power_c3.ta_5 (tallow, 21 dark tiles, 0.8 items/s)
-   105s  knocking telegraphed; severs outermost lamp on x_sb34.cluster at +20s
+    50s  feeders on power_c3.ta_5 (tallow, 21 dark tiles, 0.6 items/s)
+   105s  knocking telegraphed; severs outermost lamp on core_fe.2 at +20s
    120s  flicker on x_ribs4.1
-   140s  feeders on power_c3.ta_5 (tallow, 21 dark tiles, 0.8 items/s)
-   140s  player repairs a lamp on x_sb34.cluster
-  night totals: grazed 248, feeders 30, held 180s, Attention at Dawn 54.4, quota met True (margin +1.60)
+   140s  flicker on power_c1.ta_2
+   140s  player repairs a lamp on core_fe.2
+  night totals: grazed 245, feeders 14, held 1890.0s, Attention at Dawn 51.3, quota met True (margin +1.61)
 
 INVARIANTS (each must hold on every seed)
   I1   PASS  careful, reference and greedy meet every quota inside their margin bands (slack bands x the night premium)
