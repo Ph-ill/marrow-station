@@ -7,6 +7,18 @@ app="$1"
 out="$2"
 [ -d "$app" ] || { echo "error: $app is not an app bundle" >&2; exit 1; }
 
+# Verify the processed plist in the exact app going into the CI artifact.
+python3 - "$app/Info.plist" <<'PYTHON'
+import plistlib
+import sys
+
+with open(sys.argv[1], 'rb') as plist:
+    orientations = plistlib.load(plist).get('UISupportedInterfaceOrientations')
+expected = ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight']
+if not isinstance(orientations, list) or sorted(orientations) != expected:
+    sys.exit(f"Invalid UISupportedInterfaceOrientations in {sys.argv[1]}: {orientations!r}")
+PYTHON
+
 out_dir="$(cd "$(dirname "$out")" && pwd)"
 out_abs="$out_dir/$(basename "$out")"
 work="$(mktemp -d)"

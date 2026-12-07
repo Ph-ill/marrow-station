@@ -79,6 +79,18 @@ final class ContentValidationTests: XCTestCase {
         assertIssue(loadIssues(bad), file: "map.json", path: "zones[0].rect")
     }
 
+    func testNegativeMapSeedIsRejected() throws {
+        let bad = try editing(files, "map.json") { setJSONValue(-1, at: ["seed"], in: &$0) }
+        assertIssue(loadIssues(bad), file: "map.json", path: "seed")
+    }
+
+    func testHatchFootprintsMustFitAtBothAnchors() throws {
+        for (anchor, point) in [("hatchA", [95, 50]), ("hatchB", [50, 95])] {
+            let bad = try editing(files, "map.json") { setJSONValue(point, at: ["anchors", anchor], in: &$0) }
+            assertIssue(loadIssues(bad), file: "map.json", path: "anchors.\(anchor)")
+        }
+    }
+
     func testMalformedRectNamesPath() throws {
         let bad = try editing(files, "map.json") { setJSONValue([1, 2, 3], at: ["rock", 4, "rect"], in: &$0) }
         assertIssue(loadIssues(bad), file: "map.json", path: "rock[4].rect")

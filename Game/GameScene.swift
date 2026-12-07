@@ -71,10 +71,7 @@ final class GameScene: SKScene {
     // MARK: Frame loop
 
     override func update(_ currentTime: TimeInterval) {
-        if lastUpdate == nil {
-            let p = sim.cyclePosition
-            logLine("scene running: \(sim.grid.width)x\(sim.grid.height) tiles, cycle \(p.cycle) \(p.phase.rawValue)")
-        }
+        let previousTick = sim.tick
         let frameTime = lastUpdate.map { currentTime - $0 } ?? 0
         lastUpdate = currentTime
 
@@ -99,6 +96,10 @@ final class GameScene: SKScene {
         if readoutCountdown <= 0 {
             readoutCountdown = 0.2
             updateReadout()
+        }
+        let smokeTick = UInt64(5 * Simulation.ticksPerSecond)
+        if previousTick < smokeTick && sim.tick >= smokeTick {
+            logLine("scene running after five seconds: tick \(sim.tick)")
         }
     }
 

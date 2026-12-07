@@ -139,6 +139,7 @@ extension Content {
 
         // map.json
         let (w, h) = (map.width, map.height)
+        v.check(map.seed >= 0, "map.json", "seed", "seed must be nonnegative")
         v.check(w > 0 && h > 0, "map.json", "size", "map size must be positive, got [\(w), \(h)]")
         v.checkEnum(map.defaultZone.id, ["open"] + enums.values("zone"), enumName: "zone", "map.json", "defaultZone.id")
         for (i, zone) in map.zones.enumerated() {
@@ -165,8 +166,11 @@ extension Content {
                 "map.json", "anchors.hab", "Hab footprint lies outside the map")
         v.check(TileRect(origin: anchors.gland.pos, size: anchors.gland.size).isInside(width: w, height: h),
                 "map.json", "anchors.gland", "Gland footprint lies outside the map")
-        for (name, pos) in [("hatchA", anchors.hatchA), ("hatchB", anchors.hatchB), ("hab.door", anchors.hab.door)] {
-            v.check(TileRect(origin: pos, size: TilePoint(x: 1, y: 1)).isInside(width: w, height: h),
+        let singleTile = TilePoint(x: 1, y: 1)
+        let hatchSize = buildings.building("remittance_hatch")?.size ?? singleTile
+        for (name, pos, size) in [("hatchA", anchors.hatchA, hatchSize), ("hatchB", anchors.hatchB, hatchSize),
+                                  ("hab.door", anchors.hab.door, singleTile)] {
+            v.check(TileRect(origin: pos, size: size).isInside(width: w, height: h),
                     "map.json", "anchors.\(name)", "anchor lies outside the map")
         }
 
