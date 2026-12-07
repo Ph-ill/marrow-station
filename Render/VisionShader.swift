@@ -91,6 +91,7 @@ enum VisionShader {
 final class VisionMaterial {
     let world = SKEffectNode()
     private let shader: SKShader
+    let lighting: VisionLighting?
     private let feet = SKUniform(name: "u_feet", texture: SKTexture(data: Data([0, 0, 0, 255]), size: CGSize(width: 1, height: 1)))
     private let footBounds = SKUniform(name: "u_footBounds", vectorFloat4: SIMD4<Float>(0, 0, 1, 1))
     private let visionTex: SKUniform
@@ -102,8 +103,11 @@ final class VisionMaterial {
     private let originMap: SKUniform
     private let texSize: SKUniform
 
-    init(tuning: UIFile.Vision, tilePt: Double, arenaTilesY: Int) {
-        let shader = SKShader(source: VisionShader.source)
+    init(tuning: UIFile.Vision, tilePt: Double, arenaTilesY: Int, smoothLighting: Bool = false) {
+        let lighting = smoothLighting ? VisionLighting(tuning: tuning, tilePt: tilePt, rows: arenaTilesY) : nil
+        self.lighting = lighting
+        let source = lighting == nil ? VisionShader.source : VisionLightingShader.source + "\nvoid main() { gl_FragColor = smoothLighting(SKDefaultShading()); }"
+        let shader = SKShader(source: source)
         let unseen = VisionShader.parseHex(tuning.memory.unseenColour) ?? SIMD3<Float>(18.0 / 255, 8.0 / 255, 9.0 / 255)
         let night = tuning.cone.night
         let placeholder = SKTexture(data: Data([0, 0, 0, 255]), size: CGSize(width: 1, height: 1))
@@ -133,6 +137,7 @@ final class VisionMaterial {
             SKUniform(name: "u_desaturate", float: Float(tuning.memory.desaturate)),
             SKUniform(name: "u_unseen", vectorFloat3: unseen),
         ]
+        shader.uniforms += lighting?.uniforms ?? []
         self.shader = shader
         self.visionTex = visionTex
         self.sceneOrigin = sceneOrigin
@@ -155,7 +160,8 @@ final class VisionMaterial {
     }
 
     func setFeet(sprites: [(node: SKSpriteNode, image: VisionFootMask.Image)], tilePt: CGFloat, arenaRows: Int) {
-        let (texture, bounds) = VisionFootMask.build(sprites: sprites, tilePt: tilePt, arenaRows: arenaRows)
+        let (texture, bounds) = VisionFootMask.build(sprites: sprites, tilePt: tilePt, arenaRows: arenaRows, indexed: lighting != nil)
+        lighting?.setSprites(sprites.map { $0.node })
         feet.textureValue = texture
         footBounds.vectorFloat4Value = SIMD4(Float(bounds.minX), Float(bounds.minY), Float(bounds.width), Float(bounds.height))
         pushCopy()
