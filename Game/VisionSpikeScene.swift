@@ -339,6 +339,8 @@ final class VisionSpikeScene: SKScene {
         let tight = rowBytes * height
         let logStride = !didLogStride
         didLogStride = true
+        let sceneW = Int(size.width)
+        let sceneH = Int(size.height)
         // The callback's integer has been both "bytes in one row" and "bytes in the whole buffer".
         // A 7×7 texture reported 196, which is 7×7×4, and treating that as the row stride wrote off the end.
         visionTexture.modifyPixelData { (rawPointer: UnsafeMutableRawPointer?, length: Int) in
@@ -351,7 +353,7 @@ final class VisionSpikeScene: SKScene {
                 stride = 0
             }
             if logStride {
-                logLine("vision texture \(width)x\(height) length \(length) stride \(stride) scene \(Int(size.width))x\(Int(size.height))")
+                logLine("vision texture \(width)x\(height) length \(length) stride \(stride) scene \(sceneW)x\(sceneH)")
             }
             guard let rawPointer, stride >= rowBytes else { return }
             let pointer = rawPointer.assumingMemoryBound(to: UInt8.self)
