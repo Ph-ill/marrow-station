@@ -104,7 +104,9 @@ extension FactorySimulation {
                     let target = buildings[selected.target]!
                     var accepted: Bool
                     if target.isTransport {
-                        accepted = incomingBelts.insert(target.id).inserted
+                        let entryPosition = max(0, positions[front] - unitsPerTile)
+                        let space = tails[target.id].map { positions[$0] - entryPosition >= itemSpacing } ?? true
+                        accepted = space && incomingBelts.insert(target.id).inserted
                     } else {
                         let item = moving[front].item
                         let capacity = recipes[target.recipeID!]!.inputs[item, default: 0]
