@@ -30,6 +30,10 @@ final class DarkSliceScene: SKScene {
     private let spike = SKLabelNode(fontNamed: "Menlo-Bold")
     private let walk = SKLabelNode(fontNamed: "Menlo-Bold")
     private let vignette = SKShapeNode()
+    // Fixed aim stick in the bottom-right corner; the cone points the way the knob is pushed.
+    private let aimBase = SKShapeNode(circleOfRadius: FloatingStick.radius)
+    private let aimKnob = SKShapeNode(circleOfRadius: 22)
+    private let aimTouchRadius: CGFloat = 90
     private var visionCountdown = 0.0
     private var captionSeconds = 0.0
     private var uploading = false
@@ -70,12 +74,19 @@ final class DarkSliceScene: SKScene {
         }
         status.horizontalAlignmentMode = .left
         repair.text = "HOLD REPAIR"; spike.text = "VISION SPIKE"; walk.text = "M0.4 WALK"
-        caption.text = "Walk left · aim right · repair beside a broken lamp · survive 3 nights"
+        caption.text = "Left stick walks · right stick aims · repair beside a broken lamp · survive 3 nights"
         caption.fontSize = 11
         captionSeconds = 10
         vignette.strokeColor = palette.color("marrow")
         vignette.lineWidth = 32; vignette.fillColor = .clear; vignette.zPosition = 150
         cameraNode.addChild(vignette)
+        aimBase.fillColor = palette.color("steel", alpha: 0.25)
+        aimBase.strokeColor = palette.color("steel_hi", alpha: 0.6)
+        aimBase.lineWidth = 2; aimBase.zPosition = 100
+        aimKnob.fillColor = palette.color("bone", alpha: 0.7)
+        aimKnob.strokeColor = .clear
+        aimBase.addChild(aimKnob)
+        cameraNode.addChild(aimBase)
         syncActors()
     }
 
@@ -190,7 +201,8 @@ final class DarkSliceScene: SKScene {
         spike.position = CGPoint(x: size.width / 2 - 120, y: size.height / 2 - 30)
         walk.position = CGPoint(x: size.width / 2 - 120, y: size.height / 2 - 66)
         caption.position = CGPoint(x: 0, y: -size.height / 2 + 28)
-        repair.position = CGPoint(x: size.width / 2 - 120, y: -size.height / 2 + 76)
+        aimBase.position = CGPoint(x: size.width / 2 - 96, y: -size.height / 2 + 96)
+        repair.position = CGPoint(x: size.width / 2 - 96, y: -size.height / 2 + 196)
         vignette.path = CGPath(rect: CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height), transform: nil)
     }
     private func uploadVision() {
@@ -234,13 +246,19 @@ final class DarkSliceScene: SKScene {
             if near(spike, local) { onSpikeRequested?() }
             else if near(walk, local) { onWalkRequested?() }
             else if near(repair, local) && repairTouch == nil { repairTouch = touch }
+            else if aimTouch == nil && hypot(local.x - aimBase.position.x, local.y - aimBase.position.y) <= aimTouchRadius {
+                aimTouch = touch; updateAim(touch)
+            }
             else if touch.location(in: view).x < view.bounds.width * 0.45 && !stick.isActive { stick.begin(touch, in: view) }
-            else if aimTouch == nil { aimTouch = touch; updateAim(touch) }
         }
     }
     private func updateAim(_ touch: UITouch) {
         let p = touch.location(in: cameraNode)
-        if hypot(p.x, p.y) > 8 { aim = atan2(Double(p.y), Double(p.x)) }
+        let dx = p.x - aimBase.position.x, dy = p.y - aimBase.position.y
+        let length = hypot(dx, dy)
+        if length > 8 { aim = atan2(Double(dy), Double(dx)) }
+        let clamp = min(1, FloatingStick.radius / max(length, 1))
+        aimKnob.position = CGPoint(x: dx * clamp, y: dy * clamp)
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         if let touch = aimTouch, touches.contains(touch) { updateAim(touch) }
@@ -249,7 +267,7 @@ final class DarkSliceScene: SKScene {
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { release(touches) }
     private func release(_ touches: Set<UITouch>) {
         if let touch = stick.touch, touches.contains(touch) { stick.end() }
-        if let touch = aimTouch, touches.contains(touch) { aimTouch = nil }
+        if let touch = aimTouch, touches.contains(touch) { aimTouch = nil; aimKnob.position = .zero }
         if let touch = repairTouch, touches.contains(touch) { repairTouch = nil }
     }
 }
