@@ -157,6 +157,15 @@ final class VisionMaterial {
         self.texSize = texSize
     }
 
+    /// OFF uses SpriteKit's default shading on the exact same nodes and textures.
+    func setEnabled(_ enabled: Bool) {
+        for node in nodes { node.shader = enabled ? shader : nil }
+        copies.removeAll()
+        shareChecksRemaining = enabled ? 5 : 0
+        resolveCopies()
+        pushCopies()
+    }
+
     func attach(texture: SKTexture) {
         texture.filteringMode = .nearest
         visionTex.textureValue = texture

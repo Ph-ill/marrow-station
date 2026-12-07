@@ -22,7 +22,7 @@ final class VisionSpikeScene: SKScene {
 
     private(set) var spriteCount = 0
     private(set) var tallCount = 0
-    private(set) var fallback = false
+    private(set) var mode: VisionSpikeMode = .shader
     private(set) var autoRotate = true
     private(set) var losMilliseconds = 0.0
     private(set) var uploadMilliseconds = 0.0
@@ -87,9 +87,10 @@ final class VisionSpikeScene: SKScene {
         fatalError("init(coder:) is not supported")
     }
 
-    func toggleFallback() {
-        fallback.toggle()
-        material.setFallback(fallback)
+    func toggleMode() {
+        mode = mode.next
+        material.setEnabled(mode != .off)
+        material.setFallback(mode == .fallback)
         onControlChanged?()
     }
 
@@ -148,7 +149,7 @@ final class VisionSpikeScene: SKScene {
         pushUniforms()
         frames += 1
         if frames <= 5 || frames % 30 == 0 {
-            logLine("vision spike frame \(frames) sprites \(spriteCount) mode \(fallback ? "fallback" : "shader") size \(Int(size.width))x\(Int(size.height))")
+            logLine("vision spike frame \(frames) sprites \(spriteCount) mode \(mode.rawValue.lowercased()) size \(Int(size.width))x\(Int(size.height))")
         }
     }
 
@@ -409,7 +410,7 @@ final class VisionSpikeScene: SKScene {
             aim: Float(aim),
             originMap: SIMD2(Float(window.originX), Float(window.originY)),
             texSize: SIMD2(Float(window.width), Float(window.height)))
-        material.setFallback(fallback)
+        material.setFallback(mode == .fallback)
     }
 }
 

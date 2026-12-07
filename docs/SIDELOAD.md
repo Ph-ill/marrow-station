@@ -55,15 +55,21 @@ the existing app keeps it.
 After the app is installed, the walk scene has an **M0.4** button under the power card. Tap it. The spike is a
 small arena: flesh ground to the west of a rock wall, bruise ground to the east, a lamp on each side, and a raw
 marker behind the wall. **SHADER** is the real cone. **FALLBACK** lets the cone ignore the wall. **AUTO** turns
-the cone; drag on the arena to aim it yourself. **WALK** goes back to the game.
+the cone; drag on the arena to aim it yourself. **WALK** goes back to the game. The mode button cycles
+**SHADER → FALLBACK → OFF → SHADER**. OFF keeps all four layers, 1,000 sprites and camera/AUTO motion,
+with the vision shader removed. Wait for a post-warmup `baseline GPU` reading in OFF before comparing modes;
+keep the same resolution, motion and device conditions. A new OFF visit replaces the baseline.
 
 The first second can show a very low fps while the shader compiles. Read the overlay once the third line stops saying `warming`:
 
-- **PASS** — fps is at least 59 and `gpu` is at most 1.5 ms. That is the M0.4 bar for an iPhone 12. `gpu` is the
-  whole frame (4 layers, 1,000 sprites and the shader), so it is an upper bound on the shader.
-- **FAIL fps** — the scene is not holding 60. Turn off Low Power Mode and look again. A steady 30 or 1 fails.
-- **FAIL gpu** — the frame is above 1.5 ms.
-- **gpu n/a** — the GPU did not report a time. That is not a pass. A zero is not a pass either.
+- **PASS** — displayed fps ≥ 59 and `shader ≈` (current mode GPU minus the saved OFF GPU) ≤ 1.5 ms.
+  A whole-frame GPU average ≤ 1.5 ms also suffices without a baseline. Both SHADER and FALLBACK use this gate;
+  judge their visuals separately. OFF reports a baseline, never a shader pass.
+- **FAIL displayed fps** — the scene is below 59 displayed fps. Turn off Low Power Mode and look again.
+- **FAIL shader delta** — the measured delta is above 1.5 ms.
+- **GPU inconclusive** — whole-frame GPU exceeds 1.5 ms and no OFF baseline exists in this session.
+- **GPU n/a** — fresh successful GPU samples are missing. This cannot pass. Mode changes reject late callbacks;
+  warmup samples are excluded and stale/failed recent measurements cannot establish a baseline.
 
 `cpu` is how long the CPU spent encoding the frame. It is not the GDD limit. The west lamp pool should stay lit
 when the cone looks away. In **SHADER**, the bruise and the raw marker east of the wall stay dark. In

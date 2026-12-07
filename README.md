@@ -36,7 +36,7 @@ To install the IPA on an iPhone, see [docs/SIDELOAD.md](docs/SIDELOAD.md).
 
 A debug scene, not the campaign map: four placeholder tile layers, 1,000 y-sorted sprites, a night vision cone, two lamps and a rock wall. The cone is sampled in the fragment shader; line of sight is a nearest-neighbour texture so light does not bleed through the wall. **FALLBACK** is the GDD fallback (the cone ignores per-tile line of sight).
 
-On a phone, open the walk scene and tap **M0.4** (under the power card). The overlay is the gate: after it settles, **PASS** means fps ≥ 59 and GPU frame time ≤ 1.5 ms. `gpu n/a` is not a pass. CPU time and the simulator are not the gate. Drag to aim; **AUTO** rotates the cone; **WALK** returns to the game.
+On a phone, open the walk scene and tap **M0.4** (under the power card). The overlay is the gate: cycle **SHADER → FALLBACK → OFF → SHADER**. Wait for a post-warmup **OFF** baseline, then return to SHADER or FALLBACK: **PASS** requires displayed fps ≥ 59 and `shader ≈` (mode GPU minus OFF GPU) ≤ 1.5 ms. Whole-frame GPU ≤ 1.5 ms is also a sufficient pass without a baseline. OFF keeps the same scene and motion with every vision shader removed. `gpu n/a` is not a pass. CPU time and the simulator are not the gate. Drag to aim; **AUTO** rotates the cone; **WALK** returns to the game.
 
 CI launches the same scene with `MARROW_VISION_SPIKE=1` (argument `visionSpike`), waits until it has rendered, and uploads `vision-spike-smoke.png`.
 
