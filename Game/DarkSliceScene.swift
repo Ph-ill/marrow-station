@@ -22,6 +22,22 @@ final class DarkSliceScene: SKScene {
     private let visitorNode: SKSpriteNode
     private var lampNodes: [SKSpriteNode] = []
     private var feet: [(node: SKSpriteNode, image: VisionFootMask.Image)] = []
+    // Placeholder pixel art (Art/placeholder). Empty when the PNGs are missing; rectangles then remain.
+    private var playerAnimator = ClipAnimator(clips: ["walk": PlaceholderArt.clip("player", "walk"),
+                                                      "idle": PlaceholderArt.clip("player", "idle")])
+    private var visitorAnimator = ClipAnimator(clips: ["creep": PlaceholderArt.clip("visitor", "creep"),
+                                                       "idle": PlaceholderArt.clip("visitor", "idle")])
+    private let lampArt: [String: SpriteFrame] = {
+        var art: [String: SpriteFrame] = [:]
+        for state in ["lit", "snuffed", "severed"] {
+            if let frame = PlaceholderArt.frame("lamp_\(state)") { art[state] = frame }
+        }
+        return art
+    }()
+    private var lampStates: [String] = []
+    private var previousVisitor: TilePosition?
+    /// The Visitor steps in discrete jumps; keep the creep clip running briefly after each step.
+    private var visitorCreepHold = 0.0
     private var terrain: SKTileMapNode?
     private var terrainWindow: Window?
     private let status = SKLabelNode(fontNamed: "Menlo-Bold")
@@ -63,11 +79,17 @@ final class DarkSliceScene: SKScene {
         stick.attach(to: cameraNode)
         for lamp in sim.lamps {
             let node = makeActor(colour: "sodium_core", width: 8, height: 40)
+            if let lit = lampArt["lit"] { show(lit, on: node) }
             node.position = point(TilePosition(x: Double(lamp.x) + 0.5, y: Double(lamp.y) + 0.5))
             lampNodes.append(node)
         }
+        lampStates = Array(repeating: "", count: lampNodes.count)
         configureActor(playerNode, colour: "bone", width: 14, height: 24)
         configureActor(visitorNode, colour: "marrow", width: 10, height: 54)
+        if let frame = playerAnimator.advance(clip: "idle", facing: .south, dt: 0, fps: 0) { show(frame, on: playerNode) }
+        if let frame = visitorAnimator.advance(clip: "idle", facing: .south, dt: 0, fps: 0) {
+            show(frame, on: visitorNode)
+        }
         for label in [status, caption, repair, spike, walk] {
             label.fontSize = 12; label.fontColor = palette.color("bone")
             label.zPosition = 200; cameraNode.addChild(label)
@@ -123,13 +145,62 @@ final class DarkSliceScene: SKScene {
         material.world.addChild(node)
         feet.append((node, image))
     }
+    /// Swaps in an art frame, keeping the bottom-centre anchor, and refreshes the foot-mask source alpha.
+    private func show(_ frame: SpriteFrame, on node: SKSpriteNode) {
+        guard node.texture !== frame.texture else { return }
+        node.texture = frame.texture
+        node.size = CGSize(width: CGFloat(frame.foot.width), height: CGFloat(frame.foot.height))
+        node.anchorPoint = CGPoint(x: 0.5, y: 0)
+        if let i = feet.firstIndex(where: { $0.node === node }) { feet[i].image = frame.foot }
+        feetKey = ""
+    }
+
+    private func animateActors(dt: Double, walk: CGVector) {
+        let walking = Facing.from(dx: Double(walk.dx), dy: Double(walk.dy))
+        // Style bible §8: player walk 10 fps, idle 2 fps breathe.
+        if let frame = playerAnimator.advance(clip: walking == nil ? "idle" : "walk", facing: walking,
+                                              dt: dt, fps: walking == nil ? 2 : 10) {
+            show(frame, on: playerNode)
+        }
+        if let visitor = sim.visitor {
+            var heading: Facing?
+            visitorCreepHold = max(0, visitorCreepHold - dt)
+            if let previous = previousVisitor {
+                heading = Facing.from(dx: visitor.x - previous.x, dy: visitor.y - previous.y)
+                if heading != nil { visitorCreepHold = 1.0 }
+            }
+            previousVisitor = visitor
+            let moving = visitorCreepHold > 0
+            // Watched: frozen mid-stride. Unwatched and stepping: slow 6 fps creep. Otherwise idle.
+            let watched = sim.visitorWatched
+            // While watched keep the current clip so the frozen pose does not jump to idle.
+            let clip = watched && !visitorAnimator.clip.isEmpty ? visitorAnimator.clip : (moving ? "creep" : "idle")
+            if let frame = visitorAnimator.advance(clip: clip, facing: heading,
+                                                  dt: dt, fps: watched ? 0 : (moving ? 6 : 2)) {
+                show(frame, on: visitorNode)
+            }
+        } else {
+            previousVisitor = nil
+        }
+    }
+
     private func syncActors() {
         playerNode.position = point(sim.player)
         visitorNode.isHidden = sim.visitor == nil
         if let p = sim.visitor { visitorNode.position = point(p) }
         for (i, node) in lampNodes.enumerated() {
-            node.color = palette.color(sim.lamps[i].severed ? "ink" : "sodium_core")
-            node.colorBlendFactor = sim.lamps[i].severed ? 1 : 0
+            if lampArt.isEmpty {
+                node.color = palette.color(sim.lamps[i].severed ? "ink" : "sodium_core")
+                node.colorBlendFactor = sim.lamps[i].severed ? 1 : 0
+                continue
+            }
+            // The slice only knows severed or not; "snuffed" art is bundled for a later Off state.
+            let state = sim.lamps[i].severed ? "severed" : "lit"
+            if lampStates[i] != state, let frame = lampArt[state] {
+                lampStates[i] = state
+                node.colorBlendFactor = 0
+                show(frame, on: node)
+            }
         }
         for entry in feet { entry.node.zPosition = 10000 - entry.node.position.y }
         let visibleFeet = feet.filter { !$0.node.isHidden }
@@ -173,6 +244,7 @@ final class DarkSliceScene: SKScene {
         }
         captionSeconds -= dt
         caption.alpha = captionSeconds > 0 ? 1 : 0
+        animateActors(dt: dt, walk: stick.vector)
         syncActors()
         layoutHUD()
         let pos = sim.cyclePosition
@@ -211,7 +283,8 @@ final class DarkSliceScene: SKScene {
         let w = Window(x: Int(sim.player.x) - halfW, y: Int(sim.player.y) - halfH, width: halfW * 2 + 1, height: halfH * 2 + 1)
         if terrainWindow != w {
             terrain?.removeFromParent()
-            let node = TileLayer.make(grid: sim.grid, palette: palette, tilePt: tilePt, window: (w.x, w.y, w.width, w.height))
+            let node = TileLayer.make(grid: sim.grid, palette: palette, tilePt: tilePt, window: (w.x, w.y, w.width, w.height),
+                                      placeholderArt: true)
             terrainWindow = w
             material.world.addChild(node); terrain = node
         }
