@@ -73,6 +73,7 @@ final class VisionSpikeScene: SKScene {
         anchorPoint = .zero
 
         for y in 2...13 { field.setBlocked(true, x: wallX, y: y) }
+        addChild(material.world)
         addLayers(palette)
         addSprites(palette)
         addChild(cameraNode)
@@ -216,19 +217,18 @@ final class VisionSpikeScene: SKScene {
         marks.fillRect(px: 6 * 32 + 8, py: 4 * 32 + 8, w: 10, h: 10, color: teletype)
         marks.fillRect(px: 6 * 32 + 8, py: 11 * 32 + 8, w: 10, h: 10, color: rust)
 
-        placeLayer(ground.texture(), z: 0, hideUnseen: false)
-        placeLayer(decal.texture(), z: 1, hideUnseen: true)
-        placeLayer(rock.texture(), z: 2, hideUnseen: true)
-        placeLayer(marks.texture(), z: 3, hideUnseen: true)
+        placeLayer(ground.texture(), z: 0)
+        placeLayer(decal.texture(), z: 1)
+        placeLayer(rock.texture(), z: 2)
+        placeLayer(marks.texture(), z: 3)
     }
 
-    private func placeLayer(_ texture: SKTexture, z: CGFloat, hideUnseen: Bool) {
+    private func placeLayer(_ texture: SKTexture, z: CGFloat) {
         let node = SKSpriteNode(texture: texture, size: CGSize(width: CGFloat(columns) * tilePt, height: CGFloat(rows) * tilePt))
         node.anchorPoint = .zero
         node.position = .zero
         node.zPosition = z
-        material.apply(to: node, tall: false, hideUnseen: hideUnseen, foot: .zero)
-        addChild(node)
+        material.world.addChild(node)
     }
 
     private func addSprites(_ palette: Palette) {
@@ -248,10 +248,7 @@ final class VisionSpikeScene: SKScene {
             foot.y += CGFloat(slot) * 2
             node.position = foot
             node.zPosition = 10
-            let centre = tileCenter(x, y)
-            material.apply(to: node, tall: tallSprite, hideUnseen: true,
-                           foot: SIMD2(Float(centre.x), Float(centre.y)))
-            addChild(node)
+            material.world.addChild(node)
             benchmarkSprites.append((node, foot))
             if tallSprite { tall += 1 }
             placed += 1
@@ -374,11 +371,6 @@ final class VisionSpikeScene: SKScene {
             let half = node.size.width / 2
             node.position = CGPoint(x: min(max(nominal.x, viewport.minX + half), viewport.maxX - half),
                                     y: min(max(nominal.y, viewport.minY), viewport.maxY - node.size.height))
-            // A tall sprite samples the tile under its final foot, even after clamping/slot offsets.
-            let foot = node.position
-            node.setValue(SKAttributeValue(vectorFloat2: SIMD2(Float((floor(foot.x / tilePt) + 0.5) * tilePt),
-                                                             Float((floor(foot.y / tilePt) + 0.5) * tilePt))),
-                          forAttribute: "a_foot")
         }
         // Rank the final feet, using insertion index only when their Ys coincide. Unique Z works
         // with ignoresSiblingOrder and cannot let a slot farther north cover a nearer foot.
@@ -388,7 +380,7 @@ final class VisionSpikeScene: SKScene {
         }
         for (rank, entry) in sorted.enumerated() { entry.element.node.zPosition = CGFloat(10 + rank) }
         intersectingCount = benchmarkSprites.filter { $0.node.frame.intersects(viewport) }.count
-        precondition(intersectingCount == Self.spriteBudget, "benchmark must shade all 1,000 sprite bounds")
+        precondition(intersectingCount == Self.spriteBudget, "benchmark must draw all 1,000 sprite bounds")
         logLine("vision workload intersecting \(intersectingCount) of \(spriteCount)")
     }
 

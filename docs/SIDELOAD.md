@@ -57,7 +57,7 @@ small arena: flesh ground to the west of a rock wall, bruise ground to the east,
 marker behind the wall. **SHADER** is the real cone. **FALLBACK** lets the cone ignore the wall. **AUTO** turns
 the cone; drag on the arena to aim it yourself. **WALK** goes back to the game. The mode button cycles
 **SHADER → FALLBACK → OFF → SHADER**. OFF keeps all four layers, 1,000 sprites and camera/AUTO motion,
-with the vision shader removed. Wait for a post-warmup `baseline GPU` reading in OFF before comparing modes;
+with the world effect bypassed and its single composite shader removed. Wait for a post-warmup `baseline GPU` reading in OFF before comparing modes;
 keep the same resolution, motion and device conditions. A new OFF visit replaces the baseline.
 
 The first second can show a very low fps while the shader compiles. Read the overlay once the third line stops saying `warming`:
@@ -74,6 +74,14 @@ The first second can show a very low fps while the shader compiles. Read the ove
 `cpu` is how long the CPU spent encoding the frame. It is not the GDD limit. The west lamp pool should stay lit
 when the cone looks away. In **SHADER**, the bruise and the raw marker east of the wall stay dark. In
 **FALLBACK**, aiming the cone east shows them through the wall. The cone rim should stay soft while it turns.
+
+The world now draws into one uncached `SKEffectNode`, then vision shades its composite once per screen pixel.
+This preserves the memory fade/desaturation and unseen colour, at the cost of an offscreen world render.
+Tall sprites use the screen pixel’s tile rather than the foot tile: an overhang crossing a wall boundary can
+darken while its foot stays visible, or light up over a visible tile while its foot is hidden. Judge this
+tradeoff explicitly; remembered composites also include sprites rather than static-only snapshots.
+Retest on the A19-class phone against the earlier OFF 3.18 ms / SHADER 6.56 ms result, then on iPhone 12
+for the original gate. The timing/verdict rules are unchanged.
 
 ## Troubleshooting
 
