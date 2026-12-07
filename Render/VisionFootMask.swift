@@ -4,50 +4,60 @@ import SpriteKit
 /// carries the topmost sprite's foot tile to the single composite. Floor pixels have B = 0.
 /// One nearest texture read per composite pixel; no extra GPU render pass or sprite shaders.
 enum VisionFootMask {
-    static func build(sprites: [SKSpriteNode], tilePt: CGFloat, arenaRows: Int) -> (SKTexture, CGRect) {
-        let bounds = sprites.reduce(CGRect.null) { $0.union($1.frame) }.integral
-        let width = max(1, Int(bounds.width)), height = max(1, Int(bounds.height))
-        var bytes = [UInt8](repeating: 0, count: width * height * 4)
-        var coverage: [ObjectIdentifier: (Int, Int, [UInt8])] = [:]
-        for node in sprites.sorted(by: { $0.zPosition < $1.zPosition }) {
-            guard let texture = node.texture else { continue }
-            let key = ObjectIdentifier(texture)
-            if coverage[key] == nil {
-                let image = texture.cgImage()
-                let w = image.width, h = image.height
-                var rgba = [UInt8](repeating: 0, count: w * h * 4)
-                rgba.withUnsafeMutableBytes { raw in
-                    let context = CGContext(data: raw.baseAddress, width: w, height: h,
-                                            bitsPerComponent: 8, bytesPerRow: w * 4,
-                                            space: CGColorSpaceCreateDeviceRGB(),
-                                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-                    context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+    /// Keep opaque source spans alongside the art. Never read textures back from the GPU during
+    /// scene construction: cgImage() can stall before SKRenderer/device setup on the simulator.
+    struct Image {
+        let texture: SKTexture
+        let width: Int
+        let height: Int
+        let spans: [(y: Int, start: Int, end: Int)]
+
+        init(texture: SKTexture, width: Int, height: Int, rgba: [UInt8]) {
+            self.texture = texture
+            self.width = width
+            self.height = height
+            var spans: [(Int, Int, Int)] = []
+            for y in 0..<height {
+                var x = 0
+                while x < width {
+                    if rgba[(y * width + x) * 4 + 3] < 128 { x += 1; continue }
+                    let start = x
+                    while x < width && rgba[(y * width + x) * 4 + 3] >= 128 { x += 1 }
+                    spans.append((y, start, x))
                 }
-                coverage[key] = (w, h, rgba)
             }
-            let (w, h, rgba) = coverage[key]!
-            let frame = node.frame
-            let footX = Int(floor(node.position.x / tilePt))
-            // A foot on a tile's south edge belongs to the tile immediately north of that edge.
-            let footY = arenaRows - 1 - Int(floor(node.position.y / tilePt))
-            precondition((-128...127).contains(footX) && (-128...127).contains(footY))
-            for y in max(0, Int(frame.minY - bounds.minY))..<min(height, Int(ceil(frame.maxY - bounds.minY))) {
-                for x in max(0, Int(frame.minX - bounds.minX))..<min(width, Int(ceil(frame.maxX - bounds.minX))) {
-                    let u = (bounds.minX + CGFloat(x) + 0.5 - frame.minX) / frame.width
-                    let v = (bounds.minY + CGFloat(y) + 0.5 - frame.minY) / frame.height
-                    guard u >= 0, u < 1, v >= 0, v < 1 else { continue }
-                    let sx = min(w - 1, Int(u * CGFloat(w)))
-                    let sy = min(h - 1, Int((1 - v) * CGFloat(h)))
-                    guard rgba[(sy * w + sx) * 4 + 3] >= 128 else { continue }
-                    let i = (y * width + x) * 4
-                    bytes[i] = UInt8(footX + 128)
-                    bytes[i + 1] = UInt8(footY + 128)
-                    bytes[i + 2] = 255
-                    bytes[i + 3] = 255
+            self.spans = spans
+        }
+    }
+
+    static func build(sprites: [(node: SKSpriteNode, image: Image)], tilePt: CGFloat, arenaRows: Int) -> (SKTexture, CGRect) {
+        let bounds = sprites.reduce(CGRect.null) { $0.union($1.node.frame) }.integral
+        let width = max(1, Int(bounds.width)), height = max(1, Int(bounds.height))
+        var pixels = [UInt32](repeating: 0, count: width * height)
+        pixels.withUnsafeMutableBufferPointer { buffer in
+            for entry in sprites.sorted(by: { $0.node.zPosition < $1.node.zPosition }) {
+                let node = entry.node, image = entry.image
+                let frame = node.frame
+                let footX = Int(floor(node.position.x / tilePt))
+                let footY = arenaRows - 1 - Int(floor(node.position.y / tilePt))
+                precondition((-128...127).contains(footX) && (-128...127).contains(footY))
+                let packed = (UInt32(footX + 128) | UInt32(footY + 128) << 8 | 0xFFFF0000).littleEndian
+                let sx = frame.width / CGFloat(image.width), sy = frame.height / CGFloat(image.height)
+                let ox = frame.minX - bounds.minX - 0.5, oy = frame.minY - bounds.minY - 0.5
+                for span in image.spans {
+                    let x0 = max(0, Int(ceil(ox + CGFloat(span.start) * sx)))
+                    let x1 = min(width, Int(ceil(ox + CGFloat(span.end) * sx)))
+                    let y0 = max(0, Int(ceil(oy + CGFloat(image.height - span.y - 1) * sy)))
+                    let y1 = min(height, Int(ceil(oy + CGFloat(image.height - span.y) * sy)))
+                    guard x1 > x0, y1 > y0 else { continue }
+                    for y in y0..<y1 {
+                        buffer.baseAddress!.advanced(by: y * width + x0).update(repeating: packed, count: x1 - x0)
+                    }
                 }
             }
         }
-        let texture = SKTexture(data: Data(bytes), size: CGSize(width: width, height: height))
+        let data = pixels.withUnsafeBytes { Data($0) }
+        let texture = SKTexture(data: data, size: CGSize(width: width, height: height))
         texture.filteringMode = .nearest
         return (texture, bounds)
     }

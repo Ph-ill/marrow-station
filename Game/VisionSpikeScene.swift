@@ -27,7 +27,7 @@ final class VisionSpikeScene: SKScene {
     private(set) var losMilliseconds = 0.0
     private(set) var uploadMilliseconds = 0.0
     private(set) var intersectingCount = 0
-    private var benchmarkSprites: [(node: SKSpriteNode, foot: CGPoint)] = []
+    private var benchmarkSprites: [(node: SKSpriteNode, foot: CGPoint, image: VisionFootMask.Image)] = []
     var onControlChanged: (() -> Void)?
 
     private let tuning: UIFile.Vision
@@ -252,8 +252,8 @@ final class VisionSpikeScene: SKScene {
         var tall = 0
         var placed = 0
 
-        func spawn(texture: SKTexture, x: Int, y: Int, tallSprite: Bool, slot: Int) {
-            let node = SKSpriteNode(texture: texture, size: texture.size())
+        func spawn(texture: VisionFootMask.Image, x: Int, y: Int, tallSprite: Bool, slot: Int) {
+            let node = SKSpriteNode(texture: texture.texture, size: texture.texture.size())
             node.anchorPoint = CGPoint(x: 0.5, y: 0)
             var foot = southFoot(x, y)
             foot.x += CGFloat(slot - 1) * 7
@@ -261,7 +261,7 @@ final class VisionSpikeScene: SKScene {
             node.position = foot
             node.zPosition = 10
             material.world.addChild(node)
-            benchmarkSprites.append((node, foot))
+            benchmarkSprites.append((node, foot, texture))
             if tallSprite { tall += 1 }
             placed += 1
         }
@@ -392,7 +392,7 @@ final class VisionSpikeScene: SKScene {
             entry.node.position.x = entry.node.position.x.rounded()
             entry.node.position.y = entry.node.position.y.rounded()
         }
-        material.setFeet(sprites: benchmarkSprites.map { $0.node }, tilePt: tilePt, arenaRows: rows)
+        material.setFeet(sprites: benchmarkSprites.map { (node: $0.node, image: $0.image) }, tilePt: tilePt, arenaRows: rows)
         intersectingCount = benchmarkSprites.filter { $0.node.frame.intersects(viewport) }.count
         precondition(intersectingCount == Self.spriteBudget, "benchmark must draw all 1,000 sprite bounds")
         logLine("vision workload intersecting \(intersectingCount) of \(spriteCount)")
@@ -464,26 +464,26 @@ private struct PixelBuffer {
 }
 
 private enum PixelArt {
-    static func prop(_ palette: Palette) -> SKTexture {
+    static func prop(_ palette: Palette) -> VisionFootMask.Image {
         var image = PixelBuffer(width: 32, height: 32)
         let body = palette.rgb("steel")
         let ink = palette.rgb("ink")
         image.fillRect(px: 6, py: 8, w: 20, h: 18, color: body)
         outline(of: &image, ink: ink)
-        return image.texture()
+        return VisionFootMask.Image(texture: image.texture(), width: image.width, height: image.height, rgba: image.bytes)
     }
 
-    static func tall(_ palette: Palette, body: String, head: String) -> SKTexture {
+    static func tall(_ palette: Palette, body: String, head: String) -> VisionFootMask.Image {
         var image = PixelBuffer(width: 32, height: 64)
         let ink = palette.rgb("ink")
         image.fillRect(px: 8, py: 6, w: 16, h: 18, color: palette.rgb(head))
         image.fillRect(px: 10, py: 24, w: 12, h: 28, color: palette.rgb(body))
         image.fillRect(px: 6, py: 50, w: 20, h: 12, color: palette.rgb(body))
         outline(of: &image, ink: ink)
-        return image.texture()
+        return VisionFootMask.Image(texture: image.texture(), width: image.width, height: image.height, rgba: image.bytes)
     }
 
-    static func lamp(_ palette: Palette) -> SKTexture {
+    static func lamp(_ palette: Palette) -> VisionFootMask.Image {
         var image = PixelBuffer(width: 32, height: 64)
         let ink = palette.rgb("ink")
         image.fillRect(px: 14, py: 16, w: 4, h: 40, color: palette.rgb("iron"))
@@ -491,7 +491,7 @@ private enum PixelArt {
         image.fillRect(px: 12, py: 8, w: 8, h: 6, color: palette.rgb("sodium_core"))
         image.fillRect(px: 10, py: 54, w: 12, h: 8, color: palette.rgb("iron"))
         outline(of: &image, ink: ink)
-        return image.texture()
+        return VisionFootMask.Image(texture: image.texture(), width: image.width, height: image.height, rgba: image.bytes)
     }
 
     /// 1 px ink around opaque pixels, staying inside the buffer. Alpha stays 0 or 255.

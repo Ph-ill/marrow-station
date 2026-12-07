@@ -65,7 +65,8 @@ enum VisionRenderCheck {
         hiddenFoot.position = CGPoint(x: 160, y: 60)
         hiddenFoot.zPosition = 2
         material.world.addChild(hiddenFoot)
-        material.setFeet(sprites: [tall, hiddenFoot], tilePt: 20, arenaRows: 16)
+        let footImage = VisionFootMask.Image(texture: red, width: 1, height: 1, rgba: [255, 0, 0, 255])
+        material.setFeet(sprites: [(tall, footImage), (hiddenFoot, footImage)], tilePt: 20, arenaRows: 16)
         precondition(material.world.children.allSatisfy { ($0 as? SKSpriteNode)?.shader == nil },
                      "world nodes must use default shading in every mode")
 

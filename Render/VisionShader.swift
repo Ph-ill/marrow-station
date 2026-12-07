@@ -154,7 +154,7 @@ final class VisionMaterial {
         pushCopy()
     }
 
-    func setFeet(sprites: [SKSpriteNode], tilePt: CGFloat, arenaRows: Int) {
+    func setFeet(sprites: [(node: SKSpriteNode, image: VisionFootMask.Image)], tilePt: CGFloat, arenaRows: Int) {
         let (texture, bounds) = VisionFootMask.build(sprites: sprites, tilePt: tilePt, arenaRows: arenaRows)
         feet.textureValue = texture
         footBounds.vectorFloat4Value = SIMD4(Float(bounds.minX), Float(bounds.minY), Float(bounds.width), Float(bounds.height))
