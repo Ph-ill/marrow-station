@@ -1,0 +1,165 @@
+import MarrowSim
+import SpriteKit
+import UIKit
+
+/// The walk-mode scene: placeholder tile map, a placeholder player driven through MarrowSim commands,
+/// a following camera and the floating stick. Rendering only; all state changes go through `Simulation`.
+final class GameScene: SKScene {
+    let readout = DebugReadout()
+
+    private let content: Content
+    private var sim: Simulation
+    private var stepper = FixedStepper()
+    private let tilePt: CGFloat
+    private let buildNumber: String
+
+    private let cameraNode = SKCameraNode()
+    private let playerNode: SKSpriteNode
+    private let facingNode: SKSpriteNode
+    private let stick: FloatingStick
+
+    private var lastUpdate: TimeInterval?
+    private var pendingCommands: [Command] = []
+    private var sentWalk = CGVector.zero
+    private var readoutCountdown: TimeInterval = 0
+
+    init(content: Content, palette: Palette, seed: UInt64, buildNumber: String) {
+        self.content = content
+        self.buildNumber = buildNumber
+        sim = Simulation(content: content, seed: seed)
+        tilePt = CGFloat(content.ui.camera.tilePt)
+
+        playerNode = SKSpriteNode(color: palette.color("bone"), size: CGSize(width: 16, height: 24))
+        playerNode.anchorPoint = CGPoint(x: 0.5, y: 0.25)
+        playerNode.zPosition = 10
+        facingNode = SKSpriteNode(color: palette.color("sodium_core"), size: CGSize(width: 6, height: 6))
+        facingNode.position = CGPoint(x: 0, y: -6)
+        facingNode.zPosition = 1
+        playerNode.addChild(facingNode)
+        stick = FloatingStick(palette: palette)
+
+        super.init(size: CGSize(width: content.ui.frameWidth, height: content.ui.frameHeight))
+        scaleMode = .resizeFill
+        backgroundColor = palette.color("void")
+
+        let tiles = TileLayer.make(grid: sim.grid, palette: palette, tilePt: tilePt)
+        tiles.zPosition = 0
+        addChild(tiles)
+        addChild(playerNode)
+        addChild(cameraNode)
+        camera = cameraNode
+        stick.attach(to: cameraNode)
+        playerNode.position = scenePoint(sim.player)
+        cameraNode.position = playerNode.position
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override func didMove(to view: SKView) {
+        view.isMultipleTouchEnabled = true
+        view.ignoresSiblingOrder = true
+    }
+
+    /// Tile units (map axes, y down) to scene points (y up).
+    private func scenePoint(_ p: TilePosition) -> CGPoint {
+        CGPoint(x: p.x * tilePt, y: (Double(sim.grid.height) - p.y) * tilePt)
+    }
+
+    // MARK: Frame loop
+
+    override func update(_ currentTime: TimeInterval) {
+        let frameTime = lastUpdate.map { currentTime - $0 } ?? 0
+        lastUpdate = currentTime
+
+        queueWalkIfChanged()
+        let scale = readout.timeScale
+        stepper.maxTicksPerFrame = Simulation.maxCatchUpTicks * scale
+        let ticks = stepper.advance(by: frameTime * Double(scale))
+        for _ in 0..<ticks {
+            sim.step(pendingCommands)
+            pendingCommands.removeAll()
+        }
+
+        let t = stepper.interpolation
+        let from = sim.previousPlayer, to = sim.player
+        playerNode.position = scenePoint(TilePosition(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t))
+        if stick.vector != .zero {
+            facingNode.position = CGPoint(x: stick.vector.dx * 12, y: 6 - stick.vector.dy * 12)
+        }
+        followPlayer(frameTime: frameTime)
+
+        readoutCountdown -= frameTime
+        if readoutCountdown <= 0 {
+            readoutCountdown = 0.2
+            updateReadout()
+        }
+    }
+
+    private func queueWalkIfChanged() {
+        let v = stick.vector
+        guard v != sentWalk else { return }
+        sentWalk = v
+        pendingCommands.append(.walk(dx: Double(v.dx), dy: Double(v.dy)))
+    }
+
+    private func followPlayer(frameTime: TimeInterval) {
+        let smoothing = content.ui.camera.smoothingSec
+        let k = smoothing > 0 ? 1 - exp(-frameTime / smoothing) : 1
+        let target = playerNode.position
+        cameraNode.position = CGPoint(x: cameraNode.position.x + (target.x - cameraNode.position.x) * k,
+                                      y: cameraNode.position.y + (target.y - cameraNode.position.y) * k)
+    }
+
+    private func updateReadout() {
+        let p = sim.cyclePosition
+        let phase = "CYCLE \(p.cycle) · \(p.phase.rawValue.uppercased()) · \(Int(p.secondsIntoPhase)) / \(Int(p.phaseLength)) s"
+        let detail = "tick \(sim.tick) · seed \(sim.seed) · tile \(Int(sim.player.x)),\(Int(sim.player.y)) · build \(buildNumber)"
+        readout.set(phase: phase, detail: detail)
+    }
+
+    // MARK: Touches
+
+    /// `ui.json` `walkModeHud.stickZone`, laid out in the safe-area frame and scaled to this device.
+    /// It reaches the screen edge when it touches the frame edge, so a thumb in the inset still counts.
+    private func stickZone(in view: SKView) -> CGRect {
+        let safe = view.bounds.inset(by: view.safeAreaInsets)
+        let ui = content.ui
+        let zone = ui.walkModeHud.stickZone
+        let sx = safe.width / CGFloat(ui.frameWidth), sy = safe.height / CGFloat(ui.frameHeight)
+        var rect = CGRect(x: safe.minX + CGFloat(zone.x) * sx, y: safe.minY + CGFloat(zone.y) * sy,
+                          width: CGFloat(zone.width) * sx, height: CGFloat(zone.height) * sy)
+        if zone.x <= 0 {
+            rect = CGRect(x: view.bounds.minX, y: rect.minY, width: rect.maxX - view.bounds.minX, height: rect.height)
+        }
+        if zone.y + zone.height >= ui.frameHeight {
+            rect.size.height = view.bounds.maxY - rect.minY
+        }
+        return rect
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let view, !stick.isActive else { return }
+        let zone = stickZone(in: view)
+        if let touch = touches.first(where: { zone.contains($0.location(in: view)) }) {
+            stick.begin(touch, in: view)
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let view, let touch = stick.touch, touches.contains(touch) else { return }
+        stick.move(in: view)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let touch = stick.touch, touches.contains(touch) {
+            stick.end()
+        }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        touchesEnded(touches, with: event)
+    }
+}
