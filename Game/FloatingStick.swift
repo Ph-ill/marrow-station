@@ -3,7 +3,7 @@ import SpriteKit
 import UIKit
 
 /// The walk-mode left-thumb stick (§11.2): a drag that starts in the stick zone spawns it under the thumb.
-/// Nodes live under the camera so the stick stays fixed on screen while the world scrolls.
+/// Attach to the camera or a screen-sized overlay so ring units stay in screen points.
 final class FloatingStick {
     static let radius: CGFloat = 48
     let deadZone: CGFloat = 0.12
@@ -29,9 +29,9 @@ final class FloatingStick {
         base.isHidden = true
     }
 
-    func attach(to camera: SKCameraNode) {
+    func attach(to overlay: SKNode) {
         base.removeFromParent()
-        camera.addChild(base)
+        overlay.addChild(base)
     }
 
     var isActive: Bool { touch != nil }

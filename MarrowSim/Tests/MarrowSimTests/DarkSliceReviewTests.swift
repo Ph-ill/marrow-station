@@ -81,15 +81,21 @@ final class DarkSliceReviewTests: XCTestCase {
             XCTAssertTrue(sim.visitorWatched, "Looking from \(start) never found the Visitor")
             XCTAssertNotEqual(sim.health, .down)
             let visitor = try XCTUnwrap(sim.visitor)
-            let offset = SlicePresentation.cameraOffset(aim: sim.aim, tilePt: 32, width: 568, height: 320)
-            let footX = (visitor.x - sim.player.x) * 32 - offset.x
-            let footY = (sim.player.y - visitor.y) * 32 - offset.y
-            // The PNG's opaque body is 27×65, bottom-anchored within its 64×80 canvas.
-            let scale = SlicePresentation.actorScale
-            let body = CGRect(x: footX - 13 * scale, y: footY, width: 27 * scale, height: 65 * scale)
-            let visible = body.intersection(CGRect(x: -284, y: -160, width: 568, height: 320))
-            XCTAssertGreaterThan(visible.width, 24)
-            XCTAssertGreaterThan(visible.height, 32, "A watched Visitor must have a readable on-screen body")
+            for (width, height) in [(750.0, 369.0), (568.0, 320.0)] {
+                let tile = content.ui.camera.tilePt
+                let player = TilePosition(x: sim.player.x * tile, y: -sim.player.y * tile)
+                let camera = SlicePresentation.WalkCamera(player: player, zoom: content.ui.camera.walkZoom.night,
+                                                          width: width, height: height)
+                XCTAssertEqual(camera.center, player)
+                XCTAssertEqual(camera.screenPoint(player), .init(x: 0, y: 0))
+                let foot = camera.screenPoint(.init(x: visitor.x * tile, y: -visitor.y * tile))
+                let scale = SlicePresentation.actorScale / camera.scale
+                let canvas = CGRect(x: foot.x - 32 * scale, y: foot.y, width: 64 * scale, height: 80 * scale)
+                XCTAssertTrue(CGRect(x: -width / 2, y: -height / 2, width: width, height: height).contains(canvas),
+                              "A watched Visitor must fit completely on screen")
+                XCTAssertGreaterThanOrEqual(27 * scale, 20)
+                XCTAssertGreaterThanOrEqual(65 * scale, 32, "A watched Visitor must have a readable body")
+            }
             advance(&sim, seconds: 2, input: .init(aim: sim.aim))
             XCTAssertEqual(sim.visitor, visitor)
         }

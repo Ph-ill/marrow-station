@@ -30,13 +30,25 @@ public enum SlicePresentation {
         }
     }
 
-    public static func cameraOffset(aim: Double, tilePt: Double, width: Double, height: Double) -> TilePosition {
-        let lookAhead = 3 * tilePt
-        // Leave room for the player and controls even on a short landscape viewport.
-        let xLimit = max(0, width / 2 - 64)
-        let yLimit = max(0, height / 2 - 64)
-        return TilePosition(x: max(-xLimit, min(xLimit, cos(aim) * lookAhead)),
-                            y: max(-yLimit, min(yLimit, sin(aim) * lookAhead)))
+    /// Magnification is content zoom; SpriteKit camera scale is its reciprocal. The centre
+    /// is the player's drawn foot, independent of aim and previous camera positions.
+    public struct WalkCamera {
+        public let center: TilePosition
+        public let scale: Double
+        public let width: Double
+        public let height: Double
+
+        public init(player: TilePosition, zoom: Double, width: Double, height: Double) {
+            precondition(zoom > 0)
+            center = player
+            scale = 1 / zoom
+            self.width = width * scale
+            self.height = height * scale
+        }
+
+        public func screenPoint(_ scene: TilePosition) -> TilePosition {
+            TilePosition(x: (scene.x - center.x) / scale, y: (scene.y - center.y) / scale)
+        }
     }
 
     public static func footTile(sceneX: Double, sceneY: Double, tilePt: Double, arenaRows: Int) -> TilePoint {
