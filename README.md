@@ -69,7 +69,7 @@ CI launches the same scene with `MARROW_VISION_SPIKE=1` (argument `visionSpike`)
   XcodeGen is one pinned binary that turns `project.yml` into a project in about a second. Tuist needs its own
   toolchain (mise) and compiles Swift manifests. It also adds caching and cloud features this project doesn't need.
   XcodeGen is also what the GDD already names (§4, §12.6).
-- **Prefer libraries over hand-rolled code.** Prefer maintained, permissively licensed libraries distributed through SwiftPM wherever they save time and implementation work. MarrowSim must remain deterministic and build and test on Linux; any dependency there must be pure Swift and Linux-compatible. Keep Apple-only libraries in the app/render layers. See the [library survey](docs/library-survey.md) for verified candidates; none are added yet.
+- **Prefer libraries over hand-rolled code.** Prefer maintained, permissively licensed libraries distributed through SwiftPM wherever they save time and implementation work. MarrowSim must remain deterministic and build and test on Linux; any dependency there must be pure Swift and Linux-compatible. Keep Apple-only libraries in the app/render layers. See the [library survey](docs/library-survey.md) for verified candidates; MSKTiled is adopted for the station room.
 - **No build caching for now.** Revisit SwiftPM and DerivedData caching when adopted libraries or measured build
   times justify it. Library use is allowed; caching is a separate build-time decision.
 - **Tiled room.** MSKTiled loads the hand-authored station room. See [Tiled station](docs/tiled-station.md).
