@@ -87,6 +87,11 @@ public struct Content: Sendable {
         if !validator.issues.isEmpty {
             throw ContentError(issues: validator.issues)
         }
+        let slice = DarkSlice(content: content)
+        guard !slice.relayCandidates().isEmpty else {
+            throw ContentError(issues: [ContentIssue(file: "events.json", path: "darkSlice.relay.minDistanceFromLightTiles",
+                                                    message: "no dark relay tile reachable from the lamp line at this distance")])
+        }
         return content
     }
 }
@@ -127,6 +132,18 @@ extension Content {
             v.check(phase.sec > 0, "events.json", "cycle.phases[\(i)].sec", "phase length must be > 0, got \(phase.sec)")
             v.checkEnum(phase.id.rawValue, enums.values("phase"), enumName: "phase", "events.json", "cycle.phases[\(i)].id")
         }
+
+        let relay = events.darkSlice.relay
+        for (key, value) in [("repairSec", relay.repairSec), ("blinkSec", relay.blinkSec)] {
+            v.check(value.isFinite && value >= 1 / Double(Simulation.ticksPerSecond) && value <= (phases.map(\.sec).max() ?? 0),
+                    "events.json", "darkSlice.relay.\(key)", "must be at least one tick and no longer than a phase")
+        }
+        v.check(relay.repairRangeTiles.isFinite && relay.repairRangeTiles > 0 && relay.repairRangeTiles <= 1,
+                "events.json", "darkSlice.relay.repairRangeTiles", "must be within one tile")
+        v.check((1...DarkSlice.downsToLose).contains(relay.failDowns),
+                "events.json", "darkSlice.relay.failDowns", "must fit the slice Down budget")
+        v.check(relay.minDistanceFromLightTiles > 0 && relay.minDistanceFromLightTiles <= map.width * map.height,
+                "events.json", "darkSlice.relay.minDistanceFromLightTiles", "must be a positive distance within the map")
 
         let cascade = events.lampCascade
         v.check(cascade.flickerSec.isFinite && cascade.flickerSec >= 1 / Double(Simulation.ticksPerSecond)

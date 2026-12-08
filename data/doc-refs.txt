@@ -32,6 +32,11 @@
 [[events.attention.sandboxFloor]] = {"perNight": 10, "cap": 75}
 [[events.attention.tiers]] = {"dormant": 0, "stirring": 25, "restless": 50, "roused": 75}
 [[events.cycle.phases]] = [{"id": "day", "sec": 330}, {"id": "dusk", "sec": 45}, {"id": "night", "sec": 180}, {"id": "dawn", "sec": 45}]
+[[events.darkSlice.relay.blinkSec]] = 0.5
+[[events.darkSlice.relay.failDowns]] = 1
+[[events.darkSlice.relay.minDistanceFromLightTiles]] = 10
+[[events.darkSlice.relay.repairRangeTiles]] = 1
+[[events.darkSlice.relay.repairSec]] = 4
 [[events.dayHold]] = {"minTier": "restless", "zones": ["ribs", "deep_rim", "weeping"], "rateMult": 0.5}
 [[events.dayHold.rateMult]] = 0.5
 [[events.director.aftermath]] = {"startAfterPeakSec": 15, "endSec": 170}

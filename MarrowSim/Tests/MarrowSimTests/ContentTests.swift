@@ -85,6 +85,16 @@ final class ContentValidationTests: XCTestCase {
         }
     }
 
+    func testRelayTunablesRejectInvalidValuesAndImpossiblePlacement() throws {
+        for (key, value) in [("repairSec", 0.0), ("blinkSec", 0.0), ("repairRangeTiles", 2.0),
+                             ("failDowns", 0.0), ("minDistanceFromLightTiles", 999.0)] {
+            let bad = try editing(files, "events.json") { json in
+                setJSONValue(value, at: ["darkSlice", "relay", key], in: &json)
+            }
+            assertIssue(loadIssues(bad), file: "events.json", path: "darkSlice.relay.\(key)")
+        }
+    }
+
     func testFactoryRecipesDecodeTheirQuantitiesAndDurations() throws {
         let content = try Content.load(files: files)
         let plate = try XCTUnwrap(content.buildings.recipe("ferrite_plate"))

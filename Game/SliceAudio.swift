@@ -114,6 +114,8 @@ final class SliceAudio {
             case .stationAmbience: wantsAmbience = true
             case .duskSiren: play(.siren)
             case let .lampSnuffed(dx, dy): play(.pop, dx: dx, dy: dy)
+            case let .relayBroken(dx, dy): play(.pop, dx: dx, dy: dy)
+            case let .relayFixed(dx, dy): play(.relit, dx: dx, dy: dy)
             case let .cascadeWave(dx, dy): play(.cascade, dx: dx, dy: dy)
             case let .repairStarted(dx, dy): repairOffset = (dx, dy)
             case .repairStopped: repairOffset = nil; repair.stop()

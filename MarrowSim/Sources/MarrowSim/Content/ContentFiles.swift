@@ -36,6 +36,16 @@ public struct EventsFile: Decodable, Sendable {
         let id: String
         let act: Act
     }
+    public struct DarkSliceSpec: Decodable, Sendable {
+        public struct Relay: Decodable, Sendable {
+            public let repairSec, repairRangeTiles, blinkSec: Double
+            /// Shortest walkable route from the fully working lamp line's lit/dim footprint.
+            public let minDistanceFromLightTiles: Int
+            public let failDowns: Int
+        }
+        public let relay: Relay
+    }
+    public let darkSlice: DarkSliceSpec
     struct Down: Decodable, Sendable { let wakeAfterSec: Double }
     let down: Down
     let hold: Hold

@@ -18,6 +18,9 @@ final class DarkSliceScene: SKScene {
     private var aim = 0.0
     private let tilePt: CGFloat
     private let playerNode: SKSpriteNode
+    private let relayNode = SKSpriteNode()
+    private let relayArrow = SKLabelNode(fontNamed: "Menlo-Bold")
+    private let relayMarker = SKLabelNode(fontNamed: "Menlo-Bold")
     private let visitorNode: SKSpriteNode
     private var lampNodes: [SKSpriteNode] = []
     private var feet: [(node: SKSpriteNode, image: VisionFootMask.Image)] = []
@@ -91,6 +94,17 @@ final class DarkSliceScene: SKScene {
             lampNodes.append(node)
         }
         lampStates = Array(repeating: "", count: lampNodes.count)
+        configureActor(relayNode, colour: "marrow", width: 12, height: 20)
+        // Keep the rectangular foot mask, but use a solid colour so a dark texture
+        // cannot multiply the status tint down to an almost black beacon.
+        relayNode.texture = nil
+        relayNode.colorBlendFactor = 1
+        for label in [relayArrow, relayMarker] {
+            label.fontColor = palette.color("raw"); label.zPosition = 210; cameraNode.addChild(label)
+        }
+        relayArrow.text = "➤"; relayArrow.fontSize = 24
+        relayArrow.verticalAlignmentMode = .center
+        relayMarker.text = "RELAY"; relayMarker.fontSize = 11
         configureActor(playerNode, colour: "bone", width: 14, height: 24)
         configureActor(visitorNode, colour: "marrow", width: 10, height: 54)
         if let frame = playerAnimator.advance(clip: "idle", facing: .south, dt: 0, fps: 0) { show(frame, on: playerNode) }
@@ -101,6 +115,8 @@ final class DarkSliceScene: SKScene {
             label.fontSize = 12; label.fontColor = palette.color("bone")
             label.zPosition = 200; cameraNode.addChild(label)
         }
+        status.numberOfLines = 2
+        status.verticalAlignmentMode = .top
         status.horizontalAlignmentMode = .left
         repair.text = "HOLD REPAIR"
         caption.fontSize = 13; caption.numberOfLines = 3; caption.verticalAlignmentMode = .bottom
@@ -206,9 +222,19 @@ final class DarkSliceScene: SKScene {
     }
 
     private func syncActors() {
+        relayNode.isHidden = sim.relay == nil
+        if let relay = sim.relay {
+            relayNode.position = point(relay.position)
+            relayNode.color = palette.color(relay.broken ? "raw" : "ichor")
+            let period = max(1, Int((content.events.darkSlice.relay.blinkSec * Double(Simulation.ticksPerSecond)).rounded()))
+            relayNode.alpha = relay.broken && Int(sim.tick) % (period * 2) >= period ? 0.25 : 1
+        }
         let playerPose = SlicePresentation.pose(at: sim.player)
         playerNode.position = point(playerPose.position)
         var footTiles = [ObjectIdentifier(playerNode): playerPose.foot]
+        if let relay = sim.relay {
+            footTiles[ObjectIdentifier(relayNode)] = TilePoint(x: Int(relay.position.x), y: Int(relay.position.y))
+        }
         visitorNode.isHidden = sim.visitor == nil
         if let p = sim.visitor {
             let pose = SlicePresentation.pose(at: p, from: previousVisitor, interpolation: stepper.interpolation)
@@ -246,6 +272,19 @@ final class DarkSliceScene: SKScene {
         }
         let offset = SlicePresentation.cameraOffset(aim: aim, tilePt: Double(tilePt), width: Double(size.width), height: Double(size.height))
         cameraNode.position = CGPoint(x: playerNode.position.x + CGFloat(offset.x), y: playerNode.position.y + CGFloat(offset.y))
+        relayArrow.isHidden = true; relayMarker.isHidden = true
+        if let relay = sim.relay, relay.broken, sim.outcome == .playing {
+            let p = point(relay.position)
+            let dx = p.x - cameraNode.position.x, dy = p.y - cameraNode.position.y
+            if abs(dx) > size.width / 2 || abs(dy) > size.height / 2 {
+                let scale = min((size.width / 2 - 60) / max(abs(dx), 1),
+                                (size.height / 2 - 60) / max(abs(dy), 1))
+                relayArrow.position = CGPoint(x: dx * scale, y: dy * scale)
+                relayArrow.zRotation = atan2(dy, dx)
+                relayMarker.position = CGPoint(x: dx * scale, y: dy * scale - 24)
+                relayArrow.isHidden = false; relayMarker.isHidden = false
+            }
+        }
     }
 
     override func update(_ currentTime: TimeInterval) {
@@ -290,6 +329,7 @@ final class DarkSliceScene: SKScene {
         layoutHUD()
         let pos = sim.cyclePosition
         status.text = "\(pos.phase.rawValue.uppercased()) · NIGHT \(pos.cycle) · \(sim.health.rawValue.uppercased()) · \(sim.playerLight.rawValue)"
+        status.text! += "\nRELAY: " + (sim.relay.map { $0.broken ? "BROKEN · FIX BEFORE DAWN" : "FIXED" } ?? "STANDBY") + " · \(sim.downs)/\(DarkSlice.downsToLose) Downs"
         vignette.alpha = sim.outcome != .playing ? 0 : sim.health == .down ? 0.95 : sim.health == .bleeding ? 0.75 : sim.health == .hurt ? 0.5 : sim.holdTelegraph ? 0.3 : 0
         if let (texture, window) = ready {
             material.attach(texture: texture); activeWindow = window; ready = nil

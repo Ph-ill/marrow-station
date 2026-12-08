@@ -447,6 +447,15 @@
   "rule": "A machine group produces only in proportion to its working cluster lamps (lamps on / lamps a fully lit cluster needs). Unlit machines are Held until light returns.",
   "teletype": "system.held"
  },
+ "darkSlice": {
+  "relay": {
+   "repairSec": 4,
+   "repairRangeTiles": 1,
+   "failDowns": 1,
+   "minDistanceFromLightTiles": 10,
+   "blinkSec": 0.5
+  }
+ },
  "cycle": {
   "phases": [
    {

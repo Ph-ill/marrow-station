@@ -443,7 +443,7 @@ Each milestone ends with an IPA. [A] = automated, [P] = Phill on device.
 - M0.1 [A] CI builds the IPA on every push, and `run_all.py` and `swift test` pass.
 - M0.2 [P] Sideload installs; menu in < 5 s; stick and aim work at the same time. M0.3 [P] A save survives one re-sign.
 - **M0.4 [P] Vision-shader spike:** a mutable texture sampled through `gl_FragCoord` over 4 tile layers plus 1,000 y-sorted sprites (including tall, overhanging ones), on the iPhone 12 at 60 fps with the shader ≤ 1.5 ms GPU. The cone edge stays smooth while rotating, and no light leaks through a rock wall. If it fails, switch to the fallback before M1.
-- **M0.5 [P] Dark slice:** a placeholder map with the cone, the Hold, a lamp line with cascade, a Visitor (snuffing lamps when unwatched, Reach on Dim/Dark), and audio with captions. Phill plays 3 nights. Verdict: is it tense (y/n), and does looking away feel dangerous (y/n)? Any "n" means revising §8.6 before M1.
+- **M0.5 [P] Dark slice:** a placeholder map with the cone, the Hold, a lamp line with cascade, a Visitor (snuffing lamps when unwatched, Reach on Dim/Dark), and audio with captions. Each night a relay breaks on a reachable Dark tile at least [[events.darkSlice.relay.minDistanceFromLightTiles]] walkable tile steps from the fully working lamp line's Lit/Dim footprint. Deterministic placement varies by night. Hold REPAIR within [[events.darkSlice.relay.repairRangeTiles]] tile for [[events.darkSlice.relay.repairSec]] s continuously; release, leaving range, or changing repair target resets progress. Lamp and relay repairs cannot progress together. The relay emits no light. An unfixed relay at Dawn costs [[events.darkSlice.relay.failDowns]] Down without knockout or teleport, before checking survival; three Downs lose. HUD status and an off-screen arrow track the errand; the beacon blinks red (each blink half-cycle [[events.darkSlice.relay.blinkSec]] s), then stays green, with directional break captions and a repair chime. Phill plays 3 nights. Verdict: is it tense (y/n), and does looking away feel dangerous (y/n)? Any "n" means revising §8.6 before M1.
 
 **M1 Lights-on factory**
 - M1.1 [A] Ratio, belt, faces and splitter tests pass; content validation passes.
@@ -516,7 +516,7 @@ Phill's answers to the six open questions in v4, plus two more settled the same 
 
 <!-- APPENDIX-A-BEGIN -->
 ```text
-MARROW STATION v5 HARNESS   data sha1 22d2a4086e57   seeds [7, 11, 23]
+MARROW STATION v5 HARNESS   data sha1 0795d7961110   seeds [7, 11, 23]
 All numbers below are produced by model/sim.py from data/*.json. Tuning values are hypotheses; the invariants are the contract.
 
 PROFILE NIGHTS (seed 7)  A=Attention at Dusk, loss=items the dark took / output from Day start to Dawn, held=machine-seconds-equivalent the dark held, m=quota margin

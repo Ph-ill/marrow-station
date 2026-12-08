@@ -3,7 +3,11 @@
 A 2D pixel-art automation horror game for landscape iPhone, built in Swift and SpriteKit.
 
 The default launch is the **M0.5 Dark slice**: left stick to walk, right drag to aim,
-and hold **REPAIR** beside a severed lamp for the data-defined repair time. The HUD
+and hold **REPAIR** beside a severed lamp or the nightly broken relay for the
+data-defined repair time. Each night sends you away from the lamp line to a dark,
+reachable relay: fix it before Dawn or take a Down (three Downs end the run).
+The relay emits no light; its red blink turns steady green when repaired. The HUD
+shows relay status and an edge arrow points toward it when off-screen. The HUD
 shows phase/night, health, and directional captions for the procedural placeholder
 audio (no audio assets). The quiet station hum, Dusk siren, lamp snuff/cascade,
 repair hum/chime, Visitor drone, Reach sting and wake gasp use AVAudioEngine.
