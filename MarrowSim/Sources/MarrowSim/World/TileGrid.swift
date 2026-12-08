@@ -87,6 +87,12 @@ public struct TileGrid: Sendable {
         features[y * width + x]
     }
 
+    /// Slice-only terrain edits (the M0.5 station layout). Call before building the VisionField.
+    public mutating func setTerrain(_ terrain: Terrain, x: Int, y: Int) {
+        guard contains(x: x, y: y) else { return }
+        terrains[y * width + x] = terrain
+    }
+
     /// Dynamic factory occupancy. Zero is reserved internally for an empty tile.
     public func buildingID(x: Int, y: Int) -> Int? {
         guard contains(x: x, y: y) else { return nil }

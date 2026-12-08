@@ -51,19 +51,20 @@ final class DarkSliceTests: XCTestCase {
         let content = try Repo.content()
         let act = content.events.events.first { $0.id == "visitor" }!.act
         var sim = night(content)
-        sim.visitor = .init(x: 38.5, y: 49.5)
+        sim.visitor = .init(x: 32.5, y: 56.5)
         advance(&sim, act.snuffEverySecUnwatched! - 0.05)
         XCTAssertFalse(sim.lamps.contains(where: \.severed))
         sim.step()
         XCTAssertEqual(sim.lamps.filter(\.severed).count, 1)
-        XCTAssertEqual(sim.visitor?.y, 51.5)
+        XCTAssertEqual(try XCTUnwrap(sim.visitor).x, 34.5, accuracy: 0.001)
         advance(&sim, act.snuffEverySecUnwatched!)
         XCTAssertEqual(sim.lamps.filter(\.severed).count, 2)
     }
     func testWatchedFreezesAndSnuffsNothing() throws {
         let content = try Repo.content()
         var sim = night(content)
-        let foot = TilePosition(x: 38.5, y: 51.5)
+        sim.player = .init(x: 41.5, y: 56.5)
+        let foot = TilePosition(x: 41.5, y: 51.5)
         sim.visitor = foot
         advance(&sim, 18, .init(aim: .pi / 2))
         XCTAssertTrue(sim.visitorWatched)
@@ -107,7 +108,7 @@ final class DarkSliceTests: XCTestCase {
         var sim = night(content)
         sim.player = .init(x: 50.5, y: 48.5)
         advance(&sim, hold.toHurtSec - 0.05)
-        sim.player = .init(x: 38.5, y: 52.5) // lamp edge: Dim
+        sim.player = .init(x: 34.5, y: 56.5) // lamp edge: Dim
         XCTAssertEqual(sim.playerLight, .dim)
         advance(&sim, hold.resetSec)
         XCTAssertFalse(sim.holdTelegraph)
@@ -122,7 +123,7 @@ final class DarkSliceTests: XCTestCase {
         let content = try Repo.content()
         for (player, visitor, expectedLight) in [
             (TilePosition(x: 38.5, y: 56.5), TilePosition(x: 37.5, y: 56.5), DarkSlice.Light.lit),
-            (TilePosition(x: 38.5, y: 52.5), TilePosition(x: 38.5, y: 51.5), .dim),
+            (TilePosition(x: 34.5, y: 56.5), TilePosition(x: 33.5, y: 56.5), .dim),
             (TilePosition(x: 50.5, y: 48.5), TilePosition(x: 51.5, y: 48.5), .dark)
         ] {
             var sim = night(content)
@@ -134,20 +135,94 @@ final class DarkSliceTests: XCTestCase {
     }
     func testSpawnTimeoutDawnAndThreeNights() throws {
         let content = try Repo.content()
-        var sim = night(content)
+        var sim = DarkSlice(content: content)
+        advance(&sim, sim.clock.start(of: .night)!)
+        let spawn = try XCTUnwrap(sim.visitor)
+        XCTAssertEqual(sim.classify(sim.light(at: spawn)), .dark)
+        XCTAssertEqual(sim.coneAmount(at: spawn), 0)
+        XCTAssertLessThanOrEqual(hypot(spawn.x - sim.player.x, spawn.y - sim.player.y), 8)
+        sim.player = .init(x: 41.5, y: 56.5)
+        sim.visitor = .init(x: 41.5, y: 51.5)
         let timeout = content.events.events.first { $0.id == "visitor" }!.act.timeoutSec!
-        sim.visitor = .init(x: 38.5, y: 51.5)
         advance(&sim, timeout, .init(aim: .pi / 2))
         XCTAssertNil(sim.visitor)
-        while sim.cyclePosition.cycle < 4 {
+        let endTick = UInt64((2 * sim.clock.cycleLength + sim.clock.start(of: .dawn)!) * 20)
+        while sim.tick < endTick { sim.step() }
+        XCTAssertEqual(sim.outcome, .survived)
+        XCTAssertEqual(sim.cyclePosition.cycle, 3)
+        XCTAssertEqual(sim.cyclePosition.phase, .dawn)
+        let player = sim.player
+        sim.step(.init(walkX: 1))
+        XCTAssertEqual(sim.tick, endTick)
+        XCTAssertEqual(sim.player, player)
+    }
+    func testDownWaitsFullTwentySecondsThenWakesAndCanWalk() throws {
+        let content = try Repo.content()
+        var sim = night(content)
+        sim.player = .init(x: 50.5, y: 48.5)
+        sim.visitor = .init(x: 51.5, y: 48.5)
+        sim.step()
+        XCTAssertEqual(sim.health, .down)
+        XCTAssertEqual(sim.downCause, .taken)
+        XCTAssertEqual(sim.downRemainingSec, 20)
+        let downPosition = sim.player
+        advance(&sim, 19.95, .init(walkX: 1, repair: true))
+        XCTAssertEqual(sim.player, downPosition)
+        XCTAssertEqual(sim.health, .down)
+        XCTAssertEqual(sim.downRemainingSec, 0.05, accuracy: 0.001)
+        sim.step()
+        XCTAssertEqual(sim.health, .hurt)
+        XCTAssertEqual(sim.player, DarkSlice.lampLineStart)
+        XCTAssertEqual(sim.downRemainingSec, 0)
+        XCTAssertFalse(sim.holdTelegraph)
+        XCTAssertFalse(sim.lamps[0].severed)
+        XCTAssertTrue(sim.captions.contains { $0.text == "You wake at the lamp line" })
+        sim.step(.init(walkX: 1))
+        XCTAssertGreaterThan(sim.player.x, DarkSlice.lampLineStart.x)
+    }
+    func testThirdDownLosesAndFreezesRun() throws {
+        let content = try Repo.content()
+        var sim = night(content)
+        for down in 1...DarkSlice.downsToLose {
+            sim.player = .init(x: 50.5, y: 48.5)
+            sim.visitor = .init(x: 51.5, y: 48.5)
             sim.step()
-            if sim.cyclePosition.phase == .dawn { XCTAssertNil(sim.visitor) }
-            if sim.cyclePosition.phase == .night, sim.cyclePosition.secondsIntoPhase == 0 {
-                let visitor = try XCTUnwrap(sim.visitor)
-                XCTAssertEqual(sim.classify(sim.light(at: visitor)), .dark)
-                XCTAssertEqual(sim.coneAmount(at: visitor), 0)
+            XCTAssertEqual(sim.downs, down)
+            if down < DarkSlice.downsToLose {
+                XCTAssertEqual(sim.outcome, .playing)
+                advance(&sim, sim.downWakeAfterSec)
+                XCTAssertEqual(sim.health, .hurt)
             }
         }
+        XCTAssertEqual(sim.outcome, .lost)
+        XCTAssertEqual(sim.downRemainingSec, 0)
+        let endTick = sim.tick, player = sim.player
+        advance(&sim, 30, .init(walkX: 1))
+        XCTAssertEqual(sim.tick, endTick)
+        XCTAssertEqual(sim.player, player)
+        let restarted = DarkSlice(content: content)
+        XCTAssertEqual(restarted.outcome, .playing)
+        XCTAssertEqual(restarted.downs, 0)
+        XCTAssertEqual(restarted.health, .fine)
+    }
+    func testVisitorCreepsEachTickAndRoutesThroughHoldDoorway() throws {
+        let content = try Repo.content()
+        var sim = night(content)
+        sim.inside = true
+        sim.player = .init(x: 50.5, y: 61.5)
+        for i in sim.lamps.indices { sim.sever(i) }
+        sim.visitor = .init(x: 46.5, y: 65.5)
+        let start = sim.visitor!
+        sim.step(.init(aim: .pi / 2))
+        let next = try XCTUnwrap(sim.visitor)
+        XCTAssertGreaterThan(hypot(next.x - start.x, next.y - start.y), 0)
+        XCTAssertLessThan(hypot(next.x - start.x, next.y - start.y), 0.1)
+        for _ in 0..<500 {
+            sim.step(.init(aim: .pi / 2))
+            if let v = sim.visitor { XCTAssertTrue(sim.grid.isWalkable(x: Int(v.x), y: Int(v.y))) }
+            if sim.health == .down { break }
+        }
+        XCTAssertEqual(sim.health, .down, "Visitor should reach the player through the doorway")
     }
     func testSameTickInputsReplayExactly() throws {
         let content = try Repo.content()
@@ -159,6 +234,8 @@ final class DarkSliceTests: XCTestCase {
             XCTAssertEqual(a.visitor, b.visitor)
             XCTAssertEqual(a.lamps, b.lamps)
             XCTAssertEqual(a.health, b.health)
+            XCTAssertEqual(a.outcome, b.outcome)
+            XCTAssertEqual(a.downRemainingSec, b.downRemainingSec)
             XCTAssertEqual(a.captions, b.captions)
         }
     }

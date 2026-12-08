@@ -9,7 +9,13 @@ public struct DarkSlice: Sendable {
         public let x: Int
         public let y: Int
         public internal(set) var severed = false
+        public internal(set) var snuffed = false
     }
+    /// Slice-only station layout drawn by the placeholder art: deck plating, rock walls, the Hold pit.
+    public enum Ground: String, Sendable { case plating, wall, hold }
+    /// Where the run is. The slice ends at the Dawn after night 3; Down is temporary (20 s, then wake).
+    public enum Outcome: String, Sendable { case playing, survived, lost }
+    public enum DownCause: String, Sendable { case taken, down }
     public struct Caption: Sendable, Equatable {
         public let text: String
         /// Map axes; the app converts this into a directional arrow.
@@ -38,12 +44,19 @@ public struct DarkSlice: Sendable {
     public private(set) var tick: UInt64 = 0
     public private(set) var aim = 0.0
     public var inside = false
+    /// Seconds left until a Down player wakes; 0 when not Down.
+    public private(set) var downRemainingSec = 0.0
+    /// Times the player went Down this run.
+    public private(set) var downs = 0
+    public private(set) var downCause: DownCause?
+    public private(set) var outcome: Outcome = .playing
+    private var ground: [Ground]
     private let content: Content
     private let visitorAct: EventsFile.Encounter.Act
     private var cascadeTicks = 0
     private var snuffTicks = 0
-    private var stepTicks = 0
     private var visitorTicks = 0
+    private var visitorWaypoint: TilePosition?
     private var exposureTicks = 0
     private var safeTicks = 0
     private var repairTicks = 0
@@ -53,7 +66,9 @@ public struct DarkSlice: Sendable {
 
     public init(content: Content, shortCycle: Bool = true) {
         self.content = content
-        grid = TileGrid(content: content)
+        var grid = TileGrid(content: content)
+        ground = Array(repeating: .wall, count: grid.width * grid.height)
+        Self.carveStation(grid: &grid, ground: &ground)
         // 12 s Day, 6 s Dusk, 90 s Night, 6 s Dawn, scaled from Content defaults.
         let phases = content.events.cycle.phases.map {
             EventsFile.PhaseSpec(id: $0.id, sec: shortCycle ? $0.sec * ($0.id == .night ? 0.5 : $0.id == .day ? 12 / $0.sec : 6 / $0.sec) : $0.sec)
@@ -66,6 +81,49 @@ public struct DarkSlice: Sendable {
             for x in 0..<grid.width { field.setBlocked(!grid.isWalkable(x: x, y: y), x: x, y: y) }
         }
         self.field = field
+        self.grid = grid
+    }
+
+    // MARK: Station layout
+
+    /// Inclusive tile rectangles, x right and y down.
+    private struct Area {
+        let x0, y0, x1, y1: Int
+        func contains(_ x: Int, _ y: Int) -> Bool { x >= x0 && x <= x1 && y >= y0 && y <= y1 }
+    }
+    /// Deck-plating floor: a west-east service corridor carrying the lamp line (y 56), the Hab room
+    /// to its north and a south gallery. Sized so the Visitor's spawn ring (cone radius + 1 = 7)
+    /// around the lamp line stays on walkable floor.
+    private static let stationFloor = [Area(x0: 28, y0: 53, x1: 72, y1: 59), Area(x0: 40, y0: 48, x1: 52, y1: 52),
+                               Area(x0: 30, y0: 60, x1: 70, y1: 62)]
+    /// The Hold pit: an organic breach south of the gallery, joined to it by a three-tile doorway.
+    private static let holdPit = Area(x0: 45, y0: 64, x1: 55, y1: 69)
+    private static let holdDoorway = Area(x0: 49, y0: 63, x1: 51, y1: 63)
+    /// Rock shell one tile thick around every floor area.
+    private static let stationShell = Area(x0: 26, y0: 46, x1: 74, y1: 71)
+
+    private static func carveStation(grid: inout TileGrid, ground: inout [Ground]) {
+        for y in stationShell.y0...stationShell.y1 {
+            for x in stationShell.x0...stationShell.x1 {
+                let i = y * grid.width + x
+                if stationFloor.contains(where: { $0.contains(x, y) }) || holdDoorway.contains(x, y) {
+                    ground[i] = .plating
+                    grid.setTerrain(.ground, x: x, y: y)
+                } else if holdPit.contains(x, y) {
+                    ground[i] = .hold
+                    grid.setTerrain(.ground, x: x, y: y)
+                } else {
+                    ground[i] = .wall
+                    grid.setTerrain(.rock, x: x, y: y)
+                }
+            }
+        }
+    }
+
+    /// Placeholder-art ground for the dark slice; nil outside the station shell (the planet beyond).
+    public func ground(x: Int, y: Int) -> Ground? {
+        guard grid.contains(x: x, y: y), Self.stationShell.contains(x, y) else { return nil }
+        return ground[y * grid.width + x]
     }
 
     public var cyclePosition: CycleClock.Position { clock.position(atTick: tick) }
@@ -113,13 +171,21 @@ public struct DarkSlice: Sendable {
     private mutating func caption(_ text: String, at p: TilePosition) {
         captions.append(Caption(text: text, dx: p.x - player.x, dy: p.y - player.y))
     }
-    mutating func sever(_ index: Int) {
+    mutating func sever(_ index: Int, snuffed: Bool = false) {
         guard !lamps[index].severed else { return }
         lamps[index].severed = true
-        caption("lamp snuffed", at: TilePosition(x: Double(lamps[index].x), y: Double(lamps[index].y)))
+        lamps[index].snuffed = snuffed
+        caption(snuffed ? "lamp snuffed" : "lamp severed", at: TilePosition(x: Double(lamps[index].x), y: Double(lamps[index].y)))
     }
+    public static let nightsToSurvive = 3
+    /// Slice-only loss budget; the first two Downs still wake after the content-defined delay.
+    public static let downsToLose = 3
+    public static let lampLineStart = TilePosition(x: 38.5, y: 56.5)
+
     public mutating func step(_ input: Input = Input()) {
         captions.removeAll(keepingCapacity: true)
+        guard outcome == .playing else { return }
+        let wasDown = health == .down
         if input.aim.isFinite { aim = input.aim }
         if health != .down {
             let dx = input.walkX.isFinite ? input.walkX : 0
@@ -134,22 +200,54 @@ public struct DarkSlice: Sendable {
         let startingNight = phase == .night && enteredNight != cyclePosition.cycle
         if startingNight {
             enteredNight = cyclePosition.cycle
-            spawnVisitor()
+            if !wasDown { spawnVisitor() }
         }
         if phase == .dawn { visitor = nil }
+        if phase == .dawn && cyclePosition.cycle >= Self.nightsToSurvive {
+            outcome = .survived
+            updateDownCountdown()
+            caption("survived three nights", at: player)
+            return
+        }
         updateRepair(input.repair)
         updateCascade()
         if phase == .night && !startingNight { updateVisitor() }
         updateHold()
-        if health == .down {
+        if wasDown {
             downTicks += 1
             if downTicks >= ticks(content.events.down.wakeAfterSec) {
-                player = TilePosition(x: 38.5, y: 56.5)
+                player = Self.lampLineStart
                 lamps[0].severed = false
-                health = .hurt; downTicks = 0; exposureTicks = 0
-                caption("awake at the line", at: player)
+                lamps[0].snuffed = false
+                health = .hurt; downTicks = 0; exposureTicks = 0; safeTicks = 0
+                downCause = nil
+                holdTelegraph = false
+                caption("You wake at the lamp line", at: player)
             }
         }
+        updateDownCountdown()
+    }
+
+    /// Seconds until a Down player wakes (0 unless Down), for the on-screen countdown.
+    public var downWakeAfterSec: Double { content.events.down.wakeAfterSec }
+
+    private mutating func updateDownCountdown() {
+        guard health == .down, outcome == .playing else { downRemainingSec = 0; return }
+        let left = ticks(content.events.down.wakeAfterSec) - downTicks
+        downRemainingSec = max(0, Double(left) / Double(Simulation.ticksPerSecond))
+    }
+
+    private mutating func goDown(_ cause: DownCause, at p: TilePosition) {
+        guard health != .down else { return }
+        health = .down
+        downTicks = 0
+        downs += 1
+        downCause = cause
+        visitor = nil
+        repairTicks = 0; repairTarget = nil
+        if downs >= Self.downsToLose { outcome = .lost }
+        updateDownCountdown()
+        caption(cause == .taken ? "Taken by the Visitor" : "Down in the dark", at: p)
     }
     private mutating func updateRepair(_ action: Bool) {
         let target = lamps.indices.first { lamps[$0].severed && hypot(Double(lamps[$0].x - Int(player.x)), Double(lamps[$0].y - Int(player.y))) <= 1 }
@@ -158,6 +256,7 @@ public struct DarkSlice: Sendable {
         repairTicks += 1
         if repairTicks >= ticks(content.buildings.building("lamp")!.repair!.sec) {
             lamps[target].severed = false
+            lamps[target].snuffed = false
             cascadeTicks = 0; repairTicks = 0; repairTarget = nil
             caption("lamp repaired", at: player)
         }
@@ -172,13 +271,19 @@ public struct DarkSlice: Sendable {
     }
     private mutating func spawnVisitor() {
         let radius = content.ui.vision.cone.night.radius + 1
-        // Search the edge behind the cone for a walkable Dark foot tile.
-        for i in 0..<72 {
-            let angle = aim + .pi + Double(i) * .pi / 36
-            let p = TilePosition(x: floor(player.x + cos(angle) * radius) + 0.5,
-                                 y: floor(player.y - sin(angle) * radius) + 0.5)
-            if grid.isWalkable(x: Int(p.x), y: Int(p.y)), classify(light(at: p)) == .dark, coneAmount(at: p) == 0 {
-                visitor = p; visitorTicks = 0; stepTicks = 0; snuffTicks = 0
+        // Prefer the outer ring, then search closer when a room is too small. A dark tile on
+        // the far side of the station shell is not a usable spawn, even if it is nearby.
+        for ring in stride(from: radius, through: 2.0, by: -1.0) {
+            for i in 0..<72 {
+                let angle = aim + .pi + Double(i) * .pi / 36
+                let p = TilePosition(x: floor(player.x + cos(angle) * ring) + 0.5,
+                                     y: floor(player.y - sin(angle) * ring) + 0.5)
+                let x = Int(floor(p.x)), y = Int(floor(p.y))
+                guard grid.isWalkable(x: x, y: y), hypot(p.x - player.x, p.y - player.y) >= 2,
+                      classify(light(at: p)) == .dark, coneAmount(at: p) == 0,
+                      field.hasLineOfSight(fromX: Int(player.x), fromY: Int(player.y), toX: x, toY: y),
+                      nextTileOnRoute(fromX: x, fromY: y, toX: Int(player.x), toY: Int(player.y)) != nil else { continue }
+                visitor = p; visitorTicks = 0; snuffTicks = 0; visitorWaypoint = nil
                 caption("exhale (close)", at: p)
                 return
             }
@@ -190,47 +295,86 @@ public struct DarkSlice: Sendable {
         if visitorTicks >= ticks(visitorAct.timeoutSec!) { visitor = nil; caption("exhale fades", at: p); return }
         if classify(light(at: p)) == .lit { visitor = nil; caption("exhale fades", at: p); return }
         if !visitorWatched {
-            snuffTicks += 1; stepTicks += 1
+            snuffTicks += 1
             if snuffTicks >= ticks(visitorAct.snuffEverySecUnwatched!) {
                 snuffTicks = 0
                 let nearest = lamps.indices.filter { !lamps[$0].severed }.min {
                     hypot(Double(lamps[$0].x) + 0.5 - p.x, Double(lamps[$0].y) + 0.5 - p.y) < hypot(Double(lamps[$1].x) + 0.5 - p.x, Double(lamps[$1].y) + 0.5 - p.y)
                 }
-                if let n = nearest, hypot(Double(lamps[n].x) + 0.5 - p.x, Double(lamps[n].y) + 0.5 - p.y) <= visitorAct.snuffRadius! { sever(n) }
+                if let n = nearest, hypot(Double(lamps[n].x) + 0.5 - p.x, Double(lamps[n].y) + 0.5 - p.y) <= visitorAct.snuffRadius! { sever(n, snuffed: true) }
             }
-            if stepTicks >= ticks(visitorAct.stepEverySecUnwatched!) {
-                stepTicks = 0
-                for _ in 0..<Int(visitorAct.stepTiles!) {
-                    guard let v = visitor else { break }
-                    var best = v
-                    var distance = hypot(v.x - player.x, v.y - player.y)
-                    for (dx, dy) in [(1,0), (0,1), (-1,0), (0,-1)] {
-                        let next = TilePosition(x: v.x + Double(dx), y: v.y + Double(dy))
-                        let d = hypot(next.x - player.x, next.y - player.y)
-                        if d < distance && grid.isWalkable(x: Int(next.x), y: Int(next.y)) {
-                            best = next; distance = d
-                        }
-                    }
-                    visitor = best
-                }
-                caption("step (close)", at: visitor ?? p)
-            }
+            // Creep continuously at the GDD pace (stepTiles per stepEverySecUnwatched) instead of
+            // teleporting whole tiles. Route through doorways instead of stalling at walls.
+            creepTowardPlayer(from: p)
         }
         if let v = visitor, hypot(v.x - player.x, v.y - player.y) <= visitorAct.reachDistance!, playerLight != .lit, health != .down {
-            health = .down; caption("Reach", at: v)
+            goDown(.taken, at: v)
         }
     }
+    /// Moves the Visitor a fraction of a tile toward the player along a shortest walkable route
+    /// (breadth-first over the four neighbours), so rock walls and the Hold doorway are respected.
+    private mutating func creepTowardPlayer(from p: TilePosition) {
+        let perTick = visitorAct.stepTiles! / visitorAct.stepEverySecUnwatched! / Double(Simulation.ticksPerSecond)
+        let px = Int(floor(player.x)), py = Int(floor(player.y))
+        let vx = Int(floor(p.x)), vy = Int(floor(p.y))
+        if let waypoint = visitorWaypoint, hypot(waypoint.x - p.x, waypoint.y - p.y) < 1e-8 { visitorWaypoint = nil }
+        var target = visitorWaypoint ?? player
+        if visitorWaypoint == nil && (vx != px || vy != py) {
+            guard let next = nextTileOnRoute(fromX: vx, fromY: vy, toX: px, toY: py) else { return }
+            // Head for the centre of the next route tile.
+            target = TilePosition(x: Double(next.x) + 0.5, y: Double(next.y) + 0.5)
+            visitorWaypoint = target
+        }
+        let dx = target.x - p.x, dy = target.y - p.y
+        // Axis-aligned: take the dominant remaining axis first.
+        var move = TilePosition(x: p.x, y: p.y)
+        if abs(dx) >= abs(dy) && abs(dx) > 1e-9 {
+            move.x += max(-perTick, min(perTick, dx))
+        } else if abs(dy) > 1e-9 {
+            move.y += max(-perTick, min(perTick, dy))
+        } else {
+            return
+        }
+        if grid.isWalkable(x: Int(floor(move.x)), y: Int(floor(move.y))) { visitor = move }
+    }
+
+    /// First tile to step into on a shortest 4-connected walkable route from start to goal
+    /// (breadth-first search outward from the goal); nil if unreachable.
+    private func nextTileOnRoute(fromX sx: Int, fromY sy: Int, toX tx: Int, toY ty: Int) -> (x: Int, y: Int)? {
+        guard grid.isWalkable(x: sx, y: sy), grid.isWalkable(x: tx, y: ty) else { return nil }
+        let w = grid.width
+        // towardGoal[i] = the neighbour of i one step closer to the goal.
+        var towardGoal = Array(repeating: -1, count: w * grid.height)
+        towardGoal[ty * w + tx] = ty * w + tx
+        var queue = [ty * w + tx]
+        var head = 0
+        while head < queue.count {
+            let i = queue[head]; head += 1
+            if i == sy * w + sx { break }
+            let x = i % w, y = i / w
+            for (dx, dy) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
+                let nx = x + dx, ny = y + dy
+                guard grid.isWalkable(x: nx, y: ny), towardGoal[ny * w + nx] == -1 else { continue }
+                towardGoal[ny * w + nx] = i
+                queue.append(ny * w + nx)
+            }
+        }
+        let n = towardGoal[sy * w + sx]
+        guard n >= 0, n != sy * w + sx else { return nil }
+        return (n % w, n / w)
+    }
+
     private mutating func updateHold() {
         guard health != .down else { return }
         let hold = content.events.hold
         if cyclePosition.phase == .night && playerLight == .dark && !inside {
             safeTicks = 0; exposureTicks += 1
             let before = health
-            if exposureTicks >= ticks(hold.toHurtSec + hold.toBleedingSec + hold.toDownSec) { health = .down }
+            if exposureTicks >= ticks(hold.toHurtSec + hold.toBleedingSec + hold.toDownSec) { goDown(.down, at: player) }
             else if exposureTicks >= ticks(hold.toHurtSec + hold.toBleedingSec) { health = .bleeding }
             else if exposureTicks >= ticks(hold.toHurtSec), health == .fine { health = .hurt }
             if exposureTicks >= ticks(hold.telegraphSec), !holdTelegraph { holdTelegraph = true; caption("Hold", at: player) }
-            if health != before { caption(health.rawValue, at: player) }
+            if health != before && health != .down { caption(health.rawValue, at: player) }
         } else {
             safeTicks += 1
             if safeTicks >= ticks(hold.resetSec) { exposureTicks = 0; holdTelegraph = false }
