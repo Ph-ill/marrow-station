@@ -64,12 +64,15 @@ final class DarkSliceReviewTests: XCTestCase {
         }
     }
 
-    func testLookingForTheSpawnRevealsAndFreezesItBeforeItReachesThePlayer() throws {
+    func testLookingForTheSpawnWithoutLampDiversionsRevealsAndFreezesItBeforeReach() throws {
         let content = try Repo.content()
         for start in [TilePosition(x: 28.5, y: 53.5), .init(x: 50.5, y: 66.5),
                       .init(x: 72.5, y: 59.5), .init(x: 46.5, y: 48.5), DarkSlice.lampLineStart] {
             var sim = DarkSlice(content: content)
             advanceQuietly(&sim, to: UInt64(sim.clock.start(of: .night)! * 20) - 1)
+            // Isolate player pursuit: an unwatched Visitor with a reachable lamp may
+            // now walk away from the player and stay outside the cone's radius.
+            for i in sim.lamps.indices { sim.sever(i) }
             sim.player = start
             sim.step()
             for _ in 0..<120 {

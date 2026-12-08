@@ -10,6 +10,8 @@ public struct DarkSlice: Sendable {
         public let y: Int
         public internal(set) var severed = false
         public internal(set) var snuffed = false
+        /// Cascade warning; remains lit until the warning ends.
+        public internal(set) var flickering = false
     }
     /// Station ground exported from Tiled: deck plating, bulkheads, the Hold pit.
     public enum Ground: String, Sendable { case plating, wall, hold }
@@ -56,9 +58,11 @@ public struct DarkSlice: Sendable {
     private let content: Content
     private let visitorAct: EventsFile.Encounter.Act
     private var cascadeTicks = 0
+    private var cascadeTarget: Int?
     private var snuffTicks = 0
     private var visitorTicks = 0
     private var visitorWaypoint: TilePosition?
+    private var visitorDestination: TilePosition?
     private var exposureTicks = 0
     private var safeTicks = 0
     private var repairTicks = 0
@@ -154,6 +158,7 @@ public struct DarkSlice: Sendable {
     }
     mutating func sever(_ index: Int, snuffed: Bool = false) {
         guard !lamps[index].severed else { return }
+        lamps[index].flickering = false
         lamps[index].severed = true
         lamps[index].snuffed = snuffed
         let p = lampPosition(index)
@@ -268,17 +273,26 @@ public struct DarkSlice: Sendable {
         }
     }
     private mutating func updateCascade() {
-        guard let first = lamps.firstIndex(where: { $0.severed }) else { cascadeTicks = 0; return }
+        for i in lamps.indices { lamps[i].flickering = false }
+        guard let first = lamps.firstIndex(where: { $0.severed }),
+              let next = lamps.indices.first(where: { $0 > first && !lamps[$0].severed }) else {
+            cascadeTicks = 0; cascadeTarget = nil
+            return
+        }
+        // If a Visitor snuffs the pending lamp, give its successor a full warning too.
+        if cascadeTarget != next { cascadeTicks = 0; cascadeTarget = next }
         cascadeTicks += 1
-        if cascadeTicks >= ticks(content.events.lampCascade.everySec) {
-            cascadeTicks = 0
-            if let next = lamps.indices.first(where: { $0 > first && !lamps[$0].severed }) {
-                let p = lampPosition(next)
-                soundEvents.append(.cascadeWave(dx: p.x - player.x, dy: p.y - player.y))
-                sever(next)
-            }
+        let interval = ticks(content.events.lampCascade.everySec)
+        if cascadeTicks >= interval {
+            cascadeTicks = 0; cascadeTarget = nil
+            let p = lampPosition(next)
+            soundEvents.append(.cascadeWave(dx: p.x - player.x, dy: p.y - player.y))
+            sever(next)
+        } else {
+            lamps[next].flickering = cascadeTicks >= interval - ticks(content.events.lampCascade.flickerSec)
         }
     }
+
     private mutating func updateVisitorSound() {
         if let p = visitor, !visitorWatched, outcome == .playing {
             visitorSoundActive = true
@@ -314,32 +328,96 @@ public struct DarkSlice: Sendable {
         if visitorTicks >= ticks(visitorAct.timeoutSec!) { visitor = nil; caption("exhale fades", at: p); return }
         if classify(light(at: p)) == .lit { visitor = nil; caption("exhale fades", at: p); return }
         if !visitorWatched {
-            snuffTicks += 1
-            if snuffTicks >= ticks(visitorAct.snuffEverySecUnwatched!) {
-                snuffTicks = 0
-                let nearest = lamps.indices.filter { !lamps[$0].severed }.min {
-                    hypot(Double(lamps[$0].x) + 0.5 - p.x, Double(lamps[$0].y) + 0.5 - p.y) < hypot(Double(lamps[$1].x) + 0.5 - p.x, Double(lamps[$1].y) + 0.5 - p.y)
+            // The former remote-snuff interval is now a pause between physical lamp visits.
+            if snuffTicks > 0 { snuffTicks -= 1 }
+            if snuffTicks == 0, let target = nearestLampToSnuff(from: p) {
+                creep(from: p, toward: target.edge, avoidingLight: true)
+                if let v = visitor, classify(light(at: v)) != .lit,
+                   hypot(target.edge.x - v.x, target.edge.y - v.y) <= visitorAct.snuffEdgeToleranceTiles! + 1e-8 {
+                    sever(target.index, snuffed: true)
+                    visitorWaypoint = nil
+                    snuffTicks = ticks(visitorAct.snuffEverySecUnwatched!)
                 }
-                if let n = nearest, hypot(Double(lamps[n].x) + 0.5 - p.x, Double(lamps[n].y) + 0.5 - p.y) <= visitorAct.snuffRadius! { sever(n, snuffed: true) }
+            } else {
+                creep(from: p, toward: player)
             }
-            // Creep continuously at the GDD pace (stepTiles per stepEverySecUnwatched) instead of
-            // teleporting whole tiles. Route through doorways instead of stalling at walls.
-            creepTowardPlayer(from: p)
         }
         if let v = visitor, hypot(v.x - player.x, v.y - player.y) <= visitorAct.reachDistance!, playerLight != .lit, health != .down {
             goDown(.taken, at: v)
         }
     }
-    /// Moves the Visitor a fraction of a tile toward the player along a shortest walkable route
+    private func nearestLampToSnuff(from p: TilePosition) -> (index: Int, edge: TilePosition)? {
+        let candidates = lamps.indices.filter {
+            let lamp = lampPosition($0)
+            return !lamps[$0].severed && hypot(lamp.x - p.x, lamp.y - p.y) <= visitorAct.snuffRadius!
+        }.sorted {
+            let a = lampPosition($0), b = lampPosition($1)
+            let da = hypot(a.x - p.x, a.y - p.y), db = hypot(b.x - p.x, b.y - p.y)
+            return da == db ? $0 < $1 : da < db
+        }
+        guard !candidates.isEmpty else { return nil }
+        // Flood only dim/dark ground: a route through any lamp's light would banish it.
+        let sources = lightSources, ambient = self.ambient
+        let w = grid.width, start = Int(floor(p.y)) * w + Int(floor(p.x))
+        guard grid.isWalkable(x: Int(floor(p.x)), y: Int(floor(p.y))) else { return nil }
+        var seen = Array(repeating: false, count: w * grid.height)
+        var queue = [start], head = 0
+        seen[start] = true
+        while head < queue.count {
+            let i = queue[head]; head += 1
+            for (dx, dy) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
+                let x = i % w + dx, y = i / w + dy
+                guard grid.isWalkable(x: x, y: y), !seen[y * w + x] else { continue }
+                seen[y * w + x] = true
+                if classify(field.light(x: x, y: y, lamps: sources, ambient: ambient)) != .lit {
+                    queue.append(y * w + x)
+                }
+            }
+        }
+        for index in candidates {
+            let lamp = lamps[index]
+            // Among equally close edges prefer the shortest route (BFS order), then fixed
+            // neighbour order. This keeps the chosen edge stable as the Visitor approaches.
+            if let edge = queue.min(by: {
+                let ax = $0 % w - lamp.x, ay = $0 / w - lamp.y
+                let bx = $1 % w - lamp.x, by = $1 / w - lamp.y
+                return ax * ax + ay * ay < bx * bx + by * by
+            }) {
+                let ex = edge % w - lamp.x, ey = edge / w - lamp.y
+                let distanceSquared = ex * ex + ey * ey
+                let radius = Int(Double(distanceSquared).squareRoot().rounded(.up))
+                var closerEdgeExists = false
+                for y in max(0, lamp.y - radius)...min(grid.height - 1, lamp.y + radius) {
+                    for x in max(0, lamp.x - radius)...min(w - 1, lamp.x + radius) {
+                        let dx = x - lamp.x, dy = y - lamp.y
+                        guard dx * dx + dy * dy < distanceSquared, grid.isWalkable(x: x, y: y) else { continue }
+                        if classify(field.light(x: x, y: y, lamps: sources, ambient: ambient)) != .lit {
+                            closerEdgeExists = true
+                            break
+                        }
+                    }
+                    if closerEdgeExists { break }
+                }
+                // A farther tile on this side of an impassable light barrier is not the
+                // lamp's edge. Skip this lamp if all of its nearest edge tiles are unreachable.
+                if !closerEdgeExists {
+                    return (index, TilePosition(x: Double(edge % w) + 0.5, y: Double(edge / w) + 0.5))
+                }
+            }
+        }
+        return nil
+    }
+    /// Moves the Visitor a fraction of a tile toward its destination along a shortest walkable route
     /// (breadth-first over the four neighbours), so rock walls and the Hold doorway are respected.
-    private mutating func creepTowardPlayer(from p: TilePosition) {
+    private mutating func creep(from p: TilePosition, toward destination: TilePosition, avoidingLight: Bool = false) {
+        if visitorDestination != destination { visitorWaypoint = nil; visitorDestination = destination }
         let perTick = visitorAct.stepTiles! / visitorAct.stepEverySecUnwatched! / Double(Simulation.ticksPerSecond)
-        let px = Int(floor(player.x)), py = Int(floor(player.y))
+        let px = Int(floor(destination.x)), py = Int(floor(destination.y))
         let vx = Int(floor(p.x)), vy = Int(floor(p.y))
         if let waypoint = visitorWaypoint, hypot(waypoint.x - p.x, waypoint.y - p.y) < 1e-8 { visitorWaypoint = nil }
-        var target = visitorWaypoint ?? player
+        var target = visitorWaypoint ?? destination
         if visitorWaypoint == nil && (vx != px || vy != py) {
-            guard let next = nextTileOnRoute(fromX: vx, fromY: vy, toX: px, toY: py) else { return }
+            guard let next = nextTileOnRoute(fromX: vx, fromY: vy, toX: px, toY: py, avoidingLight: avoidingLight) else { return }
             // Head for the centre of the next route tile.
             target = TilePosition(x: Double(next.x) + 0.5, y: Double(next.y) + 0.5)
             visitorWaypoint = target
@@ -354,12 +432,13 @@ public struct DarkSlice: Sendable {
         } else {
             return
         }
-        if grid.isWalkable(x: Int(floor(move.x)), y: Int(floor(move.y))) { visitor = move }
+        if grid.isWalkable(x: Int(floor(move.x)), y: Int(floor(move.y))),
+           !avoidingLight || classify(light(at: move)) != .lit { visitor = move }
     }
 
     /// First tile to step into on a shortest 4-connected walkable route from start to goal
     /// (breadth-first search outward from the goal); nil if unreachable.
-    private func nextTileOnRoute(fromX sx: Int, fromY sy: Int, toX tx: Int, toY ty: Int) -> (x: Int, y: Int)? {
+    private func nextTileOnRoute(fromX sx: Int, fromY sy: Int, toX tx: Int, toY ty: Int, avoidingLight: Bool = false) -> (x: Int, y: Int)? {
         guard grid.isWalkable(x: sx, y: sy), grid.isWalkable(x: tx, y: ty) else { return nil }
         let w = grid.width
         // towardGoal[i] = the neighbour of i one step closer to the goal.
@@ -374,6 +453,7 @@ public struct DarkSlice: Sendable {
             for (dx, dy) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
                 let nx = x + dx, ny = y + dy
                 guard grid.isWalkable(x: nx, y: ny), towardGoal[ny * w + nx] == -1 else { continue }
+                if avoidingLight && classify(light(at: TilePosition(x: Double(nx) + 0.5, y: Double(ny) + 0.5))) == .lit { continue }
                 towardGoal[ny * w + nx] = i
                 queue.append(ny * w + nx)
             }

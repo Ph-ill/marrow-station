@@ -49,11 +49,12 @@ final class DarkSliceSoundTests: XCTestCase {
 
     func testSnuffIsEmittedOnceAtLampPosition() throws {
         let content = try Repo.content()
-        let interval = content.events.events.first { $0.id == "visitor" }!.act.snuffEverySecUnwatched!
+        let act = content.events.events.first { $0.id == "visitor" }!.act
+        let arrival = (2 - act.snuffEdgeToleranceTiles!) / (act.stepTiles! / act.stepEverySecUnwatched!)
         var sim = night(content)
         sim.player = .init(x: 41.5, y: 56.5)
         sim.visitor = .init(x: 32.5, y: 56.5)
-        advance(&sim, interval - 0.05)
+        advance(&sim, arrival - 0.05)
         XCTAssertFalse(sim.lamps[0].snuffed)
         sim.step()
         XCTAssertTrue(sim.lamps[0].snuffed)

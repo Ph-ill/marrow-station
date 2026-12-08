@@ -128,6 +128,15 @@ extension Content {
             v.checkEnum(phase.id.rawValue, enums.values("phase"), enumName: "phase", "events.json", "cycle.phases[\(i)].id")
         }
 
+        let cascade = events.lampCascade
+        v.check(cascade.flickerSec.isFinite && cascade.flickerSec >= 1 / Double(Simulation.ticksPerSecond)
+                && cascade.flickerSec < cascade.everySec,
+                "events.json", "lampCascade.flickerSec", "warning must last at least one tick and be shorter than the cascade interval")
+        if let act = events.events.first(where: { $0.id == "visitor" })?.act {
+            v.check(act.snuffEdgeToleranceTiles.map { $0.isFinite && $0 > 0 && $0 < 0.5 } == true,
+                    "events.json", "events#visitor.act.snuffEdgeToleranceTiles", "edge arrival tolerance must be positive and less than half a tile")
+        }
+
         // events.json: Attention tiers (start at 0, strictly ascending in schema order)
         let tierNames = enums.values("tier")
         v.check(Set(events.attention.tiers.keys) == Set(tierNames), "events.json", "attention.tiers",

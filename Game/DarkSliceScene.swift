@@ -216,6 +216,8 @@ final class DarkSliceScene: SKScene {
             footTiles[ObjectIdentifier(visitorNode)] = pose.foot
         }
         for (i, node) in lampNodes.enumerated() {
+            // Fixed-tick pulse: catch-up ticks and replay use the same warning pattern.
+            node.alpha = sim.lamps[i].flickering && sim.tick % 4 < 2 ? 0.3 : 1
             let state = sim.lamps[i].severed ? (sim.lamps[i].snuffed ? "snuffed" : "severed") : "lit"
             if lampArt.isEmpty {
                 node.color = palette.color(sim.lamps[i].severed ? "ink" : "sodium_core")

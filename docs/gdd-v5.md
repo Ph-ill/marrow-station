@@ -73,7 +73,7 @@ This is grounded in the harness's Night 3 event log for the greedy profile, seed
 
 **105 s.** Silence first: the ambient bed ducks. Then three knocks, slow and close, from the south: `[three knocks: S]`. **Knocking** has picked the busiest thing it can reach, the core smelters’ plate return, and gives you [[events.events#knocking.telegraph.sec]] seconds of telegraph before it Severs the outermost lamp. You're near the Hab. You run.
 
-**125 s.** The lamp goes out while you're still on the way. Now that route has a Severed lamp, and the next one will follow on the cascade timer ([[events.lampCascade.everySec]] s). You get there and kneel at the lamp ([[buildings.buildings#lamp.repair]]), your back to the dark.
+**125 s.** The lamp goes out while you're still on the way. Now that route has a Severed lamp, and the next one will flicker for [[events.lampCascade.flickerSec]] s before going out on the cascade timer ([[events.lampCascade.everySec]] s). You get there and kneel at the lamp ([[buildings.buildings#lamp.repair]]), your back to the dark.
 
 **140 s.** You repair the plate-line lamp. Another lamp flickers on the tallow line.
 
@@ -122,7 +122,7 @@ v3 let a player wait out every night Inside at no cost. v4 removed that option w
 | The Hatch pays more at night | Open all day, but Dusk and Night deliveries count for [[quotas.hatch.nightPayMult]] times as much, so the quota line crosses the dark every night for anyone who wants a margin | [[quotas.hatch.openPhases]], [[quotas.hatch.nightPayPhases]], [[quotas.hatch.nightPayMult]], [[quotas.hatch.itemsPerSec]] |
 | Graze | Unlit moving belts lose items all night, faster at higher Tiers | [[events.graze.perDarkTilePerSecByTier]] |
 | Night Hold | Machines whose cluster light is out stop at Stirring and above | [[events.nightHold.minTier]] |
-| Cascade | A route with a Severed lamp loses another lamp at an interval until repaired | [[events.lampCascade.everySec]] |
+| Cascade | A route with a Severed lamp warns with a flicker before losing its next lamp at an interval until repaired | [[events.lampCascade.everySec]] |
 | Unattended | After a while Inside, lamp-touching events Sever instead of flicker | [[events.director.unattended]] |
 | Hiding raises Attention | Being Inside at night adds A every second after a grace period | [[events.attention.perSec.insideAtNight]], [[events.attention.perSec.insideAtNightAfterSec]] |
 
@@ -256,17 +256,19 @@ Five MVP events plus the glimpse and the Night 1 set piece. Full parameters are 
 
 **The Visitor has teeth (H1.1).**
 - It spawns on a Dark tile within the spawn arc, at cone radius + 1, clamped to [[ui.camera.onScreenClampOfHalfExtent]] of the visible half-extent **along the spawn direction**, and outside HUD rects (M4.3).
-- **Unwatched**, it Severs the nearest lamp every [[events.events#visitor.act.snuffEverySecUnwatched]] s and Steps closer. The light edge comes to you.
+- **Unwatched**, it routes along walkable tiles toward the nearest non-severed lamp within [[events.events#visitor.act.snuffRadius]] tiles, at [[events.events#visitor.act.stepTiles]] tiles per [[events.events#visitor.act.stepEverySecUnwatched]] s. It walks to the light’s edge: the walkable dim/dark tile closest to that lamp, accounting for all active lights. It only targets lamps with an edge reachable through dim/dark ground. It snuffs only once within [[events.events#visitor.act.snuffEdgeToleranceTiles]] tiles of that edge tile’s centre, then resumes creeping toward the player for [[events.events#visitor.act.snuffEverySecUnwatched]] s before seeking another lamp. Without a reachable lamp in range it creeps toward the player. The light edge comes to you.
 - **Watched**, it freezes, but costs Attention ([[events.attention.perSec.visitorGaze]] per second, capped per encounter).
 - **Reach** happens when it's adjacent and you stand on Dim or Dark ([[events.events#visitor.act.reachWhenPlayerOn]]). Reach means Down. Standing on Lit is the only safe ground.
 - Lit ground under it or a nearby flare banishes it. Going Inside doesn't make it leave: it moves to the Hab's light edge and snuffs the lamps doing the most work ([[events.events#visitor.act.insideBehaviour]]). It leaves at its timeout or at Dawn, comes once a night at most and never two nights running, and a fuelled Burner Ring repels it.
+
+The route-level balance harness approximates Visitor travel and the post-snuff pause with the snuff interval; the Dark slice resolves movement and edge arrival on fixed ticks.
 
 ### 8.7 What the dark does
 | Mechanic | Rule | Tier scaling |
 |---|---|---|
 | Graze | Every unlit tile of a moving cargo belt loses items at night, capped by the belt's flow | [[events.graze.perDarkTilePerSecByTier]] |
 | Night Hold | A cluster produces in proportion to its working lamps over the lamps a fully lit cluster needs. The rest is `Held`, telemetered and listed in the Ledger | from [[events.nightHold.minTier]] |
-| Cascade | Each route with an unrepaired Severed lamp loses its next lamp outward every [[events.lampCascade.everySec]] s | — |
+| Cascade | Each route with an unrepaired Severed lamp loses its next lamp outward every [[events.lampCascade.everySec]] s; that lamp flickers for [[events.lampCascade.flickerSec]] s before severing | — |
 | Repair | [[buildings.buildings#lamp.repair]] per lamp; you have to be there | — |
 
 Appendix A shows the result in its `loss%` and `held` columns.
@@ -459,7 +461,7 @@ Each milestone ends with an IPA. [A] = automated, [P] = Phill on device.
 
 **M3 It's alive**
 - M3.1 [A] Attention, Director, Graze, Hold, cascade, Sated and growth tests replay the harness's expectations: I6, I7 and I13 scripted, and one reference cycle within ±2%. Only `PlanetSigns` is visible to the app target.
-- M3.2 [A] The Visitor state machine: unwatched, it Severs ≥ 1 lamp per snuff interval; watched, it Severs none; it doesn't leave when you go Inside.
+- M3.2 [A] The Visitor state machine: unwatched, it physically approaches a lamp and Severs only on arrival at its light’s edge, then resumes creeping toward the player; watched, it moves and Severs none; it doesn't leave when you go Inside.
 - M3.3 [P] Each event forced from debug matches §8.6, and the silence duck comes only before loud events.
 - M3.4 [P] The Night 1 knock happens; the glimpse appears by Night 4 on a careful save.
 - M3.5 [P] **Night gate:** Phill plays Nights 3–5 from debug saves at each Tier. Is at least one night tense, and is Restless worse than Stirring?
@@ -514,7 +516,7 @@ Phill's answers to the six open questions in v4, plus two more settled the same 
 
 <!-- APPENDIX-A-BEGIN -->
 ```text
-MARROW STATION v5 HARNESS   data sha1 b3458cba6967   seeds [7, 11, 23]
+MARROW STATION v5 HARNESS   data sha1 22d2a4086e57   seeds [7, 11, 23]
 All numbers below are produced by model/sim.py from data/*.json. Tuning values are hypotheses; the invariants are the contract.
 
 PROFILE NIGHTS (seed 7)  A=Attention at Dusk, loss=items the dark took / output from Day start to Dawn, held=machine-seconds-equivalent the dark held, m=quota margin

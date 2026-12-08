@@ -34,6 +34,43 @@ final class DarkSliceTests: XCTestCase {
         advance(&repaired, interval * 2)
         XCTAssertFalse(repaired.lamps.contains(where: \.severed))
     }
+    func testCascadeFlickersForFullWarningBeforeSevering() throws {
+        let content = try Repo.content()
+        let cascade = content.events.lampCascade
+        var sim = DarkSlice(content: content, shortCycle: false)
+        sim.sever(0)
+        advance(&sim, cascade.everySec - cascade.flickerSec - 0.05)
+        XCTAssertFalse(sim.lamps.contains(where: \.flickering))
+        sim.step()
+        for _ in 0..<Int(cascade.flickerSec * Double(Simulation.ticksPerSecond)) {
+            XCTAssertTrue(sim.lamps[1].flickering)
+            XCTAssertFalse(sim.lamps[1].severed)
+            XCTAssertEqual(sim.lamps.filter(\.flickering).count, 1)
+            sim.step()
+        }
+        XCTAssertTrue(sim.lamps[1].severed)
+        XCTAssertFalse(sim.lamps.contains(where: \.flickering))
+
+        // A snuff during the warning must not make the next lamp sever without warning.
+        var interrupted = DarkSlice(content: content, shortCycle: false)
+        interrupted.sever(0)
+        advance(&interrupted, cascade.everySec - 0.05)
+        interrupted.sever(1, snuffed: true)
+        interrupted.step()
+        XCTAssertFalse(interrupted.lamps[2].severed)
+        XCTAssertFalse(interrupted.lamps[2].flickering)
+
+        // Completing a repair cancels the pending warning as well as the cascade.
+        var repaired = DarkSlice(content: content, shortCycle: false)
+        repaired.sever(0)
+        let repairSec = content.buildings.building("lamp")!.repair!.sec
+        advance(&repaired, cascade.everySec - repairSec - 0.05)
+        advance(&repaired, repairSec - 0.05, .init(repair: true))
+        XCTAssertTrue(repaired.lamps[1].flickering)
+        repaired.step(.init(repair: true))
+        XCTAssertFalse(repaired.lamps.contains(where: \.flickering))
+        XCTAssertFalse(repaired.lamps.contains(where: \.severed))
+    }
     func testRepairRequiresAdjacencyAndContinuousAction() throws {
         let content = try Repo.content()
         var sim = DarkSlice(content: content)
@@ -47,18 +84,60 @@ final class DarkSliceTests: XCTestCase {
         advance(&sim, 1, .init(repair: true))
         XCTAssertTrue(sim.lamps[0].severed)
     }
-    func testUnwatchedSnuffsEachIntervalAndSteps() throws {
+    func testUnwatchedWalksToLightEdgeBeforeSnuffing() throws {
         let content = try Repo.content()
         let act = content.events.events.first { $0.id == "visitor" }!.act
         var sim = night(content)
-        sim.visitor = .init(x: 32.5, y: 56.5)
-        advance(&sim, act.snuffEverySecUnwatched! - 0.05)
+        let start = TilePosition(x: 32.5, y: 56.5)
+        let edge = TilePosition(x: 34.5, y: 56.5)
+        sim.visitor = start
+        XCTAssertNotEqual(sim.classify(sim.light(at: edge)), .lit)
+        XCTAssertEqual(sim.classify(sim.light(at: .init(x: 35.5, y: 56.5))), .lit)
+        // Six tiles from the lamp but two from its edge: arrival, not a remote timer,
+        // controls the snuff. Every intermediate position must survive all lamp light.
+        let travelSec = (edge.x - start.x - act.snuffEdgeToleranceTiles!)
+            / (act.stepTiles! / act.stepEverySecUnwatched!)
+        advance(&sim, travelSec - 0.05)
         XCTAssertFalse(sim.lamps.contains(where: \.severed))
-        sim.step()
+        for _ in 0..<3 {
+            sim.step()
+            let visitor = try XCTUnwrap(sim.visitor)
+            XCTAssertNotEqual(sim.classify(sim.light(at: visitor)), .lit)
+            if sim.lamps[0].snuffed { break }
+        }
+        XCTAssertTrue(sim.lamps[0].snuffed)
+        let arrived = try XCTUnwrap(sim.visitor)
+        XCTAssertLessThanOrEqual(hypot(arrived.x - edge.x, arrived.y - edge.y), act.snuffEdgeToleranceTiles! + 1e-8)
+        XCTAssertGreaterThan(hypot(arrived.x - 38.5, arrived.y - 56.5), 1)
         XCTAssertEqual(sim.lamps.filter(\.severed).count, 1)
-        XCTAssertEqual(try XCTUnwrap(sim.visitor).x, 34.5, accuracy: 0.001)
-        advance(&sim, act.snuffEverySecUnwatched!)
-        XCTAssertEqual(sim.lamps.filter(\.severed).count, 2)
+        sim.step()
+        XCTAssertGreaterThan(try XCTUnwrap(sim.visitor).x, arrived.x, "After snuffing it resumes creeping toward the player")
+    }
+    func testSkipsNearerLampWhoseLightEdgeIsOutsideSealedStation() throws {
+        let content = try Repo.content()
+        var sim = night(content)
+        // The nearer lamp is outside the sealed station. Its closest dim/dark
+        // walkable tiles are outside too; the farther lamp has an interior edge.
+        sim.lamps = [.init(x: 24, y: 52), .init(x: 36, y: 56)]
+        sim.player = .init(x: 38.5, y: 56.5)
+        sim.visitor = .init(x: 30.5, y: 53.5)
+        for _ in 0..<400 {
+            sim.step()
+            XCTAssertFalse(sim.lamps[0].snuffed)
+            if sim.lamps[1].snuffed { break }
+        }
+        XCTAssertTrue(sim.lamps[1].snuffed, "Must select the farther lamp with a reachable edge")
+    }
+    func testAnyLampLightBanishesVisitorIncludingItsTarget() throws {
+        let content = try Repo.content()
+        for x in [37.5, 42.5] {
+            var sim = night(content)
+            sim.visitor = .init(x: x, y: 56.5)
+            XCTAssertEqual(sim.classify(sim.light(at: sim.visitor!)), .lit)
+            sim.step()
+            XCTAssertNil(sim.visitor)
+            XCTAssertFalse(sim.lamps.contains(where: \.snuffed))
+        }
     }
     func testWatchedFreezesAndSnuffsNothing() throws {
         let content = try Repo.content()

@@ -54,7 +54,11 @@
 [[events.events#knocking.telegraph.sec]] = 20
 [[events.events#visitor.act.insideBehaviour]] = "snuff_max_work_then_hab_edge"
 [[events.events#visitor.act.reachWhenPlayerOn]] = ["dim", "dark"]
+[[events.events#visitor.act.snuffEdgeToleranceTiles]] = 0.1
 [[events.events#visitor.act.snuffEverySecUnwatched]] = 6
+[[events.events#visitor.act.snuffRadius]] = 8
+[[events.events#visitor.act.stepEverySecUnwatched]] = 6
+[[events.events#visitor.act.stepTiles]] = 2
 [[events.graze.perDarkTilePerSecByTier]] = [0.0, 0.01, 0.02, 0.04]
 [[events.growth.burnArea]] = [3, 3]
 [[events.growth.burnTallow]] = 1
@@ -67,6 +71,7 @@
 [[events.growth.woundSeedEveryItems]] = 1200
 [[events.hold]] = {"telegraphSec": 3, "toHurtSec": 6, "toHurtSecRoused": 4, "toBleedingSec": 8, "toDownSec": 8, "resetSec": 2}
 [[events.lampCascade.everySec]] = 30
+[[events.lampCascade.flickerSec]] = 1
 [[events.nightHold.minTier]] = "stirring"
 [[events.sated.attention]] = -10
 [[events.sated.cooldownNights]] = 2
