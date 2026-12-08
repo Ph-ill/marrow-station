@@ -15,6 +15,9 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
 
 packages:
+  MSKTiled:
+    url: https://github.com/sanderfrenken/MSKTiled
+    revision: cc71fd23d808f9444aac774188874d09ba949fc0
   MarrowSim:
     path: MarrowSim
 
@@ -37,7 +40,11 @@ targets:
       - path: Art/placeholder
         type: group
         buildPhase: resources
+      - path: Art/station
+        type: group
+        buildPhase: resources
     dependencies:
+      - package: MSKTiled
       - package: MarrowSim
     postCompileScripts:
       - name: Embed build git SHA
