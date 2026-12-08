@@ -26,7 +26,7 @@ check. `MARROW_VISION_SPIKE=1` / `visionSpike` and `MARROW_AUTOBENCH=1` /
 | `App/` | SwiftUI shell: app entry, content boot, debug overlay, content-error screen. |
 | `Game/` | SpriteKit scene, camera follow, floating left-thumb stick, input → `MarrowSim.Command`. |
 | `Render/` | Palette loading and the placeholder tile layer (nearest-neighbour textures). |
-| `MarrowSim/` | Swift package with the pure simulation (Foundation only, no SpriteKit/UIKit): Content decoding and validation, cycle clock, tile grid, seeded RNG, fixed 20 Hz tick. `Attention` is internal; the app sees `PlanetSigns`. |
+| `MarrowSim/` | Swift package with the pure simulation (no Apple-only frameworks): Content decoding and validation, cycle clock, tile grid, seeded RNG, fixed 20 Hz tick. `Attention` is internal; the app sees `PlanetSigns`. |
 | `data/` | **Single source of truth** for every tunable. A build phase (`scripts/copy-content.sh`) bundles `data/*.json` as `MarrowStation.app/Content/`; there is no other copy. |
 | `model/` | Python balance harness. `python3 model/run_all.py` must print `OVERALL: PASS`. |
 | `docs/` | `gdd-v5.md`, `art/style-bible.md`, `art/palette.hex` (bundled as the placeholder palette), `SIDELOAD.md`. |
@@ -69,10 +69,9 @@ CI launches the same scene with `MARROW_VISION_SPIKE=1` (argument `visionSpike`)
   XcodeGen is one pinned binary that turns `project.yml` into a project in about a second. Tuist needs its own
   toolchain (mise) and compiles Swift manifests. It also adds caching and cloud features this project doesn't need.
   XcodeGen is also what the GDD already names (§4, §12.6).
-- **No third-party runtime dependencies.** MarrowSim uses only Foundation, and the app adds only Apple frameworks.
-- **No build caching.** With no package dependencies there is nothing for SwiftPM to resolve. A cold Release build
-  of a project this size is fast, and restoring a DerivedData cache on macOS runners usually takes about as long as
-  the build it would save, with stale-cache failures on top. Revisit when the build grows.
+- **Prefer libraries over hand-rolled code.** Prefer maintained, permissively licensed libraries distributed through SwiftPM wherever they save time and implementation work. MarrowSim must remain deterministic and build and test on Linux; any dependency there must be pure Swift and Linux-compatible. Keep Apple-only libraries in the app/render layers. See the [library survey](docs/library-survey.md) for verified candidates; none are added yet.
+- **No build caching for now.** Revisit SwiftPM and DerivedData caching when adopted libraries or measured build
+  times justify it. Library use is allowed; caching is a separate build-time decision.
 - **Determinism.** The simulation advances only in fixed ticks (20 Hz, at most 4 catch-up ticks per frame). Commands
   are applied at tick start, and all randomness comes from a seeded SplitMix64, so a seed plus a command log replays
   exactly (`SimulationTests`).
