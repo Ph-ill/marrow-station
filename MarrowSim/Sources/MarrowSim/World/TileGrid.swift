@@ -26,6 +26,7 @@ public struct TileGrid: Sendable {
     private var zoneIndex: [UInt8]
     private var terrains: [Terrain]
     private var features: [TileFeature]
+    private var buildingIDs: [Int]
 
     public init(content: Content) {
         let map = content.map
@@ -36,6 +37,7 @@ public struct TileGrid: Sendable {
         zoneIndex = Array(repeating: 0, count: count)
         terrains = Array(repeating: .ground, count: count)
         features = Array(repeating: .none, count: count)
+        buildingIDs = Array(repeating: 0, count: count)
 
         for (i, zone) in map.zones.enumerated() {
             fill(zone.rect) { grid, index in grid.zoneIndex[index] = UInt8(i + 1) }
@@ -89,6 +91,17 @@ public struct TileGrid: Sendable {
     public mutating func setTerrain(_ terrain: Terrain, x: Int, y: Int) {
         guard contains(x: x, y: y) else { return }
         terrains[y * width + x] = terrain
+    }
+
+    /// Dynamic factory occupancy. Zero is reserved internally for an empty tile.
+    public func buildingID(x: Int, y: Int) -> Int? {
+        guard contains(x: x, y: y) else { return nil }
+        let id = buildingIDs[y * width + x]
+        return id == 0 ? nil : id
+    }
+
+    mutating func occupy(_ rect: TileRect, with id: Int) {
+        fill(rect) { grid, index in grid.buildingIDs[index] = id }
     }
 
     /// Off-map, rock and impassable tiles block walking. Buildings are not obstacles yet.

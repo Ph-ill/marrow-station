@@ -1,3 +1,4 @@
+import MarrowSim
 import SpriteKit
 
 /// Cached at layout changes, not every frame. Binary pixel-art coverage in the exact draw order
@@ -30,7 +31,8 @@ enum VisionFootMask {
         }
     }
 
-    static func build(sprites: [(node: SKSpriteNode, image: Image)], tilePt: CGFloat, arenaRows: Int, indexed: Bool = false) -> (SKTexture, CGRect) {
+    static func build(sprites: [(node: SKSpriteNode, image: Image)], tilePt: CGFloat, arenaRows: Int,
+                      footTiles: [ObjectIdentifier: TilePoint] = [:], indexed: Bool = false) -> (SKTexture, CGRect) {
         guard !sprites.isEmpty else {
             return (SKTexture(data: Data([0, 0, 0, 255]), size: CGSize(width: 1, height: 1)),
                     CGRect(x: 0, y: 0, width: 1, height: 1))
@@ -42,8 +44,13 @@ enum VisionFootMask {
             for (index, entry) in sprites.enumerated().sorted(by: { $0.element.node.zPosition < $1.element.node.zPosition }) {
                 let node = entry.node, image = entry.image
                 let frame = node.frame
-                let footX = Int(floor(node.position.x / tilePt))
-                let footY = arenaRows - 1 - Int(floor(node.position.y / tilePt))
+                // The spike's south-edge anchors belong to the tile immediately north of an
+                // exact scene-row boundary. DarkSlice supplies simulation foot tiles explicitly
+                // so interpolated actors retain its map-floor semantics without changing the spike.
+                let foot = footTiles[ObjectIdentifier(node)] ?? TilePoint(
+                    x: Int(floor(node.position.x / tilePt)),
+                    y: arenaRows - 1 - Int(floor(node.position.y / tilePt)))
+                let footX = foot.x, footY = foot.y
                 precondition((-128...127).contains(footX) && (-128...127).contains(footY))
                 precondition(!indexed || index < 65535)
                 let code = indexed ? UInt32(index + 1) : (UInt32(footX + 128) | UInt32(footY + 128) << 8)

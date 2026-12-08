@@ -1,0 +1,21 @@
+{
+  "_doc": "M1 factory item catalog and unrotated faces. East is forward; a face covers the whole edge. Rotate clockwise with the building. Underpasses and non-logistics buildings have no active faces yet.",
+  "items": ["ferrite_ore", "calcite", "tallow", "plate", "lime", "gear", "wire", "c7", "flare"],
+  "faces": {
+    "belt":                {"north": "input", "east": "output", "south": "input", "west": "input"},
+    "splitter":            {"north": "output", "east": "output", "south": "none", "west": "input"},
+    "underpass_pair":      {"north": "none", "east": "none", "south": "none", "west": "none"},
+    "drill":               {"north": "none", "east": "output", "south": "none", "west": "none"},
+    "smelter":             {"north": "none", "east": "output", "south": "none", "west": "input"},
+    "kiln":                {"north": "none", "east": "output", "south": "none", "west": "input"},
+    "assembler":           {"north": "none", "east": "output", "south": "none", "west": "input"},
+    "tallow_burner":       {"north": "none", "east": "none", "south": "none", "west": "none"},
+    "power_mast":          {"north": "none", "east": "none", "south": "none", "west": "none"},
+    "lamp":                {"north": "none", "east": "none", "south": "none", "west": "none"},
+    "burner_ring":         {"north": "none", "east": "none", "south": "none", "west": "none"},
+    "floodlight":          {"north": "none", "east": "none", "south": "none", "west": "none"},
+    "light_priority_relay": {"north": "none", "east": "none", "south": "none", "west": "none"},
+    "hab":                 {"north": "input", "east": "input", "south": "input", "west": "input"},
+    "remittance_hatch":    {"north": "input", "east": "input", "south": "input", "west": "input"}
+  }
+}

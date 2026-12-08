@@ -9,6 +9,7 @@ final class VisionLighting {
     private let rows: Int
     private var map: VisionShadowMap?
     private var sprites: [SKSpriteNode] = []
+    private var footTiles: [ObjectIdentifier: TilePoint] = [:]
     private var fades: [ObjectIdentifier: Double] = [:]
     private var targets: [ObjectIdentifier: Double] = [:]
     private var targetAge = 1.0
@@ -38,8 +39,9 @@ final class VisionLighting {
         rowCache.removeAll(); fades.removeAll(); targets.removeAll(); targetAge = 1
     }
 
-    func setSprites(_ nodes: [SKSpriteNode]) {
+    func setSprites(_ nodes: [SKSpriteNode], footTiles: [ObjectIdentifier: TilePoint] = [:]) {
         sprites = nodes
+        self.footTiles = footTiles
         let ids = Set(nodes.map { ObjectIdentifier($0) })
         fades = fades.filter { ids.contains($0.key) }
         targets = targets.filter { ids.contains($0.key) }
@@ -90,8 +92,12 @@ final class VisionLighting {
         var bytes = [UInt8](repeating: 0, count: count * 4)
         for (i, node) in sprites.enumerated() {
             let id = ObjectIdentifier(node)
-            let x = Int(floor(Double(node.position.x) / tilePt))
-            let y = rows - 1 - Int(floor(Double(node.position.y) / tilePt))
+            // Explicit simulation feet keep interpolated actors in the same tile as gameplay.
+            // Without an override, retain the spike's original south-edge anchor convention.
+            let foot = footTiles[id] ?? TilePoint(
+                x: Int(floor(Double(node.position.x) / tilePt)),
+                y: rows - 1 - Int(floor(Double(node.position.y) / tilePt)))
+            let x = foot.x, y = foot.y
             if refresh || targets[id] == nil {
                 let dx = Double(x) + 0.5 - player.x, dy = Double(rows - y) - 0.5 - player.y
                 let los = field.hasLineOfSight(fromX: Int(floor(player.x)), fromY: Int(floor(Double(rows) - player.y)), toX: x, toY: y)
