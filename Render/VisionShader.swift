@@ -39,17 +39,17 @@ enum VisionShader {
                 vec4 foot = texture2D(u_feet, footUV);
                 if (foot.b > 0.5) {
                     vec2 tile = floor(foot.rg * 255.0 + 0.5) - vec2(128.0);
-                    samplePoint = vec2(tile.x + 0.5, u_arenaTilesY - tile.y - 0.5) * u_tilePt;
+                    samplePoint = vec2(tile.x + 0.5, u_geometry.x - tile.y - 0.5) * u_geometry.y;
                 }
             }
-            float mx = floor(samplePoint.x / u_tilePt);
-            float my = u_arenaTilesY - 1.0 - floor(samplePoint.y / u_tilePt);
+            float mx = floor(samplePoint.x / u_geometry.y);
+            float my = u_geometry.x - 1.0 - floor(samplePoint.y / u_geometry.y);
             vec2 texel = vec2(mx - u_originMap.x, (u_originMap.y + u_texSize.y - 1.0) - my);
 
             vec4 vis = vec4(0.0, 0.0, 0.0, 1.0);
             if (texel.x >= 0.0 && texel.y >= 0.0 && texel.x < u_texSize.x && texel.y < u_texSize.y) {
                 vec2 uv = (floor(texel) + vec2(0.5)) / u_texSize;
-                uv.y = mix(uv.y, 1.0 - uv.y, u_flipY);
+                uv.y = mix(uv.y, 1.0 - uv.y, u_geometry.z);
                 vis = texture2D(u_vision, uv);
             }
 
@@ -57,21 +57,21 @@ enum VisionShader {
             float remembered = vis.g;
             float los = vis.b;
             float losGate = (u_fallback > 0.5) ? 1.0 : los;
-            vec2 tileCenter = vec2((mx + 0.5) * u_tilePt, (u_arenaTilesY - my - 0.5) * u_tilePt);
-            float coneAmt = coneAmount((samplePoint - u_player) / u_tilePt, u_aim, u_halfAngle, u_radius, u_soft) * losGate;
-            float tileDist = length((tileCenter - u_player) / u_tilePt);
-            float perc = u_percDark;
-            if (propagated >= u_levelLit) perc = u_percLit;
-            else if (propagated >= u_levelDim) perc = u_percDim;
+            vec2 tileCenter = vec2((mx + 0.5) * u_geometry.y, (u_geometry.x - my - 0.5) * u_geometry.y);
+            float coneAmt = coneAmount((samplePoint - u_player) / u_geometry.y, u_aim, u_cone.x, u_cone.y, u_cone.z) * losGate;
+            float tileDist = length((tileCenter - u_player) / u_geometry.y);
+            float perc = u_perception.z;
+            if (propagated >= u_levels.z) perc = u_perception.x;
+            else if (propagated >= u_levels.w) perc = u_perception.y;
             float lampVis = (tileDist <= perc && los > 0.5) ? 1.0 : 0.0;
             float reveal = clamp(max(lampVis, coneAmt), 0.0, 1.0);
             float seenLight = (u_fallback > 0.5) ? propagated : propagated * los;
-            float brightness = mix(seenLight, max(seenLight, u_coneBrightness), coneAmt);
+            float brightness = mix(seenLight, max(seenLight, u_geometry.w), coneAmt);
             vec3 lit = base.rgb * clamp(brightness, 0.0, 1.0);
 
             float luma = dot(base.rgb, vec3(0.299, 0.587, 0.114));
             vec3 grey = vec3(luma, luma, luma);
-            vec3 memoryRGB = mix(base.rgb, grey, u_desaturate) * u_memoryBrightness;
+            vec3 memoryRGB = mix(base.rgb, grey, u_levels.y) * u_levels.x;
             vec3 hiddenRGB = (remembered > 0.5) ? memoryRGB : u_unseen;
             color = vec4(mix(hiddenRGB, lit, reveal) * base.a, base.a);
         }
@@ -106,8 +106,7 @@ final class VisionMaterial {
     init(tuning: UIFile.Vision, tilePt: Double, arenaTilesY: Int, smoothLighting: Bool = false) {
         let lighting = smoothLighting ? VisionLighting(tuning: tuning, tilePt: tilePt, rows: arenaTilesY) : nil
         self.lighting = lighting
-        let source = lighting == nil ? VisionShader.source : VisionLightingShader.source + "\nvoid main() { gl_FragColor = smoothLighting(SKDefaultShading()); }"
-        let shader = SKShader(source: source)
+        let source = lighting == nil ? VisionShader.source : VisionLightingShader.source
         let unseen = VisionShader.parseHex(tuning.memory.unseenColour) ?? SIMD3<Float>(18.0 / 255, 8.0 / 255, 9.0 / 255)
         let night = tuning.cone.night
         let placeholder = SKTexture(data: Data([0, 0, 0, 255]), size: CGSize(width: 1, height: 1))
@@ -119,25 +118,23 @@ final class VisionMaterial {
         let fallback = SKUniform(name: "u_fallback", float: 0)
         let originMap = SKUniform(name: "u_originMap", vectorFloat2: SIMD2<Float>(0, 0))
         let texSize = SKUniform(name: "u_texSize", vectorFloat2: SIMD2<Float>(1, 1))
-        shader.uniforms = [
+        let uniforms: [SKUniform] = [
             feet, footBounds, visionTex, sceneOrigin, scenePerPixel, player, aim, fallback, originMap, texSize,
-            SKUniform(name: "u_arenaTilesY", float: Float(arenaTilesY)),
-            SKUniform(name: "u_halfAngle", float: Float(night.halfAngle)),
-            SKUniform(name: "u_radius", float: Float(night.radius)),
-            SKUniform(name: "u_soft", float: Float(tuning.coneSoftEdgeTiles)),
-            SKUniform(name: "u_coneBrightness", float: VisionShader.coneBrightness),
-            SKUniform(name: "u_tilePt", float: Float(tilePt)),
-            SKUniform(name: "u_flipY", float: VisionShader.flipY),
-            SKUniform(name: "u_levelLit", float: Float(tuning.lightLevels.lit)),
-            SKUniform(name: "u_levelDim", float: Float(tuning.lightLevels.dim)),
-            SKUniform(name: "u_percLit", float: Float(tuning.perceptionTiles.lit)),
-            SKUniform(name: "u_percDim", float: Float(tuning.perceptionTiles.dim)),
-            SKUniform(name: "u_percDark", float: Float(tuning.perceptionTiles.dark)),
-            SKUniform(name: "u_memoryBrightness", float: Float(tuning.memory.brightness)),
-            SKUniform(name: "u_desaturate", float: Float(tuning.memory.desaturate)),
+            // Packed scalar layout shared by both sources:
+            // geometry = rows / tile points / flip Y / cone brightness
+            // cone = half angle / radius / soft edge / reserved
+            // perception = lit / dim / dark tile range / reserved
+            // levels = memory brightness / desaturation / lit threshold / dim threshold
+            // SpriteKit assigns Metal buffer slots to individual uniforms.
+            SKUniform(name: "u_geometry", vectorFloat4: SIMD4(Float(arenaTilesY), Float(tilePt), VisionShader.flipY, VisionShader.coneBrightness)),
+            SKUniform(name: "u_cone", vectorFloat4: SIMD4(Float(night.halfAngle), Float(night.radius), Float(tuning.coneSoftEdgeTiles), 0)),
+            SKUniform(name: "u_perception", vectorFloat4: SIMD4(Float(tuning.perceptionTiles.lit), Float(tuning.perceptionTiles.dim), Float(tuning.perceptionTiles.dark), 0)),
+            SKUniform(name: "u_levels", vectorFloat4: SIMD4(Float(tuning.memory.brightness), Float(tuning.memory.desaturate), Float(tuning.lightLevels.lit), Float(tuning.lightLevels.dim))),
             SKUniform(name: "u_unseen", vectorFloat3: unseen),
         ]
-        shader.uniforms += lighting?.uniforms ?? []
+        // Supply the complete interface at creation, before either scene can render/copy it.
+        // 15 uniforms for the legacy pass, 25 for smooth lighting; leave room for SK builtins.
+        let shader = SKShader(source: source, uniforms: uniforms + (lighting?.uniforms ?? []))
         self.shader = shader
         self.visionTex = visionTex
         self.sceneOrigin = sceneOrigin

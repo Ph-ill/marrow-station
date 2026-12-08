@@ -15,14 +15,13 @@ final class VisionLighting {
     private var rowCache: [Int: (SIMD2<Double>, [UInt8])] = [:]
     private let shadows = SKUniform(name: "u_shadows", texture: SKTexture(data: Data([0, 0, 0, 255]), size: CGSize(width: 1, height: 1)))
     private let footData = SKUniform(name: "u_footData", texture: SKTexture(data: Data([0, 0, 0, 255]), size: CGSize(width: 1, height: 1)))
-    private let footCount = SKUniform(name: "u_footCount", float: 1)
-    private let torch = SKUniform(name: "u_torch", float: 1)
-    private let ambient = SKUniform(name: "u_ambient", float: 0)
+    // x = foot count, y = torch intensity, z = ambient, w reserved.
+    private let parameters = SKUniform(name: "u_lighting", vectorFloat4: SIMD4(1, 1, 0, 0))
     private let grainPhase = SKUniform(name: "u_grainPhase", vectorFloat2: .zero)
     private let lamps = (0..<VisionShadowMap.lampLimit).map {
         SKUniform(name: "u_lamp\($0)", vectorFloat4: .zero)
     }
-    var uniforms: [SKUniform] { [shadows, footData, footCount, torch, ambient, grainPhase] + lamps }
+    var uniforms: [SKUniform] { [shadows, footData, parameters, grainPhase] + lamps }
 
     init(tuning: UIFile.Vision, tilePt: Double, rows: Int) {
         self.tuning = tuning; self.tilePt = tilePt; self.rows = rows
@@ -75,8 +74,9 @@ final class VisionLighting {
             }
             shadows.textureValue = texture(bytes, width: VisionShadowMap.rowWidth, height: VisionShadowMap.lampLimit + 1)
         }
-        self.ambient.floatValue = Float(ambient)
-        torch.floatValue = Float(0.97 + 0.02 * sin(time * 8.3) + 0.01 * sin(time * 17.1))
+        parameters.vectorFloat4Value = SIMD4(Float(max(1, sprites.count)),
+                                           Float(0.97 + 0.02 * sin(time * 8.3) + 0.01 * sin(time * 17.1)),
+                                           Float(ambient), 0)
         grainPhase.vectorFloat2Value = SIMD2(Float(Int(time * 24) % 1024), Float(Int(time * 17) % 1024))
         updateFeet(field: field, sources: sources, player: player, aim: aim, ambient: ambient, dt: dt)
     }
@@ -108,7 +108,6 @@ final class VisionLighting {
             bytes[i * 4 + 2] = UInt8((fade * 255).rounded())
             bytes[i * 4 + 3] = 255
         }
-        footCount.floatValue = Float(count)
         footData.textureValue = texture(bytes, width: count, height: 1)
     }
 

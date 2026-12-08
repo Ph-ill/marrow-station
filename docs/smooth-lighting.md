@@ -12,6 +12,12 @@ There are at most seven rows (player plus six nearest active lamps), 1,026 texel
 
 The alpha-coverage foot mask encodes a sprite-table index on the smooth path. That table carries the foot tile and an exponentially faded tile visibility decision (75 ms time constant). Every covered pixel of a tall sprite samples the same foot-tile lighting; its head never samples the terrain behind it. The decisions use the existing tile LOS, cone threshold, and perception rules, at the LOS update rate; fades do not mutate sim state. The original mask encoding remains available to legacy fixtures.
 
+## SpriteKit shader interface
+
+Both the dark slice and M0.4 spike create their shader through `VisionMaterial`, using `SKShader(source:uniforms:)` with the complete interface before assignment to the effect node. Static scalar settings occupy four float4 uniforms; foot count, torch intensity and ambient share another float4. The legacy path has 15 custom uniforms and the smooth path has 25 (including textures and six float4 lamps), leaving room below Metal's buffer-index limit for SpriteKit's own bindings. Float packing preserves the existing lamp positions, radii and flicker precision.
+
+The failed smooth path attached 37 uniforms and read injected uniforms and `gl_FragCoord` inside helper functions. SpriteKit's Metal translation scopes these injected values to the fragment entry point, producing undeclared uniform errors and an undeclared generated `interpolated` reference. Only `main()` now reads injected symbols and calls `SKDefaultShading()`; helpers receive explicit values and samplers. Neither source declares SpriteKit uniforms or uses `interpolated` as a builtin. The per-fragment cone, attenuation, shadow comparisons, memory interpolation and grain calculations are preserved.
+
 ## Validation
 
 - `cd MarrowSim && swift test`: 84 tests pass, no simulation source or test changes.
