@@ -61,7 +61,7 @@ final class VisionSpikeScene: SKScene {
         rows = 16
         playerTile = (12, 8)
         wallX = 15
-        material = VisionMaterial(tuning: content.ui.vision, tilePt: content.ui.camera.tilePt, arenaTilesY: rows)
+        material = VisionMaterial(tuning: content.ui.vision, tilePt: content.ui.camera.tilePt, arenaTilesY: rows, smoothLighting: true)
         field = VisionField(width: columns, height: rows)
         lamps = [
             VisionField.Lamp(x: 9, y: 8, radius: Self.lampRadius, edgeLight: Self.lampEdge),
@@ -73,6 +73,7 @@ final class VisionSpikeScene: SKScene {
         anchorPoint = .zero
 
         for y in 2...13 { field.setBlocked(true, x: wallX, y: y) }
+        material.lighting?.setOccluders(field)
         addChild(material.world)
         addLayers(palette)
         addSprites(palette)
@@ -159,6 +160,10 @@ final class VisionSpikeScene: SKScene {
             didUpload = true
             uploadVision()
         }
+        let lightPlayer = tileCenter(playerTile.x, playerTile.y)
+        material.lighting?.update(field: field, sources: lamps,
+                                  player: SIMD2(Double(lightPlayer.x / tilePt), Double(lightPlayer.y / tilePt)),
+                                  aim: aim, ambient: 0, time: currentTime, dt: max(0, frameTime))
         pushUniforms()
         frames += 1
         if frames <= 5 || frames % 30 == 0 {

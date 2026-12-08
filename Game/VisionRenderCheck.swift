@@ -9,7 +9,7 @@ enum VisionRenderCheck {
         let scene = SKScene(size: CGSize(width: 160, height: 120))
         scene.anchorPoint = .zero
         scene.backgroundColor = .black
-        let material = VisionMaterial(tuning: tuning, tilePt: 20, arenaTilesY: 16)
+        var material = VisionMaterial(tuning: tuning, tilePt: 20, arenaTilesY: 16)
         scene.addChild(material.world)
         let camera = SKCameraNode()
         camera.position = CGPoint(x: 120, y: 80)
@@ -83,6 +83,8 @@ enum VisionRenderCheck {
         descriptor.usage = [.renderTarget, .shaderRead]
         descriptor.storageMode = .shared
         guard let target = device.makeTexture(descriptor: descriptor) else { fatalError("pixel target unavailable") }
+        var smoothField: VisionField?
+        var renderAim = Float.pi / 2
         var frame = 0
         func render() -> [UInt8] {
             for _ in 0..<3 {
@@ -92,8 +94,14 @@ enum VisionRenderCheck {
                                                         viewportOrigin: SIMD2(6, 4), viewportSize: SIMD2(480, 240))
                 // Keep both head fixtures and their terrain/cutout probes inside the full cone,
                 // clear of its soft edge; the LOS texture supplies the hidden/visible boundary.
+                if let field = smoothField {
+                    material.lighting?.update(field: field,
+                                              sources: [VisionField.Lamp(x: 8, y: 14, radius: 5, edgeLight: 0.15)],
+                                              player: SIMD2(7, 1.5), aim: Double(renderAim), ambient: 0,
+                                              time: Double(frame) / 60, dt: 1.0 / 60)
+                }
                 material.setFrame(sceneOrigin: transform.origin, scenePerPixel: transform.perPixel,
-                                  player: SIMD2(140, 30), aim: .pi / 2,
+                                  player: SIMD2(140, 30), aim: renderAim,
                                   originMap: activeOrigin, texSize: activeSize)
                 let pass = MTLRenderPassDescriptor()
                 pass.colorAttachments[0].texture = target
@@ -173,6 +181,34 @@ enum VisionRenderCheck {
         material.setEnabled(true)
         material.setFallback(false)
         precondition(pixel(render(), 110, 90).allSatisfy { $0 < 40 }, "vision must resume after OFF")
+        // Exercise the production shader too. Keep legacy fixture expectations above: tile-based
+        // lamp brightness and 35% memory deliberately differ from the new presentation.
+        material.world.removeFromParent()
+        material = VisionMaterial(tuning: tuning, tilePt: 20, arenaTilesY: 16, smoothLighting: true)
+        scene.addChild(material.world)
+        floor.removeFromParent(); material.world.addChild(floor)
+        var field = VisionField(width: 20, height: 16)
+        for y in 0..<16 { field.setBlocked(true, x: 9, y: y) }
+        smoothField = field
+        material.lighting?.setOccluders(field)
+        renderAim = 0
+        let smooth = render()
+        let nearPool = pixel(smooth, 130, 10), behindWall = pixel(smooth, 155, 10)
+        softCheck(nearPool[0] > 100 && nearPool[0] > nearPool[2], "smooth lamp pool must be warm")
+        softCheck(behindWall.allSatisfy { $0 < 12 }, "smooth shadow must block beyond the wall face")
+        let a = pixel(smooth, 110, 10)[0], b = pixel(smooth, 115, 10)[0]
+        softCheck(a != b, "smooth light must vary within a tile")
+        // Smooth-path tall sprites use the same foot-tile decision for the whole silhouette.
+        tall.removeFromParent(); hiddenFoot.removeFromParent()
+        tall.position = CGPoint(x: 170, y: 30)
+        hiddenFoot.position = CGPoint(x: 195, y: 30)
+        material.world.addChild(tall); material.world.addChild(hiddenFoot)
+        material.setFeet(sprites: [(tall, footImage), (hiddenFoot, footImage)], tilePt: 20, arenaRows: 16)
+        for _ in 0..<10 { _ = render() }
+        let smoothFeet = render()
+        softCheck(pixel(smoothFeet, 130, 60)[0] > 100, "smooth visible foot must light the overhanging head")
+        softCheck(pixel(smoothFeet, 155, 60).allSatisfy { $0 < 12 }, "smooth hidden foot must hide the entire head")
+        logLine("smooth vision soft checks complete: warm pool, within-tile falloff, wall shadow, tall feet")
         logLine("vision pixels PASS: single composite, north cone, Retina viewport, foot visibility, mutable publication, offset camera, occlusion, lit pool, memory, fallback and OFF")
     }
 }
