@@ -4,7 +4,12 @@ A 2D pixel-art automation horror game for landscape iPhone, built in Swift and S
 
 The default launch is the **M0.5 Dark slice**: left stick to walk, right drag to aim,
 and hold **REPAIR** beside a severed lamp for the data-defined repair time. The HUD
-shows phase/night, health, and directional captions in place of audio assets.
+shows phase/night, health, and directional captions for the procedural placeholder
+audio (no audio assets). The quiet station hum, Dusk siren, lamp snuff/cascade,
+repair hum/chime, Visitor drone, Reach sting and wake gasp use AVAudioEngine.
+Watching the Visitor silences its drone; looking away lets it grow louder as it
+approaches. Audio respects the silent switch, and captions work even if audio
+cannot start.
 The slice uses 12 s Day / 6 s Dusk / 90 s Night / 6 s Dawn; encounter and Hold
 timings use unchanged Content data. Play three nights to assess the fear loop.
 
