@@ -40,9 +40,12 @@ enum VisionFootMask {
             for entry in sprites.sorted(by: { $0.node.zPosition < $1.node.zPosition }) {
                 let node = entry.node, image = entry.image
                 let frame = node.frame
-                let foot = footTiles[ObjectIdentifier(node)] ?? SlicePresentation.footTile(
-                    sceneX: Double(node.position.x), sceneY: Double(node.position.y),
-                    tilePt: Double(tilePt), arenaRows: arenaRows)
+                // The spike's south-edge anchors belong to the tile immediately north of an
+                // exact scene-row boundary. DarkSlice supplies simulation foot tiles explicitly
+                // so interpolated actors retain its map-floor semantics without changing the spike.
+                let foot = footTiles[ObjectIdentifier(node)] ?? TilePoint(
+                    x: Int(floor(node.position.x / tilePt)),
+                    y: arenaRows - 1 - Int(floor(node.position.y / tilePt)))
                 let footX = foot.x, footY = foot.y
                 precondition((-128...127).contains(footX) && (-128...127).contains(footY))
                 let packed = (UInt32(footX + 128) | UInt32(footY + 128) << 8 | 0xFFFF0000).littleEndian
