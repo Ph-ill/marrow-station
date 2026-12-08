@@ -2,7 +2,7 @@ import MarrowSim
 import SpriteKit
 
 /// Cached at layout changes, not every frame. Binary pixel-art coverage in the exact draw order
-/// carries the topmost sprite's foot tile to the single composite. Floor pixels have B = 0.
+/// carries the topmost sprite's foot tile (or stable table index) to the composite. Floor B = 0.
 /// One nearest texture read per composite pixel; no extra GPU render pass or sprite shaders.
 enum VisionFootMask {
     /// Keep opaque source spans alongside the art. Never read textures back from the GPU during
@@ -32,12 +32,16 @@ enum VisionFootMask {
     }
 
     static func build(sprites: [(node: SKSpriteNode, image: Image)], tilePt: CGFloat, arenaRows: Int,
-                      footTiles: [ObjectIdentifier: TilePoint] = [:]) -> (SKTexture, CGRect) {
+                      footTiles: [ObjectIdentifier: TilePoint] = [:], indexed: Bool = false) -> (SKTexture, CGRect) {
+        guard !sprites.isEmpty else {
+            return (SKTexture(data: Data([0, 0, 0, 255]), size: CGSize(width: 1, height: 1)),
+                    CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
         let bounds = sprites.reduce(CGRect.null) { $0.union($1.node.frame) }.integral
         let width = max(1, Int(bounds.width)), height = max(1, Int(bounds.height))
         var pixels = [UInt32](repeating: 0, count: width * height)
         pixels.withUnsafeMutableBufferPointer { buffer in
-            for entry in sprites.sorted(by: { $0.node.zPosition < $1.node.zPosition }) {
+            for (index, entry) in sprites.enumerated().sorted(by: { $0.element.node.zPosition < $1.element.node.zPosition }) {
                 let node = entry.node, image = entry.image
                 let frame = node.frame
                 // The spike's south-edge anchors belong to the tile immediately north of an
@@ -48,7 +52,9 @@ enum VisionFootMask {
                     y: arenaRows - 1 - Int(floor(node.position.y / tilePt)))
                 let footX = foot.x, footY = foot.y
                 precondition((-128...127).contains(footX) && (-128...127).contains(footY))
-                let packed = (UInt32(footX + 128) | UInt32(footY + 128) << 8 | 0xFFFF0000).littleEndian
+                precondition(!indexed || index < 65535)
+                let code = indexed ? UInt32(index + 1) : (UInt32(footX + 128) | UInt32(footY + 128) << 8)
+                let packed = (code | 0xFFFF0000).littleEndian
                 let sx = frame.width / CGFloat(image.width), sy = frame.height / CGFloat(image.height)
                 let ox = frame.minX - bounds.minX - 0.5, oy = frame.minY - bounds.minY - 0.5
                 for span in image.spans {

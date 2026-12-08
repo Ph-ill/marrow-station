@@ -2,7 +2,7 @@ import MarrowSim
 import SpriteKit
 import UIKit
 
-/// Playable M0.5: one composited world using the unchanged M0.4 shader and foot mask.
+/// Playable M0.5: one composited world using per-pixel lighting and the M0.4 foot-mask contract.
 final class DarkSliceScene: SKScene {
     var onSpikeRequested: (() -> Void)?
     var onWalkRequested: (() -> Void)?
@@ -69,7 +69,7 @@ final class DarkSliceScene: SKScene {
         self.content = content; self.palette = palette
         sim = DarkSlice(content: content)
         tilePt = CGFloat(content.ui.camera.tilePt)
-        material = VisionMaterial(tuning: content.ui.vision, tilePt: content.ui.camera.tilePt, arenaTilesY: sim.grid.height)
+        material = VisionMaterial(tuning: content.ui.vision, tilePt: content.ui.camera.tilePt, arenaTilesY: sim.grid.height, smoothLighting: true)
         stick = FloatingStick(palette: palette)
         playerNode = SKSpriteNode()
         visitorNode = SKSpriteNode()
@@ -128,6 +128,7 @@ final class DarkSliceScene: SKScene {
             label.position.y = y; stateOverlay.addChild(label)
         }
         cameraNode.addChild(stateOverlay)
+        material.lighting?.setOccluders(sim.field)
         syncActors()
         layoutHUD()
     }
@@ -295,6 +296,9 @@ final class DarkSliceScene: SKScene {
             sceneMin: SIMD2(Float(cameraNode.position.x - size.width / 2), Float(cameraNode.position.y - size.height / 2)),
             sceneSize: SIMD2(Float(size.width), Float(size.height)),
             viewportSize: SIMD2(Float(view.bounds.width * screenScale), Float(view.bounds.height * screenScale)))
+        material.lighting?.update(field: sim.field, sources: sim.lightSources,
+                                  player: SIMD2(Double(playerNode.position.x / tilePt), Double(playerNode.position.y / tilePt)),
+                                  aim: aim, ambient: sim.ambient, time: currentTime, dt: dt)
         material.setFrame(sceneOrigin: transform.origin, scenePerPixel: transform.perPixel,
                           player: SIMD2(Float(playerNode.position.x), Float(playerNode.position.y)), aim: Float(aim),
                           originMap: SIMD2(Float(activeWindow.x), Float(activeWindow.y)),
@@ -388,6 +392,7 @@ final class DarkSliceScene: SKScene {
     private func restart() {
         clearControls()
         sim = DarkSlice(content: content)
+        material.lighting?.setOccluders(sim.field)
         controls.setEnabled(true)
         runGeneration += 1; uploading = false
         material.attach(texture: SKTexture(data: Data([0, 0, 0, 255]), size: CGSize(width: 1, height: 1)))
