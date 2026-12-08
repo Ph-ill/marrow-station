@@ -84,7 +84,7 @@ What the night was *not*: a fight. Nothing chased you. Every loss came from ligh
 ---
 ## 4. Platform and constraints
 - iPhone, iOS 17+, landscape and two-handed (decided Dec 7 2026, §15.2). The floor device is the iPhone 12 (A14), 844×390 pt.
-- Swift, SpriteKit + GameplayKit, SwiftUI shell. App-only third-party libraries allowed; MarrowSim stays Foundation-only (see library-survey.md). XcodeGen at build time.
+- Swift, SpriteKit + GameplayKit, SwiftUI shell. Prefer maintained, permissively licensed libraries (SwiftPM) over hand-rolled code wherever they save time and implementation work. Keep MarrowSim deterministic and Linux-testable: dependencies there must be pure Swift and Linux-compatible; Apple-only libraries belong in the app/render layers. XcodeGen at build time. See [Library survey](library-survey.md).
 - Offline, single player, no monetization or analytics. Sideloaded unsigned IPA from GitHub Actions.
 - The MVP arc is 5 cycles. Dawn 5 at the end of cycle 5 falls at about 49 min of game time, so a playthrough is **45–60 min**.
 - Headphones recommended. Captions cover all audio.
@@ -382,7 +382,7 @@ Open it from the Map button or the Hab teletype ([[ui.mapScreen]]). It draws Mem
 ```
 project.yml (XcodeGen)   App/ (SwiftUI shell, HUD, Map screen, SKView host)   Game/ (Scene, Camera, Input → Commands)
 Render/ (TileLayers, Entities, VisionShader)   Audio/   Haptics/   Persistence/   Resources/Content/*.json (= gdd/data)
-MarrowSim/ Swift Package (iOS + macOS, no SpriteKit): World, TileGrid, Memory, Belts, Power, Light, Visibility, Noise,
+MarrowSim/ Swift Package (iOS + macOS + Linux, no Apple-only frameworks): World, TileGrid, Memory, Belts, Power, Light, Visibility, Noise,
   Growth, Attention (internal), Director, Events, Quota, Player, Commands, RNG, Content. Public: PlanetSigns only.
 ```
 
@@ -514,7 +514,7 @@ Phill's answers to the six open questions in v4, plus two more settled the same 
 
 <!-- APPENDIX-A-BEGIN -->
 ```text
-MARROW STATION v5 HARNESS   data sha1 b3458cba6967   seeds [7, 11, 23]
+MARROW STATION v5 HARNESS   data sha1 12b27383ebd1   seeds [7, 11, 23]
 All numbers below are produced by model/sim.py from data/*.json. Tuning values are hypotheses; the invariants are the contract.
 
 PROFILE NIGHTS (seed 7)  A=Attention at Dusk, loss=items the dark took / output from Day start to Dawn, held=machine-seconds-equivalent the dark held, m=quota margin

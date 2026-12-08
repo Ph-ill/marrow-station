@@ -111,6 +111,8 @@ private struct StableSpriteHost: UIViewRepresentable {
         let view = SKView()
         view.preferredFramesPerSecond = 60
         view.ignoresSiblingOrder = true
+        // Development readout, bottom-right. Remove before release.
+        view.showsFPS = true
         view.presentScene(scene)
         return view
     }

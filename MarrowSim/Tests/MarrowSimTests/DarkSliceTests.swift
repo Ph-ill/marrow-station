@@ -237,6 +237,7 @@ final class DarkSliceTests: XCTestCase {
             XCTAssertEqual(a.outcome, b.outcome)
             XCTAssertEqual(a.downRemainingSec, b.downRemainingSec)
             XCTAssertEqual(a.captions, b.captions)
+            XCTAssertEqual(a.soundEvents, b.soundEvents)
         }
     }
 }
