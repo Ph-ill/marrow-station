@@ -203,6 +203,7 @@ extension Content {
         // ui.json
         v.check(ui.frame.count == 2 && ui.frameWidth > 0 && ui.frameHeight > 0, "ui.json", "frame", "frame must be [w, h] > 0")
         v.check(ui.camera.tilePt > 0, "ui.json", "camera.tilePt", "must be > 0")
+        v.check(ui.camera.walkZoom.day > 0 && ui.camera.walkZoom.night > 0, "ui.json", "camera.walkZoom", "must be > 0")
         v.check(ui.camera.smoothingSec >= 0, "ui.json", "camera.smoothingSec", "must be >= 0")
         v.check(ui.camera.projection == "top_down_three_quarter", "ui.json", "camera.projection",
                 "the camera is Factorio-style 3/4, not \(ui.camera.projection)")

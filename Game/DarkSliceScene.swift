@@ -13,6 +13,13 @@ final class DarkSliceScene: SKScene {
     private var frameClock = FrameClock()
     private let material: VisionMaterial
     private let cameraNode = SKCameraNode()
+    private let hud = SKNode()
+    // The slice uses the night cone in every phase; lock the camera to the player.
+    private var walkCamera: SlicePresentation.WalkCamera {
+        SlicePresentation.WalkCamera(player: .init(x: Double(playerNode.position.x), y: Double(playerNode.position.y)),
+                                     zoom: content.ui.camera.walkZoom.night,
+                                     width: Double(size.width), height: Double(size.height))
+    }
     private let stick: FloatingStick
     private var controls = SliceTouchControls<ObjectIdentifier>()
     private var aim = 0.0
@@ -83,7 +90,8 @@ final class DarkSliceScene: SKScene {
         material.world.addChild(station)
         addChild(material.world)
         addChild(cameraNode); camera = cameraNode
-        stick.attach(to: cameraNode)
+        addChild(hud); hud.zPosition = 1000
+        stick.attach(to: hud)
         for lamp in sim.lamps {
             let node = makeActor(colour: "sodium_core", width: 8, height: 40)
             if let lit = lampArt["lit"] { show(lit, on: node) }
@@ -99,26 +107,26 @@ final class DarkSliceScene: SKScene {
         }
         for label in [status, caption, repair] {
             label.fontSize = 12; label.fontColor = palette.color("bone")
-            label.zPosition = 200; cameraNode.addChild(label)
+            label.zPosition = 200; hud.addChild(label)
         }
         status.horizontalAlignmentMode = .left
         repair.text = "HOLD REPAIR"
         caption.fontSize = 13; caption.numberOfLines = 3; caption.verticalAlignmentMode = .bottom
         captionBackdrop.fillColor = palette.color("ink", alpha: 0.85)
         captionBackdrop.strokeColor = .clear; captionBackdrop.zPosition = 199
-        cameraNode.addChild(captionBackdrop)
+        hud.addChild(captionBackdrop)
         captionQueue.enqueue("Walk left · aim right · hold REPAIR", seconds: 5)
         captionQueue.enqueue("3 nights to win · 3 Downs to lose", seconds: 5)
         vignette.strokeColor = palette.color("marrow")
         vignette.lineWidth = 32; vignette.fillColor = .clear; vignette.zPosition = 150
-        cameraNode.addChild(vignette)
+        hud.addChild(vignette)
         aimBase.fillColor = palette.color("steel", alpha: 0.25)
         aimBase.strokeColor = palette.color("steel_hi", alpha: 0.6)
         aimBase.lineWidth = 2; aimBase.zPosition = 100
         aimKnob.fillColor = palette.color("bone", alpha: 0.7)
         aimKnob.strokeColor = .clear
         aimBase.addChild(aimKnob)
-        cameraNode.addChild(aimBase)
+        hud.addChild(aimBase)
         playerNode.setScale(CGFloat(SlicePresentation.actorScale))
         visitorNode.setScale(CGFloat(SlicePresentation.actorScale))
         restingWalk.fillColor = palette.color("steel", alpha: 0.08)
@@ -127,7 +135,7 @@ final class DarkSliceScene: SKScene {
         let restingKnob = SKShapeNode(circleOfRadius: 22)
         restingKnob.fillColor = palette.color("bone", alpha: 0.12)
         restingKnob.strokeColor = .clear
-        restingWalk.addChild(restingKnob); cameraNode.addChild(restingWalk)
+        restingWalk.addChild(restingKnob); hud.addChild(restingWalk)
         stateOverlay.fillColor = palette.color("ink", alpha: 0.88)
         stateOverlay.strokeColor = palette.color("bone", alpha: 0.4)
         stateOverlay.zPosition = 300
@@ -135,7 +143,7 @@ final class DarkSliceScene: SKScene {
             label.fontSize = fontSize; label.fontColor = palette.color("bone")
             label.position.y = y; stateOverlay.addChild(label)
         }
-        cameraNode.addChild(stateOverlay)
+        hud.addChild(stateOverlay)
         material.lighting?.setOccluders(sim.field)
         syncActors()
         layoutHUD()
@@ -238,12 +246,19 @@ final class DarkSliceScene: SKScene {
             let foot = footTiles[ObjectIdentifier(entry.node)]
             return "\(entry.node.position.x),\(entry.node.position.y),\(entry.node.frame.width),\(entry.node.frame.height),\(foot?.x ?? -1),\(foot?.y ?? -1)"
         }.joined(separator: ";")
+        // Mask bounds and sprite spans stay in world points. The scaled viewport transform
+        // maps framebuffer pixels into those same points; zoom must not rescale the mask.
         if key != feetKey {
             feetKey = key
             material.setFeet(sprites: visibleFeet, tilePt: tilePt, arenaRows: sim.grid.height, footTiles: footTiles)
         }
-        let offset = SlicePresentation.cameraOffset(aim: aim, tilePt: Double(tilePt), width: Double(size.width), height: Double(size.height))
-        cameraNode.position = CGPoint(x: playerNode.position.x + CGFloat(offset.x), y: playerNode.position.y + CGFloat(offset.y))
+        let frame = walkCamera
+        cameraNode.position = CGPoint(x: frame.center.x, y: frame.center.y)
+        cameraNode.setScale(CGFloat(frame.scale))
+        // This overlay is a scene sibling of the camera. Match its position and scale to
+        // cancel the view transform, keeping layout, stick geometry and hits in screen points.
+        hud.position = cameraNode.position
+        hud.setScale(CGFloat(frame.scale))
     }
 
     override func update(_ currentTime: TimeInterval) {
@@ -298,9 +313,10 @@ final class DarkSliceScene: SKScene {
             uploadVision()
         }
         let screenScale = view.contentScaleFactor
+        let frame = walkCamera
         let transform = VisionViewportTransform(
-            sceneMin: SIMD2(Float(cameraNode.position.x - size.width / 2), Float(cameraNode.position.y - size.height / 2)),
-            sceneSize: SIMD2(Float(size.width), Float(size.height)),
+            sceneMin: SIMD2(Float(cameraNode.position.x - CGFloat(frame.width) / 2), Float(cameraNode.position.y - CGFloat(frame.height) / 2)),
+            sceneSize: SIMD2(Float(frame.width), Float(frame.height)),
             viewportSize: SIMD2(Float(view.bounds.width * screenScale), Float(view.bounds.height * screenScale)))
         material.lighting?.update(field: sim.field, sources: sim.lightSources,
                                   player: SIMD2(Double(playerNode.position.x / tilePt), Double(playerNode.position.y / tilePt)),
@@ -340,7 +356,7 @@ final class DarkSliceScene: SKScene {
     }
     private func uploadVision() {
         let w = SlicePresentation.visionWindow(cameraX: Double(cameraNode.position.x), cameraY: Double(cameraNode.position.y),
-                                               width: Double(size.width), height: Double(size.height),
+                                               width: walkCamera.width, height: walkCamera.height,
                                                tilePt: Double(tilePt), arenaRows: sim.grid.height,
                                                spriteOverhang: feet.map { Double($0.node.frame.height) }.max() ?? 0)
         var bytes = sim.field.windowBytes(originX: w.x, originY: w.y, tilesWide: w.width, tilesHigh: w.height,
@@ -373,7 +389,7 @@ final class DarkSliceScene: SKScene {
         if sim.outcome != .playing { restart(); return }
         guard sim.health != .down else { return }
         for touch in touches {
-            let local = touch.location(in: cameraNode)
+            let local = touch.location(in: hud)
             let region: SliceTouchControls<ObjectIdentifier>.Region
             if near(repair, local) { region = .repair }
             else if hypot(local.x - aimBase.position.x, local.y - aimBase.position.y) <= aimTouchRadius { region = .aim }
@@ -408,7 +424,7 @@ final class DarkSliceScene: SKScene {
         syncActors(); layoutHUD()
     }
     private func updateAim(_ touch: UITouch) {
-        let p = touch.location(in: cameraNode)
+        let p = touch.location(in: hud)
         let dx = p.x - aimBase.position.x, dy = p.y - aimBase.position.y
         let length = hypot(dx, dy)
         if length > 8 { aim = atan2(Double(dy), Double(dx)) }
@@ -419,7 +435,7 @@ final class DarkSliceScene: SKScene {
         for touch in touches {
             let id = ObjectIdentifier(touch)
             if controls.aim == id { updateAim(touch) }
-            if controls.repair == id { controls.move(id, insideRepair: near(repair, touch.location(in: cameraNode))) }
+            if controls.repair == id { controls.move(id, insideRepair: near(repair, touch.location(in: hud))) }
         }
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { release(touches) }

@@ -35,37 +35,67 @@ final class SlicePresentationTests: XCTestCase {
         XCTAssertEqual(SlicePresentation.depthOrder(sceneYs: [1264, 1263, 1264, 1300]), [3, 0, 2, 1])
     }
 
-    func testLookingAroundKeepsWatchedVisitorOnSmallLandscapeScreen() {
-        let scale = SlicePresentation.actorScale
-        // The player's opaque body is 47 px high; the Visitor's is 65 before scaling.
-        XCTAssertGreaterThan(65 * scale, 47 * scale)
-        for step in 0..<72 {
-            let aim = Double(step) * .pi / 36
-            let offset = SlicePresentation.cameraOffset(aim: aim, tilePt: 32, width: 568, height: 320)
-            // Just inside the cone's soft outer edge, where looking already stops the Visitor.
-            let footX = cos(aim) * 6.45 * 32 - offset.x
-            let footY = sin(aim) * 6.45 * 32 - offset.y
-            let body = CGRect(x: footX - 13 * scale, y: footY, width: 27 * scale, height: 65 * scale)
-            let visible = body.intersection(CGRect(x: -284, y: -160, width: 568, height: 320))
-            XCTAssertGreaterThan(visible.width, 24, "aim \(aim)")
-            XCTAssertGreaterThan(visible.height, 32, "aim \(aim)")
+    func testCameraLocksToPlayerAndShowsVisitorFeetAndReadableBodyAtEveryAim() throws {
+        let ui = try Repo.content().ui
+        let tile = ui.camera.tilePt, actor = SlicePresentation.actorScale
+        let radius = (ui.vision.cone.night.radius + ui.vision.coneSoftEdgeTiles) * tile
+        for (width, height) in [(ui.frameWidth, ui.frameHeight)] {
+            for zoom in [ui.camera.walkZoom.day, ui.camera.walkZoom.night] {
+                for player in [TilePosition(x: 1232, y: 1264), .init(x: 1200.25, y: 987.75)] {
+                    let camera = SlicePresentation.WalkCamera(player: player, zoom: zoom, width: width, height: height)
+                    XCTAssertEqual(camera.center, player)
+                    XCTAssertEqual(camera.screenPoint(player), .init(x: 0, y: 0))
+                    let screen = CGRect(x: -width / 2, y: -height / 2, width: width, height: height)
+                    for step in 0..<360 {
+                        let aim = Double(step) * .pi / 180
+                        let foot = camera.screenPoint(.init(x: player.x + cos(aim) * radius,
+                                                            y: player.y + sin(aim) * radius))
+                        // Feet and at least 15pt of the opaque body must remain visible.
+                        // The head/canvas can clip at vertical aims on the configured frame.
+                        XCTAssertTrue(screen.contains(CGPoint(x: foot.x, y: foot.y)))
+                        let body = CGRect(x: foot.x - 13.5 * actor * zoom, y: foot.y,
+                                          width: 27 * actor * zoom, height: 65 * actor * zoom)
+                        let visibleBody = screen.intersection(body)
+                        XCTAssertGreaterThanOrEqual(visibleBody.width, 20, "Readable body width, aim \(aim)")
+                        XCTAssertGreaterThanOrEqual(visibleBody.height, 15, "Readable body height, aim \(aim)")
+                    }
+                    // Shader pixels and world-space foot-mask samples must share this mapping.
+                    let transform = VisionViewportTransform(
+                        sceneMin: SIMD2(Float(player.x - camera.width / 2), Float(player.y - camera.height / 2)),
+                        sceneSize: SIMD2(Float(camera.width), Float(camera.height)),
+                        viewportSize: SIMD2(Float(width * 3), Float(height * 3)))
+                    let middle = transform.origin + SIMD2(Float(width * 1.5), Float(height * 1.5)) * transform.perPixel
+                    XCTAssertEqual(Double(middle.x), player.x, accuracy: 0.001)
+                    XCTAssertEqual(Double(middle.y), player.y, accuracy: 0.001)
+                    let worldPixel = transform.origin + SIMD2(Float(width * 1.5 + 30), Float(height * 1.5 - 60)) * transform.perPixel
+                    let screenPoint = camera.screenPoint(.init(x: Double(worldPixel.x), y: Double(worldPixel.y)))
+                    XCTAssertEqual(screenPoint.x, 10, accuracy: 0.001)
+                    XCTAssertEqual(screenPoint.y, 20, accuracy: 0.001)
+                    // A scene-level HUD follows the camera and uses its scale to cancel zoom.
+                    let hudPoint = TilePosition(x: player.x + 96 * camera.scale,
+                                                y: player.y - 64 * camera.scale)
+                    let hudScreen = camera.screenPoint(hudPoint)
+                    XCTAssertEqual(hudScreen.x, 96, accuracy: 0.001)
+                    XCTAssertEqual(hudScreen.y, -64, accuracy: 0.001)
+                }
+            }
         }
     }
 
-    func testVisionWindowFollowsCameraAndIncludesFeetBelowVisibleTallSprites() {
-        let tilePt = 32.0, rows = 96, width = 568.0, height = 320.0
+    func testVisionWindowFollowsZoomedCameraAndIncludesFeetBelowVisibleTallSprites() throws {
+        let ui = try Repo.content().ui
+        let tilePt = ui.camera.tilePt, rows = 96
         let overhang = 80 * SlicePresentation.actorScale
-        let player = TilePosition(x: 38.5, y: 56.5)
-        for aim in [0.0, Double.pi / 2, Double.pi, -Double.pi / 2] {
-            let offset = SlicePresentation.cameraOffset(aim: aim, tilePt: tilePt, width: width, height: height)
-            let cx = player.x * tilePt + offset.x
-            let cy = (Double(rows) - player.y) * tilePt + offset.y
-            let window = SlicePresentation.visionWindow(cameraX: cx, cameraY: cy, width: width, height: height,
+        for (width, height) in [(ui.frameWidth, ui.frameHeight)] {
+            let camera = SlicePresentation.WalkCamera(player: .init(x: 1232, y: 1264),
+                                                      zoom: ui.camera.walkZoom.night, width: width, height: height)
+            let cx = camera.center.x, cy = camera.center.y
+            let window = SlicePresentation.visionWindow(cameraX: cx, cameraY: cy, width: camera.width, height: camera.height,
                                                        tilePt: tilePt, arenaRows: rows, spriteOverhang: overhang)
-            for x in [cx - width / 2, cx + width / 2] {
-                for y in [cy + height / 2, cy - height / 2, cy - height / 2 - overhang + 1] {
+            for x in [cx - camera.width / 2, cx + camera.width / 2] {
+                for y in [cy + camera.height / 2, cy - camera.height / 2, cy - camera.height / 2 - overhang + 1] {
                     let foot = SlicePresentation.footTile(sceneX: x, sceneY: y, tilePt: tilePt, arenaRows: rows)
-                    XCTAssertTrue(window.contains(x: foot.x, y: foot.y), "Visible sprite has no foot texel at aim \(aim)")
+                    XCTAssertTrue(window.contains(x: foot.x, y: foot.y), "Visible sprite has no foot texel")
                 }
             }
         }
