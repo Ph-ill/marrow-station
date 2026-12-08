@@ -11,7 +11,7 @@ public struct DarkSlice: Sendable {
         public internal(set) var severed = false
         public internal(set) var snuffed = false
     }
-    /// Slice-only station layout drawn by the placeholder art: deck plating, rock walls, the Hold pit.
+    /// Station ground exported from Tiled: deck plating, bulkheads, the Hold pit.
     public enum Ground: String, Sendable { case plating, wall, hold }
     /// Where the run is. The slice ends at the Dawn after night 3; Down is temporary (20 s, then wake).
     public enum Outcome: String, Sendable { case playing, survived, lost }
@@ -68,7 +68,7 @@ public struct DarkSlice: Sendable {
         self.content = content
         var grid = TileGrid(content: content)
         ground = Array(repeating: .wall, count: grid.width * grid.height)
-        Self.carveStation(grid: &grid, ground: &ground)
+        Self.carveStation(grid: &grid, ground: &ground, room: content.map.stationRoom)
         // 12 s Day, 6 s Dusk, 90 s Night, 6 s Dawn, scaled from Content defaults.
         let phases = content.events.cycle.phases.map {
             EventsFile.PhaseSpec(id: $0.id, sec: shortCycle ? $0.sec * ($0.id == .night ? 0.5 : $0.id == .day ? 12 / $0.sec : 6 / $0.sec) : $0.sec)
@@ -86,43 +86,21 @@ public struct DarkSlice: Sendable {
 
     // MARK: Station layout
 
-    /// Inclusive tile rectangles, x right and y down.
-    private struct Area {
-        let x0, y0, x1, y1: Int
-        func contains(_ x: Int, _ y: Int) -> Bool { x >= x0 && x <= x1 && y >= y0 && y <= y1 }
-    }
-    /// Deck-plating floor: a west-east service corridor carrying the lamp line (y 56), the Hab room
-    /// to its north and a south gallery. Sized so the Visitor's spawn ring (cone radius + 1 = 7)
-    /// around the lamp line stays on walkable floor.
-    private static let stationFloor = [Area(x0: 28, y0: 53, x1: 72, y1: 59), Area(x0: 40, y0: 48, x1: 52, y1: 52),
-                               Area(x0: 30, y0: 60, x1: 70, y1: 62)]
-    /// The Hold pit: an organic breach south of the gallery, joined to it by a three-tile doorway.
-    private static let holdPit = Area(x0: 45, y0: 64, x1: 55, y1: 69)
-    private static let holdDoorway = Area(x0: 49, y0: 63, x1: 51, y1: 63)
-    /// Rock shell one tile thick around every floor area.
-    private static let stationShell = Area(x0: 26, y0: 46, x1: 74, y1: 71)
-
-    private static func carveStation(grid: inout TileGrid, ground: inout [Ground]) {
-        for y in stationShell.y0...stationShell.y1 {
-            for x in stationShell.x0...stationShell.x1 {
-                let i = y * grid.width + x
-                if stationFloor.contains(where: { $0.contains(x, y) }) || holdDoorway.contains(x, y) {
-                    ground[i] = .plating
-                    grid.setTerrain(.ground, x: x, y: y)
-                } else if holdPit.contains(x, y) {
-                    ground[i] = .hold
-                    grid.setTerrain(.ground, x: x, y: y)
-                } else {
-                    ground[i] = .wall
-                    grid.setTerrain(.rock, x: x, y: y)
-                }
+    /// The app renders the same Tiled room that scripts/export_station.py exports into map.json.
+    /// Keeping only plain rows here leaves MarrowSim independent of SpriteKit and Tiled libraries.
+    private static func carveStation(grid: inout TileGrid, ground: inout [Ground], room: MapFile.StationRoom) {
+        for (row, cells) in room.rows.enumerated() {
+            for (column, cell) in cells.enumerated() {
+                let x = room.rect.x + column, y = room.rect.y + row
+                let kind: Ground = cell == "#" ? .wall : cell == "H" ? .hold : .plating
+                ground[y * grid.width + x] = kind
+                grid.setTerrain(kind == .wall ? .rock : .ground, x: x, y: y)
             }
         }
     }
 
-    /// Placeholder-art ground for the dark slice; nil outside the station shell (the planet beyond).
     public func ground(x: Int, y: Int) -> Ground? {
-        guard grid.contains(x: x, y: y), Self.stationShell.contains(x, y) else { return nil }
+        guard grid.contains(x: x, y: y), content.map.stationRoom.rect.contains(x: x, y: y) else { return nil }
         return ground[y * grid.width + x]
     }
 

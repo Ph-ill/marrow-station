@@ -84,7 +84,7 @@ What the night was *not*: a fight. Nothing chased you. Every loss came from ligh
 ---
 ## 4. Platform and constraints
 - iPhone, iOS 17+, landscape and two-handed (decided Dec 7 2026, §15.2). The floor device is the iPhone 12 (A14), 844×390 pt.
-- Swift, SpriteKit + GameplayKit, SwiftUI shell. No runtime third-party dependencies. XcodeGen at build time.
+- Swift, SpriteKit + GameplayKit, SwiftUI shell. App-only third-party libraries allowed; MarrowSim stays Foundation-only (see library-survey.md). XcodeGen at build time.
 - Offline, single player, no monetization or analytics. Sideloaded unsigned IPA from GitHub Actions.
 - The MVP arc is 5 cycles. Dawn 5 at the end of cycle 5 falls at about 49 min of game time, so a playthrough is **45–60 min**.
 - Headphones recommended. Captions cover all audio.
@@ -514,7 +514,7 @@ Phill's answers to the six open questions in v4, plus two more settled the same 
 
 <!-- APPENDIX-A-BEGIN -->
 ```text
-MARROW STATION v5 HARNESS   data sha1 12b27383ebd1   seeds [7, 11, 23]
+MARROW STATION v5 HARNESS   data sha1 b3458cba6967   seeds [7, 11, 23]
 All numbers below are produced by model/sim.py from data/*.json. Tuning values are hypotheses; the invariants are the contract.
 
 PROFILE NIGHTS (seed 7)  A=Attention at Dusk, loss=items the dark took / output from Day start to Dawn, held=machine-seconds-equivalent the dark held, m=quota margin

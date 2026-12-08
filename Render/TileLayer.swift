@@ -51,7 +51,7 @@ enum TileLayer {
     ]
 
     static func make(grid: TileGrid, palette: Palette, tilePt: CGFloat, window: (x: Int, y: Int, width: Int, height: Int)? = nil,
-                     placeholderArt: Bool = false, darkSlice: DarkSlice? = nil) -> SKTileMapNode {
+                     placeholderArt: Bool = false) -> SKTileMapNode {
         var groups: [String: SKTileGroup] = [:]
         func group(_ colour: String) -> SKTileGroup {
             if let existing = groups[colour] { return existing }
@@ -69,16 +69,6 @@ enum TileLayer {
         }
 
         func colour(x: Int, y: Int) -> String {
-            if let darkSlice {
-                switch darkSlice.ground(x: x, y: y) {
-                case .plating:
-                    // Organic intrusion stays at the ends of the station and around the Hold breach.
-                    return x <= 30 || x >= 70 || (y == 62 && (45...55).contains(x)) ? "flesh" : "steel"
-                case .wall: return "rock"
-                case .hold: return "flesh"
-                case nil: return grid.terrain(x: x, y: y) == .ground ? "flesh" : "rock"
-                }
-            }
             let feature = grid.feature(x: x, y: y)
             if let name = featureColours[feature] { return name }
             if let name = terrainColours[grid.terrain(x: x, y: y)] { return name }
@@ -102,46 +92,6 @@ enum TileLayer {
         for y in 0..<height {
             for x in 0..<width {
                 map.setTileGroup(groups[colours[y * width + x]], forColumn: x, row: height - 1 - y)
-            }
-        }
-        if let darkSlice {
-            func mark(_ rect: CGRect, colour: String, alpha: CGFloat) {
-                let edge = SKShapeNode(rect: rect)
-                edge.fillColor = palette.color(colour, alpha: alpha); edge.strokeColor = .clear
-                edge.zPosition = 1; map.addChild(edge)
-            }
-            for y in 0..<height {
-                for x in 0..<width {
-                    let gx = ox + x, gy = oy + y
-                    let px = CGFloat(x) * tilePt, py = CGFloat(height - 1 - y) * tilePt
-                    if darkSlice.ground(x: gx, y: gy) == .wall {
-                        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                            let ground = darkSlice.ground(x: gx + dx, y: gy + dy)
-                            guard ground == .plating || ground == .hold else { continue }
-                            let rect: CGRect
-                            if dx != 0 {
-                                rect = CGRect(x: px + (dx > 0 ? tilePt - 3 : 0), y: py, width: 3, height: tilePt)
-                            } else {
-                                rect = CGRect(x: px, y: py + (dy < 0 ? tilePt - 3 : 0), width: tilePt, height: 3)
-                            }
-                            mark(rect, colour: "steel_hi", alpha: 0.7)
-                        }
-                    }
-                    if gy == 57 && (33...67).contains(gx) {
-                        mark(CGRect(x: px + 4, y: py + tilePt / 2, width: tilePt - 8, height: 2), colour: "sodium", alpha: 0.65)
-                    }
-                }
-            }
-            for (text, x, y, colour) in [("HAB", 46.5, 49.5, "bone"),
-                                           ("LAMP LINE", 43.5, 58.5, "sodium"),
-                                           ("HOLD ↓", 50.5, 61.5, "bone"),
-                                           ("HOLD", 50.5, 66.5, "bone")] {
-                guard x >= Double(ox), x < Double(ox + width), y >= Double(oy), y < Double(oy + height) else { continue }
-                let label = SKLabelNode(fontNamed: "Menlo-Bold")
-                label.text = text; label.fontSize = text == "HOLD" ? 22 : 14
-                label.fontColor = palette.color(colour); label.alpha = 0.85
-                label.position = CGPoint(x: (x - Double(ox)) * Double(tilePt), y: (Double(oy + height) - y) * Double(tilePt))
-                label.zPosition = 2; map.addChild(label)
             }
         }
         return map

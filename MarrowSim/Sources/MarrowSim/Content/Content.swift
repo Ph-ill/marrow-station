@@ -160,6 +160,11 @@ extension Content {
 
         // map.json
         let (w, h) = (map.width, map.height)
+        let room = map.stationRoom
+        v.check(room.rect.isInside(width: w, height: h), "map.json", "stationRoom.rect", "station room must lie inside map")
+        v.check(room.rows.count == room.rect.height && room.rows.allSatisfy {
+            $0.count == room.rect.width && $0.allSatisfy { "#.H".contains($0) }
+        }, "map.json", "stationRoom.rows", "expected rect-sized rows using #, . and H")
         v.check(map.seed >= 0, "map.json", "seed", "seed must be nonnegative")
         v.check(w > 0 && h > 0, "map.json", "size", "map size must be positive, got [\(w), \(h)]")
         v.checkEnum(map.defaultZone.id, ["open"] + enums.values("zone"), enumName: "zone", "map.json", "defaultZone.id")

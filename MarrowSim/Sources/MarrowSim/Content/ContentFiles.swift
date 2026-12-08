@@ -70,6 +70,13 @@ public struct QuotasFile: Decodable, Sendable {
 // MARK: map.json
 
 public struct MapFile: Decodable, Sendable {
+    /// Offline export of Art/station/station.tmx; # blocks movement and vision, H is Hold.
+    public struct StationRoom: Decodable, Sendable {
+        public let rect: TileRect
+        public let rows: [String]
+    }
+    public let stationRoom: StationRoom
+
     public struct Zone: Decodable, Sendable {
         public let id: String
         public let rect: TileRect

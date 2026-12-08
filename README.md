@@ -64,10 +64,17 @@ CI launches the same scene with `MARROW_VISION_SPIKE=1` (argument `visionSpike`)
   XcodeGen is one pinned binary that turns `project.yml` into a project in about a second. Tuist needs its own
   toolchain (mise) and compiles Swift manifests. It also adds caching and cloud features this project doesn't need.
   XcodeGen is also what the GDD already names (§4, §12.6).
-- **No third-party runtime dependencies.** MarrowSim uses only Foundation, and the app adds only Apple frameworks.
-- **No build caching.** With no package dependencies there is nothing for SwiftPM to resolve. A cold Release build
+- **App-only third-party libraries are allowed.** MSKTiled loads the hand-authored station room; MarrowSim remains Foundation-only and Linux-testable. See [library survey](docs/library-survey.md).
+- **No build caching.** SwiftPM resolves the pinned app dependencies on CI. A cold Release build
   of a project this size is fast, and restoring a DerivedData cache on macOS runners usually takes about as long as
   the build it would save, with stale-cache failures on top. Revisit when the build grows.
 - **Determinism.** The simulation advances only in fixed ticks (20 Hz, at most 4 catch-up ticks per frame). Commands
   are applied at tick start, and all randomness comes from a seeded SplitMix64, so a seed plus a command log replays
   exactly (`SimulationTests`).
+
+## Tiled station prototype
+
+Edit `Art/station/station.tmx` in Tiled (orthogonal, finite, CSV), with `station.tsx` beside it.
+Run `python3 scripts/export_station.py` after edits, then `python3 scripts/export_station.py --check`.
+The exporter updates the app-compatible embedded TMX and `data/map.json` simulation rows together.
+See [the authoring guide and limitations](docs/library-survey.md) and [unlit room preview](docs/art/station-room.png).
