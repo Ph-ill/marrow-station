@@ -100,6 +100,8 @@
 [[ui.camera.projection]] = "top_down_three_quarter"
 [[ui.camera.spritesYSorted]] = true
 [[ui.camera.tilePt]] = 32
+[[ui.camera.walkZoom]] = {"day": 0.8, "night": 0.8}
+[[ui.frame]] = [750, 369]
 [[ui.input.aimHoldSec]] = 2
 [[ui.input.buttonGrid]] = {"layout": "2x2, bottom-right", "buttons": ["context", "tool", "sprint", "build"], "buttonPt": 56, "knobPt": 64, "pitchPt": 68, "minGapPt": 8, "_doc": "replaces input.buttonArc (arc chords were 66 pt against 64 pt sprites, uneven Context-to-Tool spacing)"}
 [[ui.input.contextRangeTiles]] = 2

@@ -5,8 +5,8 @@
  "minTouch": 56, "gutter": 8, "minLabelPt": 11,
  "camera": {
   "smoothingSec": 0.15,
-  "walkZoom": {"day": 0.4, "night": 0.4}, "pinchRange": {"day": [0.4, 1.5], "night": [0.4, 1.5]},
-  "walkZoomNote": "Player-centred at every phase (the slice always uses the night cone). On 568x320, (6.6 tiles * 32 + 80px * actorScale 2) * 0.4 = 148.48pt < 160pt half-height, including cone soft edge and full Visitor canvas",
+  "walkZoom": {"day": 0.8, "night": 0.8}, "pinchRange": {"day": [0.4, 1.5], "night": [0.4, 1.5]},
+  "walkZoomNote": "Player-centred at every phase (the slice always uses the night cone). On the configured 750x369 frame at 0.8x, feet at the 6.6-tile cone soft edge remain on screen with at least 15pt of body above them; head clipping at vertical aims is acceptable",
   "buildZoomSnaps": [0.75, 1.0, 1.5], "beltDrawMinZoom": 1.0, "zoomEaseOver": "dusk",
   "onScreenClampOfHalfExtent": 0.9, "tilePt": 32,
   "projection": "top_down_three_quarter", "spritesYSorted": true, "tallSpritesOverhangUp": true, "losGrid": "square"

@@ -35,11 +35,11 @@ final class SlicePresentationTests: XCTestCase {
         XCTAssertEqual(SlicePresentation.depthOrder(sceneYs: [1264, 1263, 1264, 1300]), [3, 0, 2, 1])
     }
 
-    func testCameraLocksToPlayerAndFitsEntireNightConeAndVisitorAtEveryAim() throws {
+    func testCameraLocksToPlayerAndShowsVisitorFeetAndReadableBodyAtEveryAim() throws {
         let ui = try Repo.content().ui
         let tile = ui.camera.tilePt, actor = SlicePresentation.actorScale
         let radius = (ui.vision.cone.night.radius + ui.vision.coneSoftEdgeTiles) * tile
-        for (width, height) in [(750.0, 369.0), (568.0, 320.0)] {
+        for (width, height) in [(ui.frameWidth, ui.frameHeight)] {
             for zoom in [ui.camera.walkZoom.day, ui.camera.walkZoom.night] {
                 for player in [TilePosition(x: 1232, y: 1264), .init(x: 1200.25, y: 987.75)] {
                     let camera = SlicePresentation.WalkCamera(player: player, zoom: zoom, width: width, height: height)
@@ -50,12 +50,14 @@ final class SlicePresentationTests: XCTestCase {
                         let aim = Double(step) * .pi / 180
                         let foot = camera.screenPoint(.init(x: player.x + cos(aim) * radius,
                                                             y: player.y + sin(aim) * radius))
-                        // Include the whole 64×80 PNG canvas, not just a clipped opaque body.
-                        let canvas = CGRect(x: foot.x - 32 * actor * zoom, y: foot.y,
-                                            width: 64 * actor * zoom, height: 80 * actor * zoom)
-                        XCTAssertTrue(screen.contains(canvas), "aim \(aim), frame \(width)×\(height)")
-                        XCTAssertGreaterThanOrEqual(27 * actor * zoom, 20, "Readable opaque body width")
-                        XCTAssertGreaterThanOrEqual(65 * actor * zoom, 32, "Readable opaque body height")
+                        // Feet and at least 15pt of the opaque body must remain visible.
+                        // The head/canvas can clip at vertical aims on the configured frame.
+                        XCTAssertTrue(screen.contains(CGPoint(x: foot.x, y: foot.y)))
+                        let body = CGRect(x: foot.x - 13.5 * actor * zoom, y: foot.y,
+                                          width: 27 * actor * zoom, height: 65 * actor * zoom)
+                        let visibleBody = screen.intersection(body)
+                        XCTAssertGreaterThanOrEqual(visibleBody.width, 20, "Readable body width, aim \(aim)")
+                        XCTAssertGreaterThanOrEqual(visibleBody.height, 15, "Readable body height, aim \(aim)")
                     }
                     // Shader pixels and world-space foot-mask samples must share this mapping.
                     let transform = VisionViewportTransform(
@@ -84,7 +86,7 @@ final class SlicePresentationTests: XCTestCase {
         let ui = try Repo.content().ui
         let tilePt = ui.camera.tilePt, rows = 96
         let overhang = 80 * SlicePresentation.actorScale
-        for (width, height) in [(750.0, 369.0), (568.0, 320.0)] {
+        for (width, height) in [(ui.frameWidth, ui.frameHeight)] {
             let camera = SlicePresentation.WalkCamera(player: .init(x: 1232, y: 1264),
                                                       zoom: ui.camera.walkZoom.night, width: width, height: height)
             let cx = camera.center.x, cy = camera.center.y

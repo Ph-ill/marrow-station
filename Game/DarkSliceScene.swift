@@ -14,7 +14,7 @@ final class DarkSliceScene: SKScene {
     private let material: VisionMaterial
     private let cameraNode = SKCameraNode()
     private let hud = SKNode()
-    // The slice uses the night cone in every phase; keep its full extent in view throughout.
+    // The slice uses the night cone in every phase; lock the camera to the player.
     private var walkCamera: SlicePresentation.WalkCamera {
         SlicePresentation.WalkCamera(player: .init(x: Double(playerNode.position.x), y: Double(playerNode.position.y)),
                                      zoom: content.ui.camera.walkZoom.night,
