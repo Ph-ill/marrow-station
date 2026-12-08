@@ -44,8 +44,6 @@ final class DarkSliceScene: SKScene {
     private var previousVisitor: TilePosition?
     private var visitorMoving = false
     private var visitorHeading: Facing?
-    private var terrain: SKTileMapNode?
-    private var terrainWindow: Window?
     private let status = SKLabelNode(fontNamed: "Menlo-Bold")
     private let caption = SKLabelNode(fontNamed: "Menlo-Bold")
     private let captionBackdrop = SKShapeNode()
@@ -85,6 +83,11 @@ final class DarkSliceScene: SKScene {
         super.init(size: CGSize(width: 844, height: 390))
         scaleMode = .resizeFill
         backgroundColor = palette.color("void")
+        let room = content.map.stationRoom.rect
+        let station = StationRoomLayer.make(room: content.map.stationRoom, tilePt: tilePt)
+        station.position = CGPoint(x: CGFloat(room.x) * tilePt,
+                                   y: CGFloat(sim.grid.height - room.y - room.height) * tilePt)
+        material.world.addChild(station)
         addChild(material.world)
         addChild(cameraNode); camera = cameraNode
         addChild(hud); hud.zPosition = 1000
@@ -356,13 +359,6 @@ final class DarkSliceScene: SKScene {
                                                width: walkCamera.width, height: walkCamera.height,
                                                tilePt: Double(tilePt), arenaRows: sim.grid.height,
                                                spriteOverhang: feet.map { Double($0.node.frame.height) }.max() ?? 0)
-        if terrainWindow != w {
-            terrain?.removeFromParent()
-            let node = TileLayer.make(grid: sim.grid, palette: palette, tilePt: tilePt, window: (w.x, w.y, w.width, w.height),
-                                      placeholderArt: true, darkSlice: sim)
-            terrainWindow = w
-            material.world.addChild(node); terrain = node
-        }
         var bytes = sim.field.windowBytes(originX: w.x, originY: w.y, tilesWide: w.width, tilesHigh: w.height,
                                          viewerX: Int(sim.player.x), viewerY: Int(sim.player.y), lamps: sim.lightSources, ambient: sim.ambient)
         for ty in 0..<w.height {
@@ -418,7 +414,6 @@ final class DarkSliceScene: SKScene {
         runGeneration += 1; uploading = false
         material.attach(texture: SKTexture(data: Data([0, 0, 0, 255]), size: CGSize(width: 1, height: 1)))
         activeWindow = Window(x: 0, y: 0, width: 1, height: 1)
-        terrain?.removeFromParent(); terrain = nil; terrainWindow = nil
         stepper = FixedStepper(); frameClock.reset()
         aim = 0; previousVisitor = nil; visitorMoving = false; visitorHeading = nil
         playerAnimator = ClipAnimator(clips: ["walk": PlaceholderArt.clip("player", "walk"), "idle": PlaceholderArt.clip("player", "idle")])

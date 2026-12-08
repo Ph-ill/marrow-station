@@ -35,6 +35,9 @@ jobs:
       - name: Run the harness (fails on any invariant, schema or doc FAIL)
         run: python3 model/run_all.py
 
+      - name: Tiled station exports and collision parity
+        run: python3 scripts/export_station.py --check
+
       - name: Device collector regression tests
         run: python3 scripts/test_device_bench.py
 
@@ -111,6 +114,9 @@ jobs:
           extra=$(comm -13 <(cd data && ls *.json) <(cd "$app/Content" && ls))
           test -z "$extra" || { echo "::error::unexpected files in Content/: $extra"; exit 1; }
           test -f "$app/palette.hex"
+          test -f "$app/station-runtime.tmx"
+          test -f "$app/station.tsx"
+          test -f "$app/station.png"
           orients=$(plutil -extract UISupportedInterfaceOrientations json -o - "$app/Info.plist")
           python3 -c 'import json,sys; got=json.loads(sys.argv[1]); exp=["UIInterfaceOrientationLandscapeLeft","UIInterfaceOrientationLandscapeRight"]; sys.exit(0 if isinstance(got, list) and sorted(got)==sorted(exp) else f"expected only landscape orientations, got {got!r}")' "$orients"
           test "$(plutil -extract CFBundleVersion raw -o - "$app/Info.plist")" = "$GITHUB_RUN_NUMBER"
@@ -170,6 +176,7 @@ jobs:
           test "$advanced" = 1
           xcrun simctl io "$udid" screenshot build/simulator-smoke.png
           cat "$log"
+          grep -q "MarrowStation: station Tiled PASS:" "$log"
           grep -q "MarrowStation: content OK" "$log"
           grep -q "MarrowStation: scene running after five seconds" "$log"
           grep -q "MarrowStation: scene alive:" "$log"

@@ -72,3 +72,7 @@ Before an eventual dependency change, pin a reviewed release/revision, retain re
 [more-commit]: https://github.com/sanderfrenken/MoreSpriteKit/commit/7bb42ccac7240af17291502571d172d7cdce8c24
 [more-package]: https://github.com/sanderfrenken/MoreSpriteKit/blob/7bb42ccac7240af17291502571d172d7cdce8c24/Package.swift
 [more-license]: https://github.com/sanderfrenken/MoreSpriteKit/blob/7bb42ccac7240af17291502571d172d7cdce8c24/LICENSE
+
+## Adopted: MSKTiled
+
+The station room is authored in Tiled and loaded with MSKTiled. See [tiled-station.md](tiled-station.md) for the pin, the parser limits and the authoring contract.

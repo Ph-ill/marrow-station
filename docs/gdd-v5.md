@@ -336,7 +336,7 @@ All values are in `data/ui.json`. S1 checks the layout rules: rects stay inside 
 
 ### 11.1 Camera and layers
 - **Projection:** a plain top-down camera over a square grid ([[ui.camera.projection]]). Sprites are drawn from slightly in front, so a tall object (drill, burner, mast, Mass, rock) overhangs the tile above it and sprites are y-sorted ([[ui.camera.spritesYSorted]]). Placement, belts, light and line of sight all stay on the square grid, so nothing in the sim or the data changes.
-- The walk camera stays centred exactly on the player, independent of aim. Walk zoom is [[ui.camera.walkZoom]]; the slice uses the night value in every phase because its cone always uses night tuning. At 0.4× magnification the full night cone (including its soft edge) plus the Visitor canvas fits vertically even on 568×320. HUD and controls keep their screen size.
+
 - Anything the horror depends on (Visitor spawn, Knocking highlight, glimpse) stays within [[ui.camera.onScreenClampOfHalfExtent]] of the half-extent and outside HUD rects. If it can't, an edge caption arrow shows instead.
 
 ### 11.2 Walk mode
@@ -514,7 +514,7 @@ Phill's answers to the six open questions in v4, plus two more settled the same 
 
 <!-- APPENDIX-A-BEGIN -->
 ```text
-MARROW STATION v5 HARNESS   data sha1 f9c7a7675be0   seeds [7, 11, 23]
+MARROW STATION v5 HARNESS   data sha1 729fb8599583   seeds [7, 11, 23]
 All numbers below are produced by model/sim.py from data/*.json. Tuning values are hypotheses; the invariants are the contract.
 
 PROFILE NIGHTS (seed 7)  A=Attention at Dusk, loss=items the dark took / output from Day start to Dawn, held=machine-seconds-equivalent the dark held, m=quota margin
