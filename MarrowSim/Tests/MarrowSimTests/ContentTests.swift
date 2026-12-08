@@ -68,6 +68,23 @@ final class ContentValidationTests: XCTestCase {
                       "no issue at \(file) \(path); got \(issues)", line: line)
     }
 
+    func testCascadeWarningAndVisitorEdgeToleranceMustBeUsable() throws {
+        for warning in [0.0, 30.0] {
+            let bad = try editing(files, "events.json") { json in
+                setJSONValue(warning, at: ["lampCascade", "flickerSec"], in: &json)
+            }
+            assertIssue(loadIssues(bad), file: "events.json", path: "lampCascade.flickerSec")
+        }
+        for reach in [0.0, 0.5] {
+            let bad = try editing(files, "events.json") { json in
+                let events = json["events"] as! [[String: Any]]
+                let index = events.firstIndex { $0["id"] as? String == "visitor" }!
+                setJSONValue(reach, at: ["events", index, "act", "snuffEdgeToleranceTiles"], in: &json)
+            }
+            assertIssue(loadIssues(bad), file: "events.json", path: "events#visitor.act.snuffEdgeToleranceTiles")
+        }
+    }
+
     func testFactoryRecipesDecodeTheirQuantitiesAndDurations() throws {
         let content = try Content.load(files: files)
         let plate = try XCTUnwrap(content.buildings.recipe("ferrite_plate"))

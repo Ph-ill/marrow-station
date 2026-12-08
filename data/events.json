@@ -125,6 +125,7 @@
  },
  "lampCascade": {
   "everySec": 30,
+  "flickerSec": 1,
   "direction": "outward_along_route"
  },
  "sated": {
@@ -305,6 +306,7 @@
     "stepEverySecUnwatched": 6,
     "snuffEverySecUnwatched": 6,
     "snuffRadius": 8,
+    "snuffEdgeToleranceTiles": 0.1,
     "repositionUnwatched": "max2_dminus2_behind",
     "reachDistance": 1,
     "reachWhenPlayerOn": [

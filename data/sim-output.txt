@@ -1,4 +1,4 @@
-MARROW STATION v5 HARNESS   data sha1 b3458cba6967   seeds [7, 11, 23]
+MARROW STATION v5 HARNESS   data sha1 22d2a4086e57   seeds [7, 11, 23]
 All numbers below are produced by model/sim.py from data/*.json. Tuning values are hypotheses; the invariants are the contract.
 
 PROFILE NIGHTS (seed 7)  A=Attention at Dusk, loss=items the dark took / output from Day start to Dawn, held=machine-seconds-equivalent the dark held, m=quota margin

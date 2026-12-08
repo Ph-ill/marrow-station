@@ -27,11 +27,11 @@ public struct EventsFile: Decodable, Sendable {
     struct Hold: Decodable, Sendable {
         let telegraphSec, toHurtSec, toBleedingSec, toDownSec, resetSec: Double
     }
-    struct Cascade: Decodable, Sendable { let everySec: Double }
+    struct Cascade: Decodable, Sendable { let everySec, flickerSec: Double }
     struct Encounter: Decodable, Sendable {
         struct Act: Decodable, Sendable {
             let stepTiles, stepEverySecUnwatched, snuffEverySecUnwatched: Double?
-            let snuffRadius, reachDistance, timeoutSec: Double?
+            let snuffRadius, snuffEdgeToleranceTiles, reachDistance, timeoutSec: Double?
         }
         let id: String
         let act: Act
