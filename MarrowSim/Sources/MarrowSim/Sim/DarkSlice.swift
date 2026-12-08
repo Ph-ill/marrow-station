@@ -13,6 +13,11 @@ public struct DarkSlice: Sendable {
         /// Cascade warning; remains lit until the warning ends.
         public internal(set) var flickering = false
     }
+    public struct Relay: Sendable, Equatable {
+        public let position: TilePosition
+        public internal(set) var broken = true
+    }
+    public private(set) var relay: Relay?
     /// Station ground exported from Tiled: deck plating, bulkheads, the Hold pit.
     public enum Ground: String, Sendable { case plating, wall, hold }
     /// Where the run is. The slice ends at the Dawn after night 3; Down is temporary (20 s, then wake).
@@ -66,7 +71,8 @@ public struct DarkSlice: Sendable {
     private var exposureTicks = 0
     private var safeTicks = 0
     private var repairTicks = 0
-    private var repairTarget: Int?
+    private enum RepairTarget: Equatable { case lamp(Int), relay }
+    private var repairTarget: RepairTarget?
     private var downTicks = 0
     private var enteredNight = 0
     private var visitorSoundActive = false
@@ -195,9 +201,19 @@ public struct DarkSlice: Sendable {
         let startingNight = phase == .night && enteredNight != cyclePosition.cycle
         if startingNight {
             enteredNight = cyclePosition.cycle
+            breakRelay()
             if !wasDown { spawnVisitor() }
         }
         if phase == .dawn { visitor = nil }
+        if phase == .dawn && previousPhase != .dawn && relay?.broken == true {
+            downs += content.events.darkSlice.relay.failDowns
+            caption("Relay lost", at: relay!.position)
+            if downs >= Self.downsToLose { outcome = .lost }
+        }
+        if outcome == .lost {
+            stopRepair(); updateVisitorSound(); updateDownCountdown()
+            return
+        }
         if phase == .dawn && cyclePosition.cycle >= Self.nightsToSurvive {
             outcome = .survived
             stopRepair()
@@ -254,23 +270,81 @@ public struct DarkSlice: Sendable {
         repairTicks = 0; repairTarget = nil
     }
     private mutating func updateRepair(_ action: Bool) {
-        let target = lamps.indices.first { lamps[$0].severed && hypot(Double(lamps[$0].x - Int(player.x)), Double(lamps[$0].y - Int(player.y))) <= 1 }
+        let lamp = lamps.indices.first { lamps[$0].severed && hypot(Double(lamps[$0].x - Int(player.x)), Double(lamps[$0].y - Int(player.y))) <= 1 }
+        let target: RepairTarget?
+        if let relay, relay.broken,
+           hypot(relay.position.x - player.x, relay.position.y - player.y) <= content.events.darkSlice.relay.repairRangeTiles {
+            target = .relay
+        } else { target = lamp.map { .lamp($0) } }
         guard action, health != .down, let target else { stopRepair(); return }
+        let p: TilePosition
+        let seconds: Double
+        switch target {
+        case .relay:
+            p = relay!.position; seconds = content.events.darkSlice.relay.repairSec
+        case .lamp(let index):
+            p = lampPosition(index); seconds = content.buildings.building("lamp")!.repair!.sec
+        }
         if repairTarget != target {
             stopRepair()
             repairTarget = target
-            let p = lampPosition(target)
             soundEvents.append(.repairStarted(dx: p.x - player.x, dy: p.y - player.y))
         }
         repairTicks += 1
-        if repairTicks >= ticks(content.buildings.building("lamp")!.repair!.sec) {
-            lamps[target].severed = false
-            lamps[target].snuffed = false
-            cascadeTicks = 0; stopRepair()
-            caption("lamp repaired", at: player)
-            let p = lampPosition(target)
-            soundEvents.append(.lampRelit(dx: p.x - player.x, dy: p.y - player.y))
+        if repairTicks >= ticks(seconds) {
+            stopRepair()
+            switch target {
+            case .relay:
+                relay!.broken = false
+                caption("relay fixed", at: p)
+                soundEvents.append(.relayFixed(dx: p.x - player.x, dy: p.y - player.y))
+            case .lamp(let index):
+                lamps[index].severed = false; lamps[index].snuffed = false
+                cascadeTicks = 0
+                caption("lamp repaired", at: p)
+                soundEvents.append(.lampRelit(dx: p.x - player.x, dy: p.y - player.y))
+            }
         }
+    }
+
+    /// Flood from the full lamp line's footprint, so severed lamps cannot shorten the errand.
+    /// Distances count walkable tile steps around walls, including the Hold doorway.
+    func relayCandidates() -> [TilePosition] {
+        let def = content.buildings.building("lamp")!
+        let sources = lamps.map { VisionField.Lamp(x: $0.x, y: $0.y, radius: def.lightRadius!, edgeLight: def.edgeLight!, litWithin: def.litWithin!) }
+        let w = grid.width
+        var distances = Array(repeating: -1, count: w * grid.height)
+        var queue: [Int] = []
+        for y in 0..<grid.height {
+            for x in 0..<w where grid.isWalkable(x: x, y: y) {
+                if classify(field.light(x: x, y: y, lamps: sources, ambient: 0)) != .dark {
+                    distances[y * w + x] = 0; queue.append(y * w + x)
+                }
+            }
+        }
+        var head = 0
+        while head < queue.count {
+            let i = queue[head]; head += 1
+            for (dx, dy) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
+                let x = i % w + dx, y = i / w + dy
+                guard grid.isWalkable(x: x, y: y), distances[y * w + x] == -1 else { continue }
+                distances[y * w + x] = distances[i] + 1; queue.append(y * w + x)
+            }
+        }
+        return queue.filter { distances[$0] >= content.events.darkSlice.relay.minDistanceFromLightTiles }.map {
+            TilePosition(x: Double($0 % w) + 0.5, y: Double($0 / w) + 0.5)
+        }
+    }
+
+    private mutating func breakRelay() {
+        stopRepair()
+        let candidates = relayCandidates()
+        // Content validation ensures there is a reachable candidate for the shipped lamp line.
+        guard !candidates.isEmpty else { return }
+        let p = candidates[(cyclePosition.cycle - 1) % candidates.count]
+        relay = Relay(position: p)
+        caption("relay down", at: p)
+        soundEvents.append(.relayBroken(dx: p.x - player.x, dy: p.y - player.y))
     }
     private mutating func updateCascade() {
         for i in lamps.indices { lamps[i].flickering = false }

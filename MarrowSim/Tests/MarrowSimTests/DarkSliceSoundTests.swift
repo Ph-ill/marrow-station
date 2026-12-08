@@ -23,8 +23,11 @@ final class DarkSliceSoundTests: XCTestCase {
         XCTAssertTrue(sim.soundEvents.isEmpty)
         let endTick = UInt64(ticks(2 * sim.clock.cycleLength + sim.clock.start(of: .dawn)!))
         var sirenTicks: [UInt64] = []
-        while sim.tick < endTick - 2 {
-            sim.step()
+        while sim.tick < endTick - 2 && sim.outcome == .playing {
+            let player = sim.player
+            if let relay = sim.relay, relay.broken { sim.player = relay.position }
+            sim.step(.init(repair: true))
+            sim.player = player
             XCTAssertEqual(sim.soundEvents.first, .stationAmbience)
             if sim.soundEvents.contains(.duskSiren) { sirenTicks.append(sim.tick) }
             // Keep the test focused on phase boundaries, without losing the run to an encounter.

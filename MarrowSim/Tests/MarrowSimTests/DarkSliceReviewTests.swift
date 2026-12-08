@@ -10,7 +10,10 @@ final class DarkSliceReviewTests: XCTestCase {
     private func advanceQuietly(_ sim: inout DarkSlice, to tick: UInt64) {
         for _ in sim.tick..<tick {
             sim.visitor = nil
-            sim.step()
+            let player = sim.player
+            if let relay = sim.relay, relay.broken { sim.player = relay.position }
+            sim.step(.init(repair: true))
+            sim.player = player
         }
         sim.visitor = nil
         XCTAssertEqual(sim.tick, tick)
@@ -104,6 +107,7 @@ final class DarkSliceReviewTests: XCTestCase {
         let exposure = hold.toHurtSec + hold.toBleedingSec + hold.toDownSec
         var sim = DarkSlice(content: content)
         advanceQuietly(&sim, to: UInt64((sim.clock.start(of: .dawn)! - exposure - 1) * 20))
+        XCTAssertFalse(try XCTUnwrap(sim.relay).broken)
         sim.player = .init(x: 50.5, y: 66.5)
         advance(&sim, seconds: exposure)
         XCTAssertEqual(sim.health, .down)
@@ -119,7 +123,7 @@ final class DarkSliceReviewTests: XCTestCase {
         sim.step(.init(walkX: 1, repair: true))
         XCTAssertEqual(sim.health, .hurt)
         XCTAssertNil(sim.downCause)
-        XCTAssertEqual(sim.downs, 1)
+        XCTAssertEqual(sim.downs, 1, "The repaired relay must not add a Dawn penalty")
         XCTAssertEqual(sim.downRemainingSec, 0)
         XCTAssertFalse(sim.holdTelegraph)
         XCTAssertEqual(sim.player, DarkSlice.lampLineStart)

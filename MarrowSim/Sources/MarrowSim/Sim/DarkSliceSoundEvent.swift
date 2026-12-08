@@ -5,6 +5,8 @@ public enum DarkSliceSoundEvent: Equatable, Sendable {
     case stationAmbience
     case duskSiren
     case lampSnuffed(dx: Double, dy: Double)
+    case relayBroken(dx: Double, dy: Double)
+    case relayFixed(dx: Double, dy: Double)
     case cascadeWave(dx: Double, dy: Double)
     case repairStarted(dx: Double, dy: Double)
     case repairStopped

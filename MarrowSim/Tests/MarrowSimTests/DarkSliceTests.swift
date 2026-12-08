@@ -220,14 +220,24 @@ final class DarkSliceTests: XCTestCase {
         XCTAssertEqual(sim.classify(sim.light(at: spawn)), .dark)
         XCTAssertEqual(sim.coneAmount(at: spawn), 0)
         XCTAssertLessThanOrEqual(hypot(spawn.x - sim.player.x, spawn.y - sim.player.y), 8)
+        sim.player = sim.relay!.position
+        sim.visitor = nil
+        advance(&sim, content.events.darkSlice.relay.repairSec, .init(repair: true))
         sim.player = .init(x: 41.5, y: 56.5)
         sim.visitor = .init(x: 41.5, y: 51.5)
         let timeout = content.events.events.first { $0.id == "visitor" }!.act.timeoutSec!
         advance(&sim, timeout, .init(aim: .pi / 2))
         XCTAssertNil(sim.visitor)
         let endTick = UInt64((2 * sim.clock.cycleLength + sim.clock.start(of: .dawn)!) * 20)
-        while sim.tick < endTick { sim.step() }
+        while sim.tick < endTick && sim.outcome == .playing {
+            let player = sim.player
+            sim.visitor = nil
+            if let relay = sim.relay, relay.broken { sim.player = relay.position }
+            sim.step(.init(repair: true))
+            sim.player = player
+        }
         XCTAssertEqual(sim.outcome, .survived)
+        XCTAssertEqual(sim.downs, 0)
         XCTAssertEqual(sim.cyclePosition.cycle, 3)
         XCTAssertEqual(sim.cyclePosition.phase, .dawn)
         let player = sim.player

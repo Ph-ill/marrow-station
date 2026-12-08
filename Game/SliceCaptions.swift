@@ -29,6 +29,8 @@ struct SliceCaptions {
                 if !hasAmbience { enqueue("[station hum]"); hasAmbience = true }
             case .duskSiren: enqueue("[siren wails]")
             case let .lampSnuffed(dx, dy): enqueue(soundText("lamp snuffs out", dx, dy))
+            case let .relayBroken(dx, dy): enqueue(soundText("relay down", dx, dy))
+            case let .relayFixed(dx, dy): enqueue(soundText("relay fixed: chime", dx, dy))
             case let .cascadeWave(dx, dy): enqueue(soundText("cascade whooshes", dx, dy))
             case let .repairStarted(dx, dy): repair = soundText("repair hum", dx, dy)
             case .repairStopped: repair = nil
@@ -48,7 +50,7 @@ struct SliceCaptions {
         for message in messages {
             // These existing gameplay messages describe the sounds already captioned above.
             switch message.text {
-            case "lamp snuffed", "lamp severed", "lamp repaired", "exhale (close)", "exhale fades": continue
+            case "relay down", "relay fixed", "lamp snuffed", "lamp severed", "lamp repaired", "exhale (close)", "exhale fades": continue
             default:
                 let arrow = direction(message.dx, message.dy)
                 enqueue(arrow.isEmpty ? message.text : "\(message.text) \(arrow)")
