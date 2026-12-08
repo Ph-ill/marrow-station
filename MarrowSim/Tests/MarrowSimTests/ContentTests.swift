@@ -58,12 +58,52 @@ final class ContentValidationTests: XCTestCase {
 
     override func setUpWithError() throws {
         files = try Repo.contentFiles()
+        files["FactoryContent.json"] = try Data(contentsOf: Repo.root
+            .appendingPathComponent("MarrowSim/Sources/MarrowSim/Content/FactoryContent.json"))
     }
 
     private func assertIssue(_ issues: [ContentIssue], file: String, path: String,
                              line: UInt = #line) {
         XCTAssertTrue(issues.contains { $0.file == file && $0.path == path },
                       "no issue at \(file) \(path); got \(issues)", line: line)
+    }
+
+    func testFactoryRecipesDecodeTheirQuantitiesAndDurations() throws {
+        let content = try Content.load(files: files)
+        let plate = try XCTUnwrap(content.buildings.recipe("ferrite_plate"))
+        XCTAssertEqual(plate.inputs, ["ferrite_ore": 1])
+        XCTAssertEqual(plate.outputs, ["plate": 1])
+        XCTAssertEqual(plate.seconds, 2)
+        XCTAssertTrue(content.factory.items.contains("flare"))
+    }
+
+    func testUnknownRecipeItemsAndInvalidRatiosAreRejected() throws {
+        let bad = try editing(files, "buildings.json") { json in
+            setJSONValue(["unknown_ore": 1], at: ["recipes", 0, "in"], in: &json)
+            setJSONValue(["plate": 0], at: ["recipes", 0, "out"], in: &json)
+            setJSONValue(0, at: ["recipes", 0, "sec"], in: &json)
+            setJSONValue(0, at: ["buildings", 0, "itemsPerTile"], in: &json)
+            setJSONValue("missing", at: ["buildings", 4, "recipes", 0], in: &json)
+        }
+        let issues = loadIssues(bad)
+        assertIssue(issues, file: "buildings.json", path: "recipes[0].in.unknown_ore")
+        assertIssue(issues, file: "buildings.json", path: "recipes[0].out.plate")
+        assertIssue(issues, file: "buildings.json", path: "recipes[0].sec")
+        assertIssue(issues, file: "buildings.json", path: "buildings[0].itemsPerTile")
+        assertIssue(issues, file: "buildings.json", path: "buildings[4].recipes")
+    }
+
+    func testEveryBuildingHasFourValidFacesAndRequiredConnections() throws {
+        let bad = try editing(files, "FactoryContent.json") { json in
+            setJSONValue(nil, at: ["faces", "drill"], in: &json)
+            setJSONValue(nil, at: ["faces", "belt", "north"], in: &json)
+            setJSONValue("sideways", at: ["faces", "smelter", "east"], in: &json)
+        }
+        let issues = loadIssues(bad)
+        assertIssue(issues, file: "FactoryContent.json", path: "faces.drill")
+        assertIssue(issues, file: "FactoryContent.json", path: "faces.belt")
+        assertIssue(issues, file: "FactoryContent.json", path: "faces.belt.north")
+        assertIssue(issues, file: "FactoryContent.json", path: "faces.smelter.east")
     }
 
     func testWrongTypeNamesFileAndPath() throws {
