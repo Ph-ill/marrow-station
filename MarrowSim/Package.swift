@@ -10,7 +10,7 @@ let package = Package(
         .library(name: "MarrowSim", targets: ["MarrowSim"]),
     ],
     targets: [
-        .target(name: "MarrowSim"),
+        .target(name: "MarrowSim", resources: [.process("Content/FactoryContent.json")]),
         .testTarget(name: "MarrowSimTests", dependencies: ["MarrowSim"]),
     ]
 )

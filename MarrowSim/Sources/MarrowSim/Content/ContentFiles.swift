@@ -241,10 +241,27 @@ public struct BuildingsFile: Decodable, Sendable {
         struct Repair: Decodable, Sendable { let sec: Double }
         let repair: Repair?
         public let size: TilePoint
+        public let speedTilesPerSec: Double?
+        public let itemsPerTile: Int?
+        public let rate: Double?
+        public let validOn: [String]?
+        public let recipes: [String]?
+        public let unpowered: Unpowered?
+
+        public struct Unpowered: Decodable, Sendable {
+            public let speedMult: Double
+        }
     }
 
     public struct Recipe: Decodable, Sendable {
         public let id: String
+        public let inputs: [String: Int]
+        public let outputs: [String: Int]
+        public let seconds: Double
+
+        enum CodingKeys: String, CodingKey {
+            case id, inputs = "in", outputs = "out", seconds = "sec"
+        }
     }
 
     public let buildings: [Building]
@@ -253,6 +270,17 @@ public struct BuildingsFile: Decodable, Sendable {
     public func building(_ id: String) -> Building? {
         buildings.first { $0.id == id }
     }
+
+    public func recipe(_ id: String) -> Recipe? {
+        recipes.first { $0.id == id }
+    }
+}
+
+/// Factory-specific catalog and unrotated face layouts. The original game data does not yet
+/// specify these; the package supplies them as content until they move into buildings.json.
+public struct FactoryContent: Decodable, Sendable {
+    public let items: [String]
+    public let faces: [String: [String: String]]
 }
 
 // MARK: tech.json
