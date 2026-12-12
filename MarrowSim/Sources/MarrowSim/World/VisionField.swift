@@ -28,6 +28,7 @@ public struct VisionField: Equatable, Sendable {
     public let height: Int
     private var blocks: [Bool]
     private var remembered: [Bool]
+    var rememberedTiles: [Bool] { remembered }
 
     public init(width: Int, height: Int) {
         precondition(width > 0 && height > 0)

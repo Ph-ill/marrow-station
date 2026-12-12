@@ -80,3 +80,6 @@ CI launches the same scene with `MARROW_VISION_SPIKE=1` (argument `visionSpike`)
 - **Determinism.** The simulation advances only in fixed ticks (20 Hz, at most 4 catch-up ticks per frame). Commands
   are applied at tick start, and all randomness comes from a seeded SplitMix64, so a seed plus a command log replays
   exactly (`SimulationTests`).
+- **DarkSlice replays.** `DarkSlice.stateHash` fingerprints mutable state, including remembered tiles and tick outputs.
+  `DarkSliceReplay` repeats logged inputs from a fresh slice and reports final and checkpoint hashes. A change in a
+  golden hash means gameplay changed. Update it only on purpose and say so in the PR.

@@ -554,3 +554,75 @@ public struct DarkSlice: Sendable {
         }
     }
 }
+
+extension DarkSlice {
+    /// FNV-1a over mutable state in fixed order, including this tick's outputs.
+    /// Compare runs with the same content and clock configuration.
+    public var stateHash: UInt64 {
+        var hash: UInt64 = 0xCBF2_9CE4_8422_2325
+        func mix(_ value: UInt64) {
+            var value = value
+            for _ in 0..<8 {
+                hash ^= value & 0xFF
+                hash &*= 0x0000_0100_0000_01B3
+                value >>= 8
+            }
+        }
+        func integer(_ value: Int) { mix(UInt64(bitPattern: Int64(value))) }
+        func flag(_ value: Bool) { mix(value ? 1 : 0) }
+        func string(_ value: String) {
+            integer(value.utf8.count)
+            for byte in value.utf8 { mix(UInt64(byte)) }
+        }
+        func pair(_ x: Double, _ y: Double) { mix(x.bitPattern); mix(y.bitPattern) }
+        func position(_ p: TilePosition?) {
+            flag(p != nil)
+            if let p { pair(p.x, p.y) }
+        }
+
+        mix(tick)
+        position(player); mix(aim.bitPattern); flag(inside)
+        string(health.rawValue); flag(holdTelegraph)
+        mix(downRemainingSec.bitPattern); integer(downs)
+        string(downCause?.rawValue ?? ""); string(outcome.rawValue)
+        position(relay?.position)
+        if let relay { flag(relay.broken) }
+        integer(lamps.count)
+        for lamp in lamps {
+            integer(lamp.x); integer(lamp.y)
+            flag(lamp.severed); flag(lamp.snuffed); flag(lamp.flickering)
+        }
+        integer(cascadeTicks); integer(cascadeTarget ?? -1); integer(snuffTicks)
+        position(visitor); integer(visitorTicks)
+        position(visitorWaypoint); position(visitorDestination); flag(visitorSoundActive)
+        integer(exposureTicks); integer(safeTicks); integer(repairTicks)
+        switch repairTarget {
+        case nil: mix(0)
+        case .lamp(let index): mix(1); integer(index)
+        case .relay: mix(2)
+        }
+        integer(downTicks); integer(enteredNight)
+        for remembered in field.rememberedTiles { flag(remembered) }
+        integer(captions.count)
+        for caption in captions { string(caption.text); pair(caption.dx, caption.dy) }
+        integer(soundEvents.count)
+        for event in soundEvents {
+            switch event {
+            case .stationAmbience: mix(0)
+            case .duskSiren: mix(1)
+            case let .lampSnuffed(x, y): mix(2); pair(x, y)
+            case let .relayBroken(x, y): mix(3); pair(x, y)
+            case let .relayFixed(x, y): mix(4); pair(x, y)
+            case let .cascadeWave(x, y): mix(5); pair(x, y)
+            case let .repairStarted(x, y): mix(6); pair(x, y)
+            case .repairStopped: mix(7)
+            case let .lampRelit(x, y): mix(8); pair(x, y)
+            case let .visitorApproaching(x, y): mix(9); pair(x, y)
+            case .visitorSilent: mix(10)
+            case let .taken(x, y): mix(11); pair(x, y)
+            case .wakeGasp: mix(12)
+            }
+        }
+        return hash
+    }
+}
