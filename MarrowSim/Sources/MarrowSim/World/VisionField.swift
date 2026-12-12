@@ -30,6 +30,30 @@ public struct VisionField: Equatable, Sendable {
     private var remembered: [Bool]
     var rememberedTiles: [Bool] { remembered }
 
+    // Derived from blockers and the active lamps. Neither memory nor ambient affects it.
+    private struct LightCache: Sendable {
+        let sources: [Lamp]
+        let values: [Double]
+    }
+    private var lightCache: LightCache?
+    var cachedSources: [Lamp]? { lightCache?.sources }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.width == rhs.width && lhs.height == rhs.height &&
+            lhs.blocks == rhs.blocks && lhs.remembered == rhs.remembered
+    }
+
+    mutating func cacheLight(from sources: [Lamp]) {
+        guard lightCache?.sources != sources else { return }
+        var values = Array(repeating: 0.0, count: width * height)
+        for y in 0..<height {
+            for x in 0..<width {
+                values[y * width + x] = directLight(x: x, y: y, lamps: sources, ambient: 0)
+            }
+        }
+        lightCache = LightCache(sources: sources, values: values)
+    }
+
     public init(width: Int, height: Int) {
         precondition(width > 0 && height > 0)
         self.width = width
@@ -45,6 +69,7 @@ public struct VisionField: Equatable, Sendable {
 
     public mutating func setBlocked(_ blocked: Bool, x: Int, y: Int) {
         guard contains(x, y) else { return }
+        lightCache = nil
         blocks[y * width + x] = blocked
     }
 
@@ -109,6 +134,20 @@ public struct VisionField: Equatable, Sendable {
     /// `ambient` is the open-ground floor; rock tiles get lamp light only.
     public func light(x: Int, y: Int, lamps: [Lamp], ambient: Double) -> Double {
         guard contains(x, y) else { return 0 }
+        if let lightCache, lightCache.sources == lamps {
+            return activeLight(x: x, y: y, ambient: ambient)
+        }
+        return directLight(x: x, y: y, lamps: lamps, ambient: ambient)
+    }
+
+    /// DarkSlice owns the active sources and keeps the cache populated.
+    func activeLight(x: Int, y: Int, ambient: Double) -> Double {
+        guard contains(x, y) else { return 0 }
+        let floor = isBlocked(x: x, y: y) ? 0 : ambient
+        return min(max(floor, lightCache!.values[y * width + x]), 1)
+    }
+
+    private func directLight(x: Int, y: Int, lamps: [Lamp], ambient: Double) -> Double {
         var value = isBlocked(x: x, y: y) ? 0.0 : ambient
         for lamp in lamps where lamp.radius > 0 {
             let dx = Double(x - lamp.x)

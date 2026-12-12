@@ -42,7 +42,17 @@ public struct DarkSlice: Sendable {
     public let grid: TileGrid
     public let clock: CycleClock
     public internal(set) var player = TilePosition(x: 38.5, y: 56.5)
-    public internal(set) var lamps: [Lamp]
+    public internal(set) var lamps: [Lamp] {
+        didSet {
+            // Flicker warnings change every tick without changing illumination.
+            if lamps.count != oldValue.count || lamps.indices.contains(where: {
+                lamps[$0].severed != oldValue[$0].severed ||
+                    lamps[$0].x != oldValue[$0].x || lamps[$0].y != oldValue[$0].y
+            }) {
+                field.cacheLight(from: activeSources())
+            }
+        }
+    }
     public internal(set) var visitor: TilePosition?
     public private(set) var field: VisionField
     public private(set) var health: Health = .fine
@@ -95,6 +105,7 @@ public struct DarkSlice: Sendable {
         }
         self.field = field
         self.grid = grid
+        self.field.cacheLight(from: activeSources())
     }
 
     // MARK: Station layout
@@ -128,7 +139,9 @@ public struct DarkSlice: Sendable {
         case .dawn: return day * cyclePosition.phaseProgress
         }
     }
-    public var lightSources: [VisionField.Lamp] {
+    public var lightSources: [VisionField.Lamp] { field.cachedSources ?? activeSources() }
+
+    private func activeSources() -> [VisionField.Lamp] {
         let def = content.buildings.building("lamp")!
         // litWithin is the plateau; the existing linear light primitive supplies the outer falloff.
         return lamps.filter { !$0.severed }.map {
@@ -137,7 +150,7 @@ public struct DarkSlice: Sendable {
     }
     public func light(at position: TilePosition) -> Double {
         let x = Int(position.x), y = Int(position.y)
-        return field.light(x: x, y: y, lamps: lightSources, ambient: ambient)
+        return field.activeLight(x: x, y: y, ambient: ambient)
     }
     public func classify(_ value: Double) -> Light {
         value >= content.ui.vision.lightLevels.lit ? .lit : value >= content.ui.vision.lightLevels.dim ? .dim : .dark
@@ -347,7 +360,7 @@ public struct DarkSlice: Sendable {
         soundEvents.append(.relayBroken(dx: p.x - player.x, dy: p.y - player.y))
     }
     private mutating func updateCascade() {
-        for i in lamps.indices { lamps[i].flickering = false }
+        for i in lamps.indices where lamps[i].flickering { lamps[i].flickering = false }
         guard let first = lamps.firstIndex(where: { $0.severed }),
               let next = lamps.indices.first(where: { $0 > first && !lamps[$0].severed }) else {
             cascadeTicks = 0; cascadeTarget = nil
@@ -431,7 +444,7 @@ public struct DarkSlice: Sendable {
         }
         guard !candidates.isEmpty else { return nil }
         // Flood only dim/dark ground: a route through any lamp's light would banish it.
-        let sources = lightSources, ambient = self.ambient
+        let ambient = self.ambient
         let w = grid.width, start = Int(floor(p.y)) * w + Int(floor(p.x))
         guard grid.isWalkable(x: Int(floor(p.x)), y: Int(floor(p.y))) else { return nil }
         var seen = Array(repeating: false, count: w * grid.height)
@@ -443,7 +456,7 @@ public struct DarkSlice: Sendable {
                 let x = i % w + dx, y = i / w + dy
                 guard grid.isWalkable(x: x, y: y), !seen[y * w + x] else { continue }
                 seen[y * w + x] = true
-                if classify(field.light(x: x, y: y, lamps: sources, ambient: ambient)) != .lit {
+                if classify(field.activeLight(x: x, y: y, ambient: ambient)) != .lit {
                     queue.append(y * w + x)
                 }
             }
@@ -465,7 +478,7 @@ public struct DarkSlice: Sendable {
                     for x in max(0, lamp.x - radius)...min(w - 1, lamp.x + radius) {
                         let dx = x - lamp.x, dy = y - lamp.y
                         guard dx * dx + dy * dy < distanceSquared, grid.isWalkable(x: x, y: y) else { continue }
-                        if classify(field.light(x: x, y: y, lamps: sources, ambient: ambient)) != .lit {
+                        if classify(field.activeLight(x: x, y: y, ambient: ambient)) != .lit {
                             closerEdgeExists = true
                             break
                         }
