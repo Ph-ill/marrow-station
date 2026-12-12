@@ -1,0 +1,3440 @@
+[
+  {
+    "id": "player",
+    "order": 1,
+    "depends_on": [],
+    "asset": "player / player",
+    "goal": "One south-facing Relief Operator 9, standing 46 px high, at most 26 px wide. Sealed station suit, asymmetric shoulder yoke, distinct boots and compact torch without a beam.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x48 px. One south-facing Relief Operator 9, standing 46 px high, at most 26 px wide. Sealed station suit, asymmetric shoulder yoke, distinct boots and compact torch without a beam. Palette of ink, iron, steel, steel_hi, bone, rust, marrow, pulse. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Keep a 12 px helmet, shoulder break and bone cuff. No health bar. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#1C0E10",
+        "#8A2838"
+      ],
+      "max_colors": 8,
+      "width": 32,
+      "height": 48,
+      "no_background": true
+    },
+    "style_reference": "None. Save approved south PNG as $player.",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x48 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "STOP. Phill must approve this south view before any other call."
+  },
+  {
+    "id": "fold",
+    "order": 2,
+    "depends_on": [
+      "player"
+    ],
+    "asset": "visitor / fold",
+    "goal": "South-facing Visitor fragment, 60–64 px tall, maximum width 24 px. One tall hanging hook pulls a shorter tapered strip. Leave a gap open on the right and drag one contact. A broken wet ridge carries the silhouette. Avoid human anatomy.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x64 px. South-facing Visitor fragment, 60–64 px tall, maximum width 24 px. One tall hanging hook pulls a shorter tapered strip. Leave a gap open on the right and drag one contact. A broken wet ridge carries the silhouette. Avoid human anatomy. Palette of ink, marrow, bruise, cartilage, steel_hi, bone. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. No face, no skull, no eyes, no teeth, no gore, no head or complete body. One low bone glint, never paired. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#1C0E10",
+        "#4A2426",
+        "#7A584E",
+        "#8A8680",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 64,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "curtain",
+    "order": 3,
+    "depends_on": [
+      "player"
+    ],
+    "asset": "visitor / curtain",
+    "goal": "South-facing Visitor fragment, 60–64 px tall, maximum width 24 px. Unequal hanging folds open around an off-centre slit with a trailing hem. No paired legs. A broken wet ridge carries the silhouette. Avoid human anatomy.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x64 px. South-facing Visitor fragment, 60–64 px tall, maximum width 24 px. Unequal hanging folds open around an off-centre slit with a trailing hem. No paired legs. A broken wet ridge carries the silhouette. Avoid human anatomy. Palette of ink, marrow, bruise, cartilage, steel_hi, bone. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. No face, no skull, no eyes, no teeth, no gore, no head or complete body. One low bone glint, never paired. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#1C0E10",
+        "#4A2426",
+        "#7A584E",
+        "#8A8680",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 64,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "lamp",
+    "order": 4,
+    "depends_on": [
+      "player"
+    ],
+    "asset": "lamp / lamp",
+    "goal": "Same bolted station lamp in three states left to right. Twin posts, broad socket, rectangular cage, width at most 28 px. Lit with amber glass, snuffed with intact dark glass, severed with split cage and loose lead. No pole lantern or light on dead states.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 96x48 px, 3 columns by 1 row of 32x48 px cells, zero gutter, read across then down. Same bolted station lamp in three states left to right. Twin posts, broad socket, rectangular cage, width at most 28 px. Lit with amber glass, snuffed with intact dark glass, severed with split cage and loose lead. No pole lantern or light on dead states. Palette of ink, iron, steel, steel_hi, bone, rust, sodium, sodium_core. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Sodium only in live lens, at most 8 amber and 2 core pixels. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#E8A020",
+        "#F0C860"
+      ],
+      "max_colors": 8,
+      "width": 96,
+      "height": 48,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 3 cells of 32x48 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "deck",
+    "order": 5,
+    "depends_on": [
+      "player"
+    ],
+    "asset": "floor / deck",
+    "goal": "Station 0 deck. Walkable iron plates, sparse steel abrasion and recessed staggered joins. Match opposite edges. Avoid bright fields.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 0 deck. Walkable iron plates, sparse steel abrasion and recessed staggered joins. Match opposite edges. Avoid bright fields. Palette of ink, iron, steel, rust. Flat ground, two values per material, 1 px ink only at type boundaries, no boxed seams. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#6A3A28"
+      ],
+      "max_colors": 4,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "bulkhead",
+    "order": 6,
+    "depends_on": [
+      "player"
+    ],
+    "asset": "wall / bulkhead",
+    "goal": "Station 3 bulkhead. Blocked raised steel cap across full width and recessed iron front. No opening or side spill.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 3 bulkhead. Blocked raised steel cap across full width and recessed iron front. No opening or side spill. Palette of ink, iron, steel, steel_hi, rust, bone. Selective 1 px ink at changes of plane. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#6A3A28",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "drill",
+    "order": 7,
+    "depends_on": [
+      "player",
+      "fold",
+      "curtain",
+      "lamp",
+      "deck",
+      "bulkhead"
+    ],
+    "asset": "machine / drill",
+    "goal": "Idle two-tile mining drill with raised collar, parked piston and notched output chute. Show ports in each direction, keep south face visible and upright. No ore or flame.",
+    "tool": "create_8_direction_object",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 64x64 px. Idle two-tile mining drill with raised collar, parked piston and notched output chute. Show ports in each direction, keep south face visible and upright. No ore or flame. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "name": "drill",
+      "size": 64,
+      "view": "low top-down",
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Keep S/E/N/W, strip transparent padding only.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10 generations up to 84 px",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "STOP. Approve all five groups and bind $choice to fold or curtain before continuing."
+  },
+  {
+    "id": "smelter",
+    "order": 8,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "machine / smelter",
+    "goal": "Idle smelter with square throat and plate lip, raised collar and clear ports. Keep the south face upright in each view. No cargo or live heat.",
+    "tool": "create_8_direction_object",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 64x64 px. Idle smelter with square throat and plate lip, raised collar and clear ports. Keep the south face upright in each view. No cargo or live heat. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "name": "smelter",
+      "size": 64,
+      "view": "low top-down",
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Keep S/E/N/W, strip transparent padding only.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10 generations up to 84 px",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "kiln",
+    "order": 9,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "machine / kiln",
+    "goal": "Idle kiln with round drum and vent, raised collar and clear ports. Keep the south face upright in each view. No cargo or live heat.",
+    "tool": "create_8_direction_object",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 64x64 px. Idle kiln with round drum and vent, raised collar and clear ports. Keep the south face upright in each view. No cargo or live heat. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "name": "kiln",
+      "size": 64,
+      "view": "low top-down",
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Keep S/E/N/W, strip transparent padding only.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10 generations up to 84 px",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "assembler",
+    "order": 10,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "machine / assembler",
+    "goal": "Idle assembler with opposed jaws and output slot, raised collar and clear ports. Keep the south face upright in each view. No cargo or live heat.",
+    "tool": "create_8_direction_object",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 64x64 px. Idle assembler with opposed jaws and output slot, raised collar and clear ports. Keep the south face upright in each view. No cargo or live heat. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "name": "assembler",
+      "size": 64,
+      "view": "low top-down",
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Keep S/E/N/W, strip transparent padding only.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10 generations up to 84 px",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "burner",
+    "order": 11,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "machine / burner",
+    "goal": "Idle burner with tallow fuel cup and exhaust, raised collar and clear ports. Keep the south face upright in each view. No cargo or live heat.",
+    "tool": "create_8_direction_object",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 64x64 px. Idle burner with tallow fuel cup and exhaust, raised collar and clear ports. Keep the south face upright in each view. No cargo or live heat. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "name": "burner",
+      "size": 64,
+      "view": "low top-down",
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Keep S/E/N/W, strip transparent padding only.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10 generations up to 84 px",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "straight",
+    "order": 12,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "belt / straight",
+    "goal": "Parked straight belt with parallel rails. Iron lane, cleats, pale rails, open ports to cell edge. Keep cargo separate. No arrows.",
+    "tool": "create_8_direction_object",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Parked straight belt with parallel rails. Iron lane, cleats, pale rails, open ports to cell edge. Keep cargo separate. No arrows. Palette of ink, iron, steel, steel_hi, bone, rust. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28"
+      ],
+      "max_colors": 6,
+      "name": "straight",
+      "size": 32,
+      "view": "low top-down",
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Keep S/E/N/W, strip transparent padding only.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10 generations up to 84 px",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "corner",
+    "order": 13,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "belt / corner",
+    "goal": "Parked quarter-turn corner belt with bent rails. Iron lane, cleats, pale rails, open ports to cell edge. Keep cargo separate. No arrows.",
+    "tool": "create_8_direction_object",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Parked quarter-turn corner belt with bent rails. Iron lane, cleats, pale rails, open ports to cell edge. Keep cargo separate. No arrows. Palette of ink, iron, steel, steel_hi, bone, rust. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28"
+      ],
+      "max_colors": 6,
+      "name": "corner",
+      "size": 32,
+      "view": "low top-down",
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Keep S/E/N/W, strip transparent padding only.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10 generations up to 84 px",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "splitter",
+    "order": 14,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "belt / splitter",
+    "goal": "Parked splitter with moving fork and distinct outlets. Iron lane, cleats, pale rails, open ports to cell edge. Keep cargo separate. No arrows.",
+    "tool": "create_8_direction_object",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Parked splitter with moving fork and distinct outlets. Iron lane, cleats, pale rails, open ports to cell edge. Keep cargo separate. No arrows. Palette of ink, iron, steel, steel_hi, bone, rust. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28"
+      ],
+      "max_colors": 6,
+      "name": "splitter",
+      "size": 32,
+      "view": "low top-down",
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Keep S/E/N/W, strip transparent padding only.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10 generations up to 84 px",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "grate",
+    "order": 15,
+    "depends_on": [
+      "player",
+      "drill",
+      "deck"
+    ],
+    "asset": "floor / grate",
+    "goal": "Station 1 grate, walkable inset drain with interrupted slats. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 1 grate, walkable inset drain with interrupted slats. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, rust. Flat ground, two values per material, 1 px ink only at type boundaries, no boxed seams. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#6A3A28"
+      ],
+      "max_colors": 4,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "hazard",
+    "order": 16,
+    "depends_on": [
+      "player",
+      "drill",
+      "deck"
+    ],
+    "asset": "floor / hazard",
+    "goal": "Station 2 hazard, walkable threshold with dull rust hatching. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 2 hazard, walkable threshold with dull rust hatching. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, rust. Flat ground, two values per material, 1 px ink only at type boundaries, no boxed seams. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#6A3A28"
+      ],
+      "max_colors": 4,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "wall-face",
+    "order": 17,
+    "depends_on": [
+      "player",
+      "drill",
+      "bulkhead"
+    ],
+    "asset": "wall / wall-face",
+    "goal": "Station 4 wall-face, solid recessed front panel. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 4 wall-face, solid recessed front panel. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, steel_hi, rust, bone. Selective 1 px ink at changes of plane. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#6A3A28",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "wall-pipes",
+    "order": 18,
+    "depends_on": [
+      "player",
+      "drill",
+      "bulkhead"
+    ],
+    "asset": "wall / wall-pipes",
+    "goal": "Station 5 wall-pipes, blocked front with vertical supply pipes. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 5 wall-pipes, blocked front with vertical supply pipes. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, steel_hi, rust, bone. Selective 1 px ink at changes of plane. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#6A3A28",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "locker",
+    "order": 19,
+    "depends_on": [
+      "player",
+      "drill",
+      "bulkhead"
+    ],
+    "asset": "wall / locker",
+    "goal": "Station 8 locker, paired closed steel doors. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 8 locker, paired closed steel doors. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, steel_hi, rust, bone. Selective 1 px ink at changes of plane. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#6A3A28",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "workbench",
+    "order": 20,
+    "depends_on": [
+      "player",
+      "drill",
+      "bulkhead"
+    ],
+    "asset": "wall / workbench",
+    "goal": "Station 9 workbench, inset bench and tool recess. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 9 workbench, inset bench and tool recess. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, steel_hi, rust, bone. Selective 1 px ink at changes of plane. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#6A3A28",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 32,
+      "no_background": true,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "machine",
+    "order": 21,
+    "depends_on": [
+      "player",
+      "drill",
+      "bulkhead"
+    ],
+    "asset": "wall / machine",
+    "goal": "Station 10 machine, stationary control cabinet with dark vents. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 10 machine, stationary control cabinet with dark vents. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, steel_hi, rust, bone. Selective 1 px ink at changes of plane. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#6A3A28",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 32,
+      "no_background": true,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "pipes",
+    "order": 22,
+    "depends_on": [
+      "player",
+      "drill",
+      "bulkhead"
+    ],
+    "asset": "wall / pipes",
+    "goal": "Station 11 pipes, two horizontal pipes joining at both edges. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 11 pipes, two horizontal pipes joining at both edges. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, steel_hi, rust, bone. Selective 1 px ink at changes of plane. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#6A3A28",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 32,
+      "no_background": true,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "crate",
+    "order": 23,
+    "depends_on": [
+      "player",
+      "drill",
+      "bulkhead"
+    ],
+    "asset": "wall / crate",
+    "goal": "Station 12 crate, sealed cross-braced bin. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 12 crate, sealed cross-braced bin. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, steel_hi, rust, bone. Selective 1 px ink at changes of plane. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#6A3A28",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 32,
+      "no_background": true,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "debris",
+    "order": 24,
+    "depends_on": [
+      "player",
+      "drill",
+      "deck"
+    ],
+    "asset": "floor / debris",
+    "goal": "Station 13 debris, low walkable scraps. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 13 debris, low walkable scraps. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, rust. Flat ground, two values per material, 1 px ink only at type boundaries, no boxed seams. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#6A3A28"
+      ],
+      "max_colors": 4,
+      "width": 32,
+      "height": 32,
+      "no_background": true,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "open-door",
+    "order": 25,
+    "depends_on": [
+      "player",
+      "drill",
+      "deck"
+    ],
+    "asset": "floor / open-door",
+    "goal": "Station 14 open-door, fixed walkable sill open across the middle. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 14 open-door, fixed walkable sill open across the middle. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, rust. Flat ground, two values per material, 1 px ink only at type boundaries, no boxed seams. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#6A3A28"
+      ],
+      "max_colors": 4,
+      "width": 32,
+      "height": 32,
+      "no_background": true,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "hab-sign",
+    "order": 26,
+    "depends_on": [
+      "player",
+      "drill",
+      "bulkhead"
+    ],
+    "asset": "wall / hab-sign",
+    "goal": "Station 15 hab-sign, bone shelter pictogram without letters. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 15 hab-sign, bone shelter pictogram without letters. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, steel_hi, rust, bone. Selective 1 px ink at changes of plane. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#6A3A28",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 32,
+      "no_background": true,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "solid-shell",
+    "order": 27,
+    "depends_on": [
+      "player",
+      "drill",
+      "bulkhead"
+    ],
+    "asset": "wall / solid-shell",
+    "goal": "Station 16 solid-shell, solid dark ink fill without detail. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 16 solid-shell, solid dark ink fill without detail. Stay inside one cell. Avoid luminous markings. Palette of station ink only. Flat unshaded ink, no outline, no highlights. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#6A3A28",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "door-jamb",
+    "order": 28,
+    "depends_on": [
+      "player",
+      "drill",
+      "bulkhead"
+    ],
+    "asset": "wall / door-jamb",
+    "goal": "Station 17 door-jamb, blocked upright with rust safety edge. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 17 door-jamb, blocked upright with rust safety edge. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, steel_hi, rust, bone. Selective 1 px ink at changes of plane. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#6A3A28",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "floor-litter",
+    "order": 29,
+    "depends_on": [
+      "player",
+      "drill",
+      "deck"
+    ],
+    "asset": "floor / floor-litter",
+    "goal": "Station 18 floor-litter, short walkable loose wire off centre. Stay inside one cell. Avoid luminous markings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 18 floor-litter, short walkable loose wire off centre. Stay inside one cell. Avoid luminous markings. Palette of ink, iron, steel, rust. Flat ground, two values per material, 1 px ink only at type boundaries, no boxed seams. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#6A3A28"
+      ],
+      "max_colors": 4,
+      "width": 32,
+      "height": 32,
+      "no_background": true,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "relay",
+    "order": 30,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "relay / relay",
+    "goal": "Same squat repair beacon at most 28 px wide. Left broken open contact with red pulse indicator, middle same broken contact blink off, right bridged contact fixed steady ichor green. Keep red and green inside the indicator.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 96x48 px, 3 columns by 1 row of 32x48 px cells, zero gutter, read across then down. Same squat repair beacon at most 28 px wide. Left broken open contact with red pulse indicator, middle same broken contact blink off, right bridged contact fixed steady ichor green. Keep red and green inside the indicator. Palette of ink, iron, steel, steel_hi, bone, pulse, ichor. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#8A2838",
+        "#6E8A28"
+      ],
+      "max_colors": 7,
+      "width": 96,
+      "height": 48,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 3 cells of 32x48 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Run only if Phill accepts the beacon study. Broken pair at 2 fps, fixed still."
+  },
+  {
+    "id": "organic",
+    "order": 31,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "terrain / organic",
+    "goal": "Station 6 walkable organic breach, a puckered skin seam. Match opposite edges. No brick courses or gore.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 6 walkable organic breach, a puckered skin seam. Match opposite edges. No brick courses or gore. Palette of ink, marrow, flesh, bruise, cartilage. Flat ground, two values per material, 1 px ink only at type boundaries, no boxed seams. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#1C0E10",
+        "#2E1618",
+        "#4A2426",
+        "#7A584E"
+      ],
+      "max_colors": 5,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "hold-pit",
+    "order": 32,
+    "depends_on": [
+      "player",
+      "drill",
+      "organic"
+    ],
+    "asset": "terrain / hold-pit",
+    "goal": "Station 7 walkable hold pit, a low marrow hollow without a raised rim. Match opposite edges. No brick courses or gore.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Station 7 walkable hold pit, a low marrow hollow without a raised rim. Match opposite edges. No brick courses or gore. Palette of ink, marrow, flesh, bruise, cartilage. Flat ground, two values per material, 1 px ink only at type boundaries, no boxed seams. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#1C0E10",
+        "#2E1618",
+        "#4A2426",
+        "#7A584E"
+      ],
+      "max_colors": 5,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "flesh",
+    "order": 33,
+    "depends_on": [
+      "player",
+      "drill",
+      "organic"
+    ],
+    "asset": "terrain / flesh",
+    "goal": "Flesh field, irregular skin folds running through the edges. Match opposite edges. No brick courses or gore.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Flesh field, irregular skin folds running through the edges. Match opposite edges. No brick courses or gore. Palette of ink, marrow, flesh, bruise, cartilage. Flat ground, two values per material, 1 px ink only at type boundaries, no boxed seams. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#1C0E10",
+        "#2E1618",
+        "#4A2426",
+        "#7A584E"
+      ],
+      "max_colors": 5,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "cartilage",
+    "order": 34,
+    "depends_on": [
+      "player",
+      "drill",
+      "organic"
+    ],
+    "asset": "terrain / cartilage",
+    "goal": "Dry cartilage over skin, broken tapering arcs. Match opposite edges. No brick courses or gore.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Dry cartilage over skin, broken tapering arcs. Match opposite edges. No brick courses or gore. Palette of ink, marrow, flesh, bruise, cartilage. Flat ground, two values per material, 1 px ink only at type boundaries, no boxed seams. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#1C0E10",
+        "#2E1618",
+        "#4A2426",
+        "#7A584E"
+      ],
+      "max_colors": 5,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "rock",
+    "order": 35,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "rock / rock",
+    "goal": "Rock with angular fractures and uneven clusters. Match opposite edges. No brick courses or gore.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x32 px. Rock with angular fractures and uneven clusters. Match opposite edges. No brick courses or gore. Palette of ink, rock_shadow, rock, rock_hi, iron. Flat ground, two values per material, 1 px ink only at type boundaries, no boxed seams. Fill the cell. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2A2626",
+        "#4E4A4A",
+        "#7A7470",
+        "#2C2A28"
+      ],
+      "max_colors": 5,
+      "width": 32,
+      "height": 32,
+      "no_background": false,
+      "style_copy": [
+        "detail"
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H6",
+      "H7",
+      "H11"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "player-views",
+    "order": 36,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "player / player-views",
+    "goal": "Columns face south, east, north, west independently drawn. Standing operator, preserve south view, 44–48 px high and at most 26 wide. No mirrored fittings.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x48 px, 4 columns by 1 row of 32x48 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Standing operator, preserve south view, 44–48 px high and at most 26 wide. No mirrored fittings. Palette of ink, iron, steel, steel_hi, bone, rust, marrow, pulse. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Keep a 12 px helmet, shoulder break and bone cuff. No health bar. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#1C0E10",
+        "#8A2838"
+      ],
+      "max_colors": 8,
+      "width": 128,
+      "height": 48,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$player",
+          "usage": "Use as the exact south pose and preserve subject identity across all four views."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 4 cells of 32x48 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "visitor-views",
+    "order": 37,
+    "depends_on": [
+      "player",
+      "fold",
+      "drill",
+      "curtain"
+    ],
+    "asset": "visitor / visitor-views",
+    "goal": "Columns face south, east, north, west independently drawn. Use only the selected Visitor fragment. Open gap, one dragging end, wet ridge. Keep height 60–64 px, width at most 24 px. No paired legs.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x64 px, 4 columns by 1 row of 32x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Use only the selected Visitor fragment. Open gap, one dragging end, wet ridge. Keep height 60–64 px, width at most 24 px. No paired legs. Palette of ink, marrow, bruise, cartilage, steel_hi, bone. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. No face, no skull, no eyes, no teeth, no gore, no head or complete body. One low bone glint, never paired. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#1C0E10",
+        "#4A2426",
+        "#7A584E",
+        "#8A8680",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 128,
+      "height": 64,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$choice",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 4 cells of 32x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Use selected concept only. Save as the one-frame idle per view."
+  },
+  {
+    "id": "idle",
+    "order": 38,
+    "depends_on": [
+      "player",
+      "player-views"
+    ],
+    "asset": "player / idle",
+    "goal": "Columns face south, east, north, west independently drawn. Fine, breathe through a slow rise and settle of the shoulder yoke. Rows are successive loop phases. Hold height 44–48 px and width within 26 px. No blood or repeated end frame.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x192 px, 4 columns by 4 rows of 32x48 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Fine, breathe through a slow rise and settle of the shoulder yoke. Rows are successive loop phases. Hold height 44–48 px and width within 26 px. No blood or repeated end frame. Palette of ink, iron, steel, steel_hi, bone, rust, marrow, pulse. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Keep a 12 px helmet, shoulder break and bone cuff. No health bar. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#1C0E10",
+        "#8A2838"
+      ],
+      "max_colors": 8,
+      "width": 128,
+      "height": 192,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$player-views",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 32x48 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "walk",
+    "order": 39,
+    "depends_on": [
+      "player",
+      "player-views"
+    ],
+    "asset": "player / walk",
+    "goal": "Columns face south, east, north, west independently drawn. Fine, walk with alternating planted boots. Rows are successive loop phases. Hold height 44–48 px and width within 26 px. No blood or repeated end frame.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x192 px, 4 columns by 4 rows of 32x48 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Fine, walk with alternating planted boots. Rows are successive loop phases. Hold height 44–48 px and width within 26 px. No blood or repeated end frame. Palette of ink, iron, steel, steel_hi, bone, rust, marrow, pulse. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Keep a 12 px helmet, shoulder break and bone cuff. No health bar. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#1C0E10",
+        "#8A2838"
+      ],
+      "max_colors": 8,
+      "width": 128,
+      "height": 192,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$player-views",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 32x48 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "hurt-idle",
+    "order": 40,
+    "depends_on": [
+      "player",
+      "player-views"
+    ],
+    "asset": "player / hurt-idle",
+    "goal": "Columns face south, east, north, west independently drawn. Hurt, one lowered shoulder, shallow breathing. Rows are successive loop phases. Hold height 44–48 px and width within 26 px. No blood or repeated end frame.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x192 px, 4 columns by 4 rows of 32x48 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Hurt, one lowered shoulder, shallow breathing. Rows are successive loop phases. Hold height 44–48 px and width within 26 px. No blood or repeated end frame. Palette of ink, iron, steel, steel_hi, bone, rust, marrow, pulse. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Keep a 12 px helmet, shoulder break and bone cuff. No health bar. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#1C0E10",
+        "#8A2838"
+      ],
+      "max_colors": 8,
+      "width": 128,
+      "height": 192,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$player-views",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 32x48 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "hurt-limp",
+    "order": 41,
+    "depends_on": [
+      "player",
+      "player-views"
+    ],
+    "asset": "player / hurt-limp",
+    "goal": "Columns face south, east, north, west independently drawn. Hurt, unequal weight transfer, one lowered shoulder. Rows are successive loop phases. Hold height 44–48 px and width within 26 px. No blood or repeated end frame.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x192 px, 4 columns by 4 rows of 32x48 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Hurt, unequal weight transfer, one lowered shoulder. Rows are successive loop phases. Hold height 44–48 px and width within 26 px. No blood or repeated end frame. Palette of ink, iron, steel, steel_hi, bone, rust, marrow, pulse. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Keep a 12 px helmet, shoulder break and bone cuff. No health bar. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#1C0E10",
+        "#8A2838"
+      ],
+      "max_colors": 8,
+      "width": 128,
+      "height": 192,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$player-views",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 32x48 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "bleeding-idle",
+    "order": 42,
+    "depends_on": [
+      "player",
+      "player-views"
+    ],
+    "asset": "player / bleeding-idle",
+    "goal": "Columns face south, east, north, west independently drawn. Bleeding, deeper lean and pulse-coloured torn seam, laboured breath. Rows are successive loop phases. Hold height 44–48 px and width within 26 px. No blood or repeated end frame.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x192 px, 4 columns by 4 rows of 32x48 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Bleeding, deeper lean and pulse-coloured torn seam, laboured breath. Rows are successive loop phases. Hold height 44–48 px and width within 26 px. No blood or repeated end frame. Palette of ink, iron, steel, steel_hi, bone, rust, marrow, pulse. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Keep a 12 px helmet, shoulder break and bone cuff. No health bar. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#1C0E10",
+        "#8A2838"
+      ],
+      "max_colors": 8,
+      "width": 128,
+      "height": 192,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$player-views",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 32x48 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "bleeding-limp",
+    "order": 43,
+    "depends_on": [
+      "player",
+      "player-views"
+    ],
+    "asset": "player / bleeding-limp",
+    "goal": "Columns face south, east, north, west independently drawn. Bleeding, pulse-coloured torn seam, drag one boot with a deep lean. Rows are successive loop phases. Hold height 44–48 px and width within 26 px. No blood or repeated end frame.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x192 px, 4 columns by 4 rows of 32x48 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Bleeding, pulse-coloured torn seam, drag one boot with a deep lean. Rows are successive loop phases. Hold height 44–48 px and width within 26 px. No blood or repeated end frame. Palette of ink, iron, steel, steel_hi, bone, rust, marrow, pulse. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Keep a 12 px helmet, shoulder break and bone cuff. No health bar. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#1C0E10",
+        "#8A2838"
+      ],
+      "max_colors": 8,
+      "width": 128,
+      "height": 192,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$player-views",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 32x48 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "down",
+    "order": 44,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "player / down",
+    "goal": "Down operator tucked prone, pack grounded, two successive breathing poses within 26 px width. No wounds or standing figure.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 64x48 px, 2 columns by 1 row of 32x48 px cells, zero gutter, read across then down. Down operator tucked prone, pack grounded, two successive breathing poses within 26 px width. No wounds or standing figure. Palette of ink, iron, steel, steel_hi, bone, rust, marrow, pulse. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Keep a 12 px helmet, shoulder break and bone cuff. No health bar. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#1C0E10",
+        "#8A2838"
+      ],
+      "max_colors": 8,
+      "width": 64,
+      "height": 48,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$player",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 2 cells of 32x48 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "creep",
+    "order": 45,
+    "depends_on": [
+      "player",
+      "visitor-views"
+    ],
+    "asset": "visitor / creep",
+    "goal": "Columns face south, east, north, west independently drawn. Four successive loop rows. Drag, coil, pull, release. Keep selected open silhouette 60–64 px high and at most 24 wide. Slide a low glint one pixel during exhale. No walking humanoid or breath cloud.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x256 px, 4 columns by 4 rows of 32x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Four successive loop rows. Drag, coil, pull, release. Keep selected open silhouette 60–64 px high and at most 24 wide. Slide a low glint one pixel during exhale. No walking humanoid or breath cloud. Palette of ink, marrow, bruise, cartilage, steel_hi, bone. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. No face, no skull, no eyes, no teeth, no gore, no head or complete body. One low bone glint, never paired. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#1C0E10",
+        "#4A2426",
+        "#7A584E",
+        "#8A8680",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 128,
+      "height": 256,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$visitor-views",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 32x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "glimpse",
+    "order": 46,
+    "depends_on": [
+      "player",
+      "fold",
+      "visitor-views",
+      "curtain"
+    ],
+    "asset": "visitor / glimpse",
+    "goal": "Two cone-tip glimpses left to right, only a short portion of the selected dragging edge shifting on contact. No cone or complete silhouette.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 64x64 px, 2 columns by 1 row of 32x64 px cells, zero gutter, read across then down. Two cone-tip glimpses left to right, height minimum waived, only a short portion of the selected dragging edge shifting on contact. No cone or complete silhouette. Palette of ink, marrow, bruise, cartilage, steel_hi, bone. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. No face, no skull, no eyes, no teeth, no gore, no head or complete body. One low bone glint, never paired. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#1C0E10",
+        "#4A2426",
+        "#7A584E",
+        "#8A8680",
+        "#C4B49A"
+      ],
+      "max_colors": 6,
+      "width": 64,
+      "height": 64,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$choice",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 2 cells of 32x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H9"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "flicker",
+    "order": 47,
+    "depends_on": [
+      "player",
+      "lamp",
+      "drill"
+    ],
+    "asset": "lamp / flicker",
+    "goal": "Repeat only the first live cage from the reference, shift one hot core pixel. No geometry change, no split lead.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 32x48 px. Repeat only the first live cage from the reference, shift one hot core pixel. No geometry change, no split lead. Palette of ink, iron, steel, steel_hi, bone, rust, sodium, sodium_core. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Sodium only in live lens, at most 8 amber and 2 core pixels. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#E8A020",
+        "#F0C860"
+      ],
+      "max_colors": 8,
+      "width": 32,
+      "height": 48,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$lamp",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 1 cells of 32x48 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "drill-stops",
+    "order": 48,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "machine / drill-stops",
+    "goal": "Columns face south, east, north, west independently drawn. drill status studies. First row starved with empty open inlet, second row blocked with shut output. No motion, flame or cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 256x128 px, 4 columns by 2 rows of 64x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. drill status studies. First row starved with empty open inlet, second row blocked with shut output. No motion, flame or cargo. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "width": 256,
+      "height": 128,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$drill",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 8 cells of 64x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Study only. Use applicable sim states. Keep idle from the base views."
+  },
+  {
+    "id": "drill-work",
+    "order": 49,
+    "depends_on": [
+      "player",
+      "drill"
+    ],
+    "asset": "machine / drill-work",
+    "goal": "Columns face south, east, north, west independently drawn. Working drill, piston descends and collar turns. Rows advance through first half of eight phases. Keep ports fixed. No duplicated endpoint or painted cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 256x256 px, 4 columns by 4 rows of 64x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Working drill, piston descends and collar turns. Rows advance through first half of eight phases. Keep ports fixed. No duplicated endpoint or painted cargo. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "width": 256,
+      "height": 256,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$drill",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 64x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "drill-return",
+    "order": 50,
+    "depends_on": [
+      "player",
+      "drill-work"
+    ],
+    "asset": "machine / drill-return",
+    "goal": "Columns face south, east, north, west independently drawn. Working drill phases five through eight, piston retracts as collar completes rotation. Join back to first descent without repeated pose. No port drift.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 256x256 px, 4 columns by 4 rows of 64x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Working drill phases five through eight, piston retracts as collar completes rotation. Join back to first descent without repeated pose. No port drift. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "width": 256,
+      "height": 256,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$drill-work",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 64x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "smelter-stops",
+    "order": 51,
+    "depends_on": [
+      "player",
+      "smelter"
+    ],
+    "asset": "machine / smelter-stops",
+    "goal": "Columns face south, east, north, west independently drawn. smelter status studies. First row starved with empty open inlet, second row blocked with shut output. No motion, flame or cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 256x128 px, 4 columns by 2 rows of 64x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. smelter status studies. First row starved with empty open inlet, second row blocked with shut output. No motion, flame or cargo. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "width": 256,
+      "height": 128,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$smelter",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 8 cells of 64x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Study only. Use applicable sim states. Keep idle from the base views."
+  },
+  {
+    "id": "smelter-work",
+    "order": 52,
+    "depends_on": [
+      "player",
+      "smelter"
+    ],
+    "asset": "machine / smelter-work",
+    "goal": "Columns face south, east, north, west independently drawn. Working smelter, plate lip reciprocates in square throat. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 256x256 px, 4 columns by 4 rows of 64x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Working smelter, plate lip reciprocates in square throat. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "width": 256,
+      "height": 256,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$smelter",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 64x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "kiln-stops",
+    "order": 53,
+    "depends_on": [
+      "player",
+      "kiln"
+    ],
+    "asset": "machine / kiln-stops",
+    "goal": "Columns face south, east, north, west independently drawn. kiln status studies. First row starved with empty open inlet, second row blocked with shut output. No motion, flame or cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 256x128 px, 4 columns by 2 rows of 64x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. kiln status studies. First row starved with empty open inlet, second row blocked with shut output. No motion, flame or cargo. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "width": 256,
+      "height": 128,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$kiln",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 8 cells of 64x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Study only. Use applicable sim states. Keep idle from the base views."
+  },
+  {
+    "id": "kiln-work",
+    "order": 54,
+    "depends_on": [
+      "player",
+      "kiln"
+    ],
+    "asset": "machine / kiln-work",
+    "goal": "Columns face south, east, north, west independently drawn. Working kiln, drum turns beneath vent. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 256x256 px, 4 columns by 4 rows of 64x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Working kiln, drum turns beneath vent. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "width": 256,
+      "height": 256,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$kiln",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 64x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "assembler-stops",
+    "order": 55,
+    "depends_on": [
+      "player",
+      "assembler"
+    ],
+    "asset": "machine / assembler-stops",
+    "goal": "Columns face south, east, north, west independently drawn. assembler status studies. First row starved with empty open inlet, second row blocked with shut output. No motion, flame or cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 256x128 px, 4 columns by 2 rows of 64x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. assembler status studies. First row starved with empty open inlet, second row blocked with shut output. No motion, flame or cargo. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "width": 256,
+      "height": 128,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$assembler",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 8 cells of 64x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Study only. Use applicable sim states. Keep idle from the base views."
+  },
+  {
+    "id": "assembler-work",
+    "order": 56,
+    "depends_on": [
+      "player",
+      "assembler"
+    ],
+    "asset": "machine / assembler-work",
+    "goal": "Columns face south, east, north, west independently drawn. Working assembler, jaws close then separate. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 256x256 px, 4 columns by 4 rows of 64x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Working assembler, jaws close then separate. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "width": 256,
+      "height": 256,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$assembler",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 64x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "burner-stops",
+    "order": 57,
+    "depends_on": [
+      "player",
+      "burner"
+    ],
+    "asset": "machine / burner-stops",
+    "goal": "Columns face south, east, north, west independently drawn. burner status studies. First row starved with empty open inlet, second row blocked with shut output. No motion, flame or cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 256x128 px, 4 columns by 2 rows of 64x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. burner status studies. First row starved with empty open inlet, second row blocked with shut output. No motion, flame or cargo. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "width": 256,
+      "height": 128,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$burner",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 8 cells of 64x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Study only. Use applicable sim states. Keep idle from the base views."
+  },
+  {
+    "id": "burner-work",
+    "order": 58,
+    "depends_on": [
+      "player",
+      "burner"
+    ],
+    "asset": "machine / burner-work",
+    "goal": "Columns face south, east, north, west independently drawn. Working burner, flame shifts inside fuel cup. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 256x256 px, 4 columns by 4 rows of 64x64 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Working burner, flame shifts inside fuel cup. Limit sodium to 8 pixels inside the flame. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo. Palette of ink, iron, steel, steel_hi, bone, rust, tallow, sodium. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28",
+        "#C8A040",
+        "#E8A020"
+      ],
+      "max_colors": 8,
+      "width": 256,
+      "height": 256,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$burner",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 64x64 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "straight-work",
+    "order": 59,
+    "depends_on": [
+      "player",
+      "straight"
+    ],
+    "asset": "belt / straight-work",
+    "goal": "Columns face south, east, north, west independently drawn. Working straight, cleats advance 4 px per frame. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x256 px, 4 columns by 8 rows of 32x32 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Working straight, cleats advance 4 px per frame. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo. Palette of ink, iron, steel, steel_hi, bone, rust. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28"
+      ],
+      "max_colors": 6,
+      "width": 128,
+      "height": 256,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$straight",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 32 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "corner-work",
+    "order": 60,
+    "depends_on": [
+      "player",
+      "corner"
+    ],
+    "asset": "belt / corner-work",
+    "goal": "Columns face south, east, north, west independently drawn. Working corner, cleats advance 4 px per frame around bend. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x256 px, 4 columns by 8 rows of 32x32 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Working corner, cleats advance 4 px per frame around bend. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo. Palette of ink, iron, steel, steel_hi, bone, rust. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28"
+      ],
+      "max_colors": 6,
+      "width": 128,
+      "height": 256,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$corner",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 32 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  },
+  {
+    "id": "splitter-stops",
+    "order": 61,
+    "depends_on": [
+      "player",
+      "splitter"
+    ],
+    "asset": "belt / splitter-stops",
+    "goal": "Columns face south, east, north, west independently drawn. splitter status studies. First row starved with empty open inlet, second row blocked with shut output. No motion, flame or cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x64 px, 4 columns by 2 rows of 32x32 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. splitter status studies. First row starved with empty open inlet, second row blocked with shut output. No motion, flame or cargo. Palette of ink, iron, steel, steel_hi, bone, rust. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28"
+      ],
+      "max_colors": 6,
+      "width": 128,
+      "height": 64,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$splitter",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 8 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Study only. Use applicable sim states. Keep idle from the base views."
+  },
+  {
+    "id": "splitter-work",
+    "order": 62,
+    "depends_on": [
+      "player",
+      "splitter"
+    ],
+    "asset": "belt / splitter-work",
+    "goal": "Columns face south, east, north, west independently drawn. Working splitter, fork alternates outputs. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo.",
+    "tool": "create_image_pro",
+    "params": {
+      "description": "Low top-down 3/4 pixel art on a square grid, 128x128 px, 4 columns by 4 rows of 32x32 px cells, zero gutter, read across then down. Columns face south, east, north, west independently drawn. Working splitter, fork alternates outputs. Rows advance through one continuous loop. Keep ports fixed. No duplicated endpoint or painted cargo. Palette of ink, iron, steel, steel_hi, bone, rust. Continuous 1 px ink outline. Plant base on last row at bottom centre. Three self-shading steps per material, upper left brightest, steel_hi inner edge. Transparent background. Avoid cast shadows, baked light, glow, text, gore, dithering and isometric diamonds.",
+      "palette": [
+        "#0A0606",
+        "#2C2A28",
+        "#5C5854",
+        "#8A8680",
+        "#C4B49A",
+        "#6A3A28"
+      ],
+      "max_colors": 6,
+      "width": 128,
+      "height": 128,
+      "no_background": true,
+      "style_copy": [
+        "outline",
+        "detail",
+        "shading"
+      ],
+      "reference_images": [
+        {
+          "base64": "$splitter",
+          "usage": "Preserve subject identity, proportions, placement and facing order. Follow the new pose instructions."
+        }
+      ],
+      "style_image_base64": "$player"
+    },
+    "style_reference": "player via style_image_base64",
+    "post": [
+      "Choose one complete candidate. Split row-major into 16 cells of 32x32 without scaling.",
+      "Align by whole pixels and repair contours locally.",
+      "Quantize all cells together against palette.png locally without dithering. Restore binary alpha.",
+      "Check acceptance before saving the approved reference."
+    ],
+    "acceptance": [
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "H7",
+      "H8",
+      "H9",
+      "H10"
+    ],
+    "cost_note": "10/15/25 generations per call for a set of candidates",
+    "tier_note": "Tier 1 available. No TIER? tool.",
+    "fallback": "If unavailable pause for access or finish manually against approved references.",
+    "notes": "Phill reviews this group before dependants run."
+  }
+]
